@@ -1,0 +1,24 @@
+{
+  "appId": "com.art1622.app",
+  "appName": "16/22",
+  "webDir": "www",
+  "server": {
+    "url": "https://1622art.com/?app=1",
+    "errorPath": "offline.html",
+    "allowNavigation": [
+      "1622art.com",
+      "www.1622art.com",
+      "img-1622-936085250839.europe-west3.run.app",
+      "art1622-web.firebaseapp.com",
+      "*.googleapis.com",
+      "www.gstatic.com"
+    ]
+  },
+  "backgroundColor": "#ffffff",
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 600, "backgroundColor": "#ffffff", "showSpinner": false },
+    "StatusBar": { "style": "LIGHT", "backgroundColor": "#ffffff", "overlaysWebView": false }
+  },
+  "ios": { "contentInset": "always", "limitsNavigationsToAppBoundDomains": false },
+  "android": { "allowMixedContent": false }
+}

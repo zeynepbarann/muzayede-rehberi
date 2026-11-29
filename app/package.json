@@ -1,0 +1,24 @@
+{
+  "name": "app-1622",
+  "version": "1.0.0",
+  "private": true,
+  "description": "16/22 Müzayede Rehberi for iOS and Android (Capacitor). The app shows https://1622art.com, so it updates with the site.",
+  "scripts": {
+    "sync": "cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios",
+    "icons": "capacitor-assets generate --iconBackgroundColor #0c0b09 --splashBackgroundColor #ffffff"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/ios": "^6.2.0",
+    "@capacitor/splash-screen": "^6.0.3",
+    "@capacitor/status-bar": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.2.0"
+  }
+}

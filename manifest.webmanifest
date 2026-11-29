@@ -1,0 +1,20 @@
+{
+  "name": "16/22 Müzayede Rehberi",
+  "short_name": "16/22",
+  "description": "Türkiye'deki sanat müzayedeleri, geçmiş satışlar, arşiv ve kataloglar tek yerde.",
+  "id": "/",
+  "start_url": "/?app=1",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "lang": "tr",
+  "dir": "ltr",
+  "categories": ["shopping", "lifestyle", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

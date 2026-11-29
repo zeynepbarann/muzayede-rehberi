@@ -1,0 +1,407 @@
+#!/usr/bin/env python3
+"""Instagram service for 1622art.com (Cloud Run: ig-1622).
+
+Chosen members (custom claim "ig" on their Firebase account, see auth/roles.py) connect their Instagram professional
+account through Meta's own login screen, then pull posts from public professional accounts (galleries, artists).
+Each post's picture and caption are read by Claude; only artworks are kept, with artist, title, technique, size and
+year filled in from the caption. The member reviews them in Hesabım and approves the ones that belong in Arşiv.
+
+Safety
+- The site never sees an Instagram password or token. Meta's login returns a code to this service; the access token
+  it is exchanged for is stored here only, encrypted (Fernet, key in Secret Manager), in Firestore under ig_conn/{uid}.
+  The database rules give browsers no access to anything but each person's own favourites.
+- Every request carries the member's Firebase sign-in, checked here (signature, project, expiry and the "ig" claim).
+- The Meta login "state" is signed and expires in 10 minutes, so a callback can only finish a login this member started.
+- Read-only permissions: the service can read public posts; it cannot post, message or change anything on Instagram.
+
+Configuration (environment / Secret Manager): META_APP_ID, META_APP_SECRET, ANTHROPIC_API_KEY, TOKEN_KEY, STATE_KEY,
+SELF_URL (this service's address, for Meta's redirect). Until the Meta app exists, /ig/status reports configured=false.
+"""
+import base64, hashlib, hmac, json, os, re, time, urllib.parse
+
+import anthropic
+import requests
+from cryptography.fernet import Fernet, InvalidToken
+from flask import Flask, jsonify, redirect, request
+from google.auth.transport import requests as greq
+from google.cloud import firestore, storage
+from google.oauth2 import id_token
+
+FIREBASE_PROJECT = "art1622-web"
+SITE = "https://1622art.com"
+GRAPH = "https://graph.facebook.com/v23.0"
+SCOPES = "instagram_basic,pages_show_list,pages_read_engagement,business_management"
+ORIGINS = {"https://1622art.com", "https://www.1622art.com", "https://zeynepbarann.github.io", "http://localhost:8765"}
+BUCKET = os.environ.get("BUCKET", "16-22")
+MODEL = "claude-opus-5-5"
+PULL_LIMIT = 25
+
+def secret(name):
+    v = (os.environ.get(name) or "").strip()
+    return "" if v in ("", "unset") else v
+
+APP_ID, APP_SECRET, SELF_URL = secret("META_APP_ID"), secret("META_APP_SECRET"), secret("SELF_URL")
+FERNET = Fernet(secret("TOKEN_KEY").encode()) if secret("TOKEN_KEY") else None
+STATE_KEY = secret("STATE_KEY").encode()
+CLAUDE = anthropic.Anthropic(api_key=secret("ANTHROPIC_API_KEY")) if secret("ANTHROPIC_API_KEY") else None
+
+app = Flask(__name__)
+_db = _bucket = None
+_greq = greq.Request()
+
+
+def db():
+    global _db
+    if _db is None:
+        _db = firestore.Client(project=FIREBASE_PROJECT)
+    return _db
+
+
+def bucket():
+    global _bucket
+    if _bucket is None:
+        _bucket = storage.Client().bucket(BUCKET)
+    return _bucket
+
+
+def img_key(url):
+    """Same 16-hex key the site and imgproxy use, so the picture is served by the existing image door."""
+    out = []
+    for seed in (0x811C9DC5, 0x01000193):
+        h = seed
+        for b in url.encode("utf8"):
+            h = ((h ^ b) * 0x01000193) & 0xFFFFFFFF
+        out.append("%08x" % h)
+    return "".join(out)
+
+
+# ---------- web plumbing ----------
+@app.after_request
+def cors(resp):
+    o = request.headers.get("Origin", "")
+    if o in ORIGINS:
+        resp.headers["Access-Control-Allow-Origin"] = o
+        resp.headers["Vary"] = "Origin"
+        resp.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
+        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    return resp
+
+
+@app.route("/<path:_>", methods=["OPTIONS"])
+def preflight(_):
+    return ("", 204)
+
+
+class Denied(Exception):
+    pass
+
+
+def member():
+    """The signed-in member with the Instagram permission, or Denied."""
+    h = request.headers.get("Authorization", "")
+    if not h.startswith("Bearer "):
+        raise Denied("Giriş yapın.")
+    try:
+        c = id_token.verify_firebase_token(h[7:], _greq, audience=FIREBASE_PROJECT)
+    except Exception:
+        raise Denied("Oturumunuzun süresi doldu; yeniden giriş yapın.")
+    if not c or c.get("iss") != f"https://securetoken.google.com/{FIREBASE_PROJECT}":
+        raise Denied("Giriş doğrulanamadı.")
+    if c.get("ig") is not True:
+        raise Denied("Bu özellik hesabınız için açık değil.")
+    if c.get("firebase", {}).get("sign_in_provider") == "password" and not c.get("email_verified"):
+        raise Denied("Önce e-posta adresinizi doğrulayın.")
+    return c["user_id"]
+
+
+@app.errorhandler(Denied)
+def denied(e):
+    return jsonify(error=str(e)), 403
+
+
+def sign_state(uid):
+    body = base64.urlsafe_b64encode(json.dumps({"u": uid, "e": int(time.time()) + 600}).encode()).decode().rstrip("=")
+    mac = base64.urlsafe_b64encode(hmac.new(STATE_KEY, body.encode(), hashlib.sha256).digest()).decode().rstrip("=")
+    return body + "." + mac
+
+
+def read_state(s):
+    try:
+        body, mac = s.split(".")
+        good = base64.urlsafe_b64encode(hmac.new(STATE_KEY, body.encode(), hashlib.sha256).digest()).decode().rstrip("=")
+        if not hmac.compare_digest(mac, good):
+            return None
+        d = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+        return d["u"] if d["e"] > time.time() else None
+    except Exception:
+        return None
+
+
+def configured():
+    return bool(APP_ID and APP_SECRET and SELF_URL and FERNET and STATE_KEY)
+
+
+def conn(uid):
+    snap = db().collection("ig_conn").document(uid).get()
+    return snap.to_dict() if snap.exists else None
+
+
+def graph(path, **params):
+    r = requests.get(GRAPH + path, params=params, timeout=30)
+    d = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+    if r.status_code != 200 or "error" in d:
+        raise RuntimeError((d.get("error") or {}).get("message") or f"Instagram yanıt vermedi ({r.status_code}).")
+    return d
+
+
+def tok(c):
+    try:
+        return FERNET.decrypt(c["tok"].encode()).decode()
+    except (InvalidToken, KeyError, AttributeError):
+        raise RuntimeError("Instagram bağlantısı okunamadı; yeniden bağlayın.")
+
+
+# ---------- connecting Instagram ----------
+@app.get("/ig/status")
+def status():
+    uid = member()
+    c = conn(uid) or {}
+    q = db().collection("ig_items").where("owner", "==", uid)
+    counts = {s: sum(1 for _ in q.where("status", "==", s).select([]).stream()) for s in ("pending", "approved")}
+    return jsonify(configured=configured(), ai=bool(CLAUDE), connected=bool(c.get("tok")), igUser=c.get("igUser", ""),
+                   pages=c.get("pages", []), counts=counts)
+
+
+@app.post("/ig/connect")
+def connect():
+    uid = member()
+    if not configured():
+        return jsonify(error="Instagram bağlantısı henüz hazırlanıyor."), 503
+    q = urllib.parse.urlencode({"client_id": APP_ID, "redirect_uri": SELF_URL + "/ig/callback", "state": sign_state(uid),
+                                "scope": SCOPES, "response_type": "code"})
+    return jsonify(url="https://www.facebook.com/v23.0/dialog/oauth?" + q)
+
+
+@app.get("/ig/callback")
+def callback():
+    uid = read_state(request.args.get("state", ""))
+    back = lambda r: redirect(f"{SITE}/?ig={r}#hesap", 302)
+    if not uid or not configured() or request.args.get("error") or not request.args.get("code"):
+        return back("iptal" if request.args.get("error") else "hata")
+    try:
+        short = graph("/oauth/access_token", client_id=APP_ID, client_secret=APP_SECRET,
+                      redirect_uri=SELF_URL + "/ig/callback", code=request.args["code"])["access_token"]
+        long = graph("/oauth/access_token", grant_type="fb_exchange_token", client_id=APP_ID,
+                     client_secret=APP_SECRET, fb_exchange_token=short)
+        t = long["access_token"]
+        pages = graph("/me/accounts", fields="name,instagram_business_account{id,username}", access_token=t).get("data", [])
+        ig = next((p["instagram_business_account"] for p in pages if p.get("instagram_business_account")), None)
+        if not ig:
+            return back("profesyonel-yok")
+        old = conn(uid) or {}
+        db().collection("ig_conn").document(uid).set({
+            "tok": FERNET.encrypt(t.encode()).decode(), "igId": ig["id"], "igUser": ig.get("username", ""),
+            "pages": old.get("pages", []), "at": int(time.time()), "exp": int(time.time()) + int(long.get("expires_in", 5184000))})
+        return back("bagli")
+    except Exception:
+        return back("hata")
+
+
+@app.post("/ig/disconnect")
+def disconnect():
+    uid = member()
+    c = conn(uid)
+    if c and c.get("tok"):
+        try:   # also withdraw the app's permissions on Meta's side
+            requests.delete(GRAPH + "/me/permissions", params={"access_token": tok(c)}, timeout=20)
+        except Exception:
+            pass
+        db().collection("ig_conn").document(uid).set({"pages": c.get("pages", [])})
+    return jsonify(ok=True)
+
+
+# ---------- the pages a member follows ----------
+NAME = re.compile(r"^[A-Za-z0-9._]{1,30}$")
+
+
+@app.post("/ig/pages")
+def pages():
+    uid = member()
+    d = request.get_json(silent=True) or {}
+    name = str(d.get("username", "")).strip().lstrip("@").lower()
+    if not NAME.match(name):
+        return jsonify(error="Geçerli bir Instagram kullanıcı adı yazın."), 400
+    ref = db().collection("ig_conn").document(uid)
+    cur = (conn(uid) or {}).get("pages", [])
+    cur = [p for p in cur if p != name] if d.get("remove") else (cur + [name] if name not in cur else cur)[:50]
+    ref.set({"pages": cur}, merge=True)
+    return jsonify(pages=cur)
+
+
+# ---------- recognising artworks ----------
+SYSTEM = (
+    "You sort Instagram posts for a Turkish art archive. Decide whether the picture shows an artwork itself: a painting, "
+    "drawing, print, sculpture, calligraphy or fine-art photograph, shown on its own, framed, or hanging on a wall. "
+    "Posts about events, people, exhibition crowds, interiors, products, books, announcements, text graphics or "
+    "screenshots are not artworks. When the post shows several artworks, treat it as an artwork and describe the main one. "
+    "Fill in artist, title, technique, size, year and price only from the caption or labels visible in the picture; never "
+    "guess. Keep names and Turkish words exactly as written. Use an empty string for anything not stated.")
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "is_artwork": {"type": "boolean"},
+        "kind": {"type": "string", "enum": ["painting", "work_on_paper", "print", "sculpture", "photograph", "calligraphy", "other_art", "not_art"]},
+        "artist": {"type": "string"}, "title": {"type": "string"}, "medium": {"type": "string"},
+        "size": {"type": "string"}, "year": {"type": "string"}, "price": {"type": "string"},
+        "note": {"type": "string", "description": "One short sentence on why this is or is not an artwork."},
+    },
+    "required": ["is_artwork", "kind", "artist", "title", "medium", "size", "year", "price", "note"],
+    "additionalProperties": False,
+}
+
+
+def classify(image, mime, username, caption):
+    msg = CLAUDE.beta.messages.create(
+        model=MODEL, max_tokens=4000,
+        betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+        output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
+        system=SYSTEM,
+        messages=[{"role": "user", "content": [
+            {"type": "image", "source": {"type": "base64", "media_type": mime, "data": base64.standard_b64encode(image).decode()}},
+            {"type": "text", "text": f"Instagram account: @{username}\nCaption:\n{caption or '(no caption)'}"},
+        ]}])
+    if msg.stop_reason == "refusal":
+        return None
+    text = next((b.text for b in msg.content if b.type == "text"), "")
+    return json.loads(text) if text else None
+
+
+def picture(m):
+    if m.get("media_type") == "IMAGE":
+        return m.get("media_url")
+    if m.get("media_type") == "CAROUSEL_ALBUM":
+        kids = (m.get("children") or {}).get("data", [])
+        return next((k.get("media_url") for k in kids if k.get("media_type") == "IMAGE"), None)
+    return None   # videos are skipped
+
+
+@app.post("/ig/pull")
+def pull():
+    uid = member()
+    d = request.get_json(silent=True) or {}
+    name = str(d.get("username", "")).strip().lstrip("@").lower()
+    c = conn(uid)
+    if not NAME.match(name):
+        return jsonify(error="Geçerli bir Instagram kullanıcı adı yazın."), 400
+    if not c or not c.get("tok"):
+        return jsonify(error="Önce Instagram hesabınızı bağlayın."), 400
+    if not CLAUDE:
+        return jsonify(error="Eser tanıma henüz hazırlanıyor."), 503
+    fields = (f"business_discovery.username({name}){{username,name,media.limit({PULL_LIMIT})"
+              "{id,caption,media_type,media_url,permalink,timestamp,children{media_type,media_url}}}")
+    try:
+        bd = graph("/" + c["igId"], fields=fields, access_token=tok(c))["business_discovery"]
+    except RuntimeError as e:
+        msg = str(e)
+        if "Invalid user id" in msg or "cannot be found" in msg:
+            msg = "Bu hesap bulunamadı ya da profesyonel (işletme/içerik üreticisi) hesap değil."
+        return jsonify(error=msg), 400
+    items = db().collection("ig_items")
+    checked = art = skipped = 0
+    started = time.time()
+    for m in (bd.get("media") or {}).get("data", []):
+        if time.time() - started > 240:
+            break
+        doc = items.document(f"{uid}_{m['id']}")
+        if doc.get().exists:
+            continue
+        checked += 1
+        url = picture(m)
+        base = {"owner": uid, "src": name, "mediaId": m["id"], "permalink": m.get("permalink", ""),
+                "ts": m.get("timestamp", ""), "at": int(time.time())}
+        if not url:
+            doc.set({**base, "status": "skipped", "why": "video"})
+            skipped += 1
+            continue
+        try:
+            r = requests.get(url, timeout=30)
+            r.raise_for_status()
+            mime = r.headers.get("content-type", "image/jpeg").split(";")[0]
+            if mime not in ("image/jpeg", "image/png", "image/webp", "image/gif") or len(r.content) > 8_000_000:
+                raise ValueError("unsupported picture")
+            res = classify(r.content, mime, name, m.get("caption", ""))
+        except Exception:
+            continue   # tried again on the next pull
+        if not res or not res.get("is_artwork"):
+            doc.set({**base, "status": "skipped", "why": (res or {}).get("note", "")[:200]})
+            skipped += 1
+            continue
+        key = img_key("ig:" + m["id"])
+        ext = {"image/png": "png", "image/webp": "webp", "image/gif": "gif"}.get(mime, "jpg")
+        blob = bucket().blob(f"i/{key}.{ext}")
+        blob.cache_control = "public, max-age=31536000, immutable"
+        blob.upload_from_string(r.content, content_type=mime)
+        doc.set({**base, "status": "pending", "caption": (m.get("caption") or "")[:2200], "img": f"{key}.{ext}",
+                 "art": {k: res.get(k, "") for k in ("kind", "artist", "title", "medium", "size", "year", "price", "note")}})
+        art += 1
+    return jsonify(checked=checked, artworks=art, skipped=skipped, account=bd.get("username", name))
+
+
+# ---------- reviewing ----------
+@app.get("/ig/items")
+def list_items():
+    uid = member()
+    st = request.args.get("status", "pending")
+    if st not in ("pending", "approved", "rejected"):
+        st = "pending"
+    q = db().collection("ig_items").where("owner", "==", uid).where("status", "==", st)
+    out = [{"id": s.id, **{k: v for k, v in s.to_dict().items() if k != "owner"}} for s in q.stream()]
+    out.sort(key=lambda x: x.get("ts", ""), reverse=True)
+    return jsonify(items=out[:300])
+
+
+EDITABLE = ("artist", "title", "medium", "size", "year")
+
+
+@app.post("/ig/items/<item_id>")
+def review(item_id):
+    uid = member()
+    d = request.get_json(silent=True) or {}
+    ref = db().collection("ig_items").document(item_id)
+    snap = ref.get()
+    if not snap.exists or snap.to_dict().get("owner") != uid:
+        return jsonify(error="Eser bulunamadı."), 404
+    it = snap.to_dict()
+    art = dict(it.get("art") or {})
+    for k in EDITABLE:
+        if isinstance(d.get(k), str):
+            art[k] = d[k].strip()[:300]
+    action = d.get("action")
+    if action == "approve":
+        ref.update({"status": "approved", "art": art, "reviewed": int(time.time())})
+        db().collection("ig_public").document(it["mediaId"]).set({
+            "src": it["src"], "permalink": it["permalink"], "ts": it.get("ts", ""), "img": it["img"],
+            "art": {k: art.get(k, "") for k in ("kind",) + EDITABLE}, "by": uid, "at": int(time.time())})
+    elif action == "reject":
+        ref.update({"status": "rejected", "reviewed": int(time.time())})
+        db().collection("ig_public").document(it["mediaId"]).delete()
+    else:
+        ref.update({"art": art})
+    return jsonify(ok=True)
+
+
+@app.get("/ig/public")
+def public():
+    """Approved artworks, for Arşiv. Open to everyone: only what members chose to publish, with the source link."""
+    out = [s.to_dict() for s in db().collection("ig_public").stream()]
+    for o in out:
+        o.pop("by", None)
+    out.sort(key=lambda x: x.get("ts", ""), reverse=True)
+    return jsonify(items=out)
+
+
+@app.get("/")
+def health():
+    return jsonify(ok=True, configured=configured(), ai=bool(CLAUDE))

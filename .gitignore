@@ -18,3 +18,11 @@ mirror_state.json
 mirror_state.json.tmp
 .lebriz_images.json
 .lebriz_images.json.tmp
+
+# the site's and the apps' own pictures are kept (everything else in *.png stays ignored)
+!icons/*.png
+!app/resources/*.png
+!app/android/app/src/main/res/**/*.png
+!app/ios/App/App/Assets.xcassets/**/*.png
+!app/www/**/*.png
+app/node_modules/

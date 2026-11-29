@@ -1,0 +1,8 @@
+flask==3.1.*
+gunicorn==23.*
+requests==2.32.*
+cryptography>=43
+google-auth>=2.35
+google-cloud-firestore>=2.19
+google-cloud-storage>=2.18
+anthropic>=1.0
