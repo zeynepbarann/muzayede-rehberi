@@ -1,5 +1,5 @@
 {
- "run": "2026-11-28 06:27",
+ "run": "2026-11-29 06:35",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -339,8 +339,8 @@
   },
   "uxmuzayede.com": {
    "auctions_found": 53,
-   "read": 0,
-   "lots": 0,
+   "read": 1,
+   "lots": 150,
    "tried": [
     [
      "https://www.uxmuzayede.com/gecmis-muzayedeler",
@@ -364,7 +364,7 @@
     ],
     [
      "https://www.uxmuzayede.com/muzayede-arsivi",
-     1
+     2
     ],
     [
      "https://www.uxmuzayede.com/arsiv",
@@ -372,7 +372,7 @@
     ],
     [
      "https://www.uxmuzayede.com/muzayedeler",
-     8
+     7
     ],
     [
      "https://www.uxmuzayede.com/muzayede",
@@ -403,12 +403,8 @@
      "HTTP Error 404: Not Found"
     ],
     [
-     "https://www.uxmuzayede.com/urun/13714418/bedri-rahmi-eyuboglu-mektuplar-serisi-23-5x10-5-cm-kagit-uzeri-karisik-teknik",
-     1
-    ],
-    [
      "https://www.uxmuzayede.com/blog?categoryId=263",
-     51
+     52
     ]
    ]
   },
@@ -848,6 +844,16 @@
    "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
+  "muzayedeapp: Antikalarım | Online Müzayede": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/antikalarim-|-online-muzayede-177"
+   ],
+   "note": "house page not found (no current auction on the portal?)"
+  },
   "muzayedeapp: Art Base Gallery": {
    "auctions_found": 0,
    "read": 0,
@@ -1018,7 +1024,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 10,
+   "current_auctions": 12,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/dunun-dunyasi-369"
    ],
@@ -1052,10 +1058,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/eksen-muzayede-396"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Enmodern Müzayede": {
@@ -1185,6 +1189,16 @@
    "current_auctions": 1,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/hayatibaa-antika-239"
+   ],
+   "note": "house page not found (no current auction on the portal?)"
+  },
+  "muzayedeapp: Hector Art Gallery": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/hector-art-gallery-458"
    ],
    "note": "house page not found (no current auction on the portal?)"
   },
@@ -1436,8 +1450,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/tempus-antik-400"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: The Margin Art": {
@@ -1568,6 +1584,6 @@
   }
  },
  "skip": [],
- "added": 0,
- "total": 52519
+ "added": 150,
+ "total": 52669
 }
