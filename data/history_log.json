@@ -1,5 +1,5 @@
 {
- "run": "2026-11-29 06:35",
+ "run": "2026-11-30 06:30",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -205,8 +205,8 @@
   },
   "kassanat.com": {
    "auctions_found": 1,
-   "read": 0,
-   "lots": 0,
+   "read": 1,
+   "lots": 127,
    "tried": [
     [
      "https://www.kassanat.com/gecmis-muzayedeler",
@@ -339,8 +339,8 @@
   },
   "uxmuzayede.com": {
    "auctions_found": 53,
-   "read": 1,
-   "lots": 150,
+   "read": 0,
+   "lots": 0,
    "tried": [
     [
      "https://www.uxmuzayede.com/gecmis-muzayedeler",
@@ -677,9 +677,9 @@
    ]
   },
   "nisartgallery.com": {
-   "auctions_found": 51,
-   "read": 2,
-   "lots": 0,
+   "auctions_found": 7,
+   "read": 1,
+   "lots": 100,
    "tried": [
     [
      "https://www.nisartgallery.com/gecmis-muzayedeler",
@@ -703,7 +703,7 @@
     ],
     [
      "https://www.nisartgallery.com/muzayede-arsivi",
-     50
+     1
     ],
     [
      "https://www.nisartgallery.com/arsiv",
@@ -711,7 +711,7 @@
     ],
     [
      "https://www.nisartgallery.com/muzayedeler",
-     7
+     6
     ],
     [
      "https://www.nisartgallery.com/muzayede",
@@ -858,10 +858,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/art-base-gallery-358"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Art Solo": {
@@ -878,10 +876,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/art-i-muzayede-433"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: ArtPoint Gallery": {
@@ -1024,7 +1020,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 12,
+   "current_auctions": 10,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/dunun-dunyasi-369"
    ],
@@ -1094,10 +1090,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/exodia-mezat-221"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Fetva Osmanlı": {
@@ -1107,6 +1101,16 @@
    "current_auctions": 1,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/fetva-osmanli-281"
+   ],
+   "note": "house page not found (no current auction on the portal?)"
+  },
+  "muzayedeapp: Fine-art Müzayede": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/fine-art-muzayede-387"
    ],
    "note": "house page not found (no current auction on the portal?)"
   },
@@ -1360,10 +1364,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/rumeli-muzayede-224"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Safi Müzayede": {
@@ -1584,6 +1586,6 @@
   }
  },
  "skip": [],
- "added": 150,
- "total": 52669
+ "added": 227,
+ "total": 52896
 }
