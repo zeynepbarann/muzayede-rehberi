@@ -29,6 +29,9 @@ jobs:
       - name: Lebriz görsellerini listele
         run: python3 lebriz_more.py || echo "archive listing unavailable; keeping the previous list"
 
+      - name: Yüklenen katalogları al
+        run: python3 books_sync.py
+
       - name: Dizini oluştur
         run: python3 build_archive.py
 

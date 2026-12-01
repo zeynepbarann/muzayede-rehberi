@@ -1,0 +1,216 @@
+"""Catalogue PDFs uploaded by admins (custom claim "admin"), for main.py.
+
+  1. POST /pdf/new           the details and a 30-minute upload link: the browser sends the PDF straight to the private
+                             bucket (uploads/<id>.pdf); the PDF never passes through this service or the website
+  2. POST /pdf/<id>/done     checks it really is a PDF under the size limit, then starts the pdf-1622 job (pdfjob/)
+  3. the job cuts out the artworks and, with Claude, reads their captions; status becomes "review"
+  4. GET/POST /pdf/<id>...   the admin corrects details or removes wrong cut-outs
+  5. POST /pdf/<id>/publish  status "published"; the PDF is copied to books/<book id>.pdf for the image door's /b/ route
+  6. GET /books/published    public: what books_sync.py (GitHub Actions, every 3 hours) writes into data/books, so the
+                             catalogue joins Kitaplar, the artist pages and Arşiv like the hand-made ones
+"""
+import datetime, re, secrets, time
+
+import google.auth
+import requests
+from flask import jsonify, request
+from google.auth.transport import requests as greq
+
+MAX_MB = 300
+JOB = "projects/gen-lang-client-0825727455/locations/europe-west3/jobs/pdf-1622"
+FIELDS = ("t", "k", "s", "y", "a")   # title, technique, size, year, artist (when not the book's artist)
+STATUS = {"uploading", "queued", "processing", "review", "published", "error"}
+TR = str.maketrans("çğıöşüÇĞİÖŞÜâîûÂÎÛ", "cgiosuCGIOSUaiuAIU")
+
+
+def slug(s):
+    s = re.sub(r"[^a-z0-9]+", "-", (s or "").translate(TR).lower()).strip("-")
+    return s[:40].strip("-") or "katalog"
+
+
+def clean(v, n=300):
+    return re.sub(r"\s+", " ", str(v or "")).strip()[:n]
+
+
+def register(app, member, db, bucket):
+    _creds = {"c": None}
+
+    def creds():
+        c = _creds["c"]
+        if c is None:
+            c, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+            _creds["c"] = c
+        if not c.valid:
+            c.refresh(greq.Request())
+        return c
+
+    def jobs():
+        return db().collection("pdf_jobs")
+
+    def get(job_id):
+        if not re.fullmatch(r"[a-f0-9]{12}", job_id or ""):
+            return None, None
+        ref = jobs().document(job_id)
+        snap = ref.get()
+        return (ref, snap.to_dict()) if snap.exists else (ref, None)
+
+    def summary(i, d):
+        return {"id": i, "artist": d.get("artist", ""), "title": d.get("title", ""), "year": d.get("year", ""),
+                "status": d.get("status", ""), "error": d.get("error", ""), "at": d.get("at", 0), "byEmail": d.get("byEmail", ""),
+                "pages": (d.get("book") or {}).get("pages", 0), "works": len(d.get("works") or []),
+                "cover": (d.get("book") or {}).get("c", ""), "progress": d.get("progress", "")}
+
+    @app.post("/pdf/new")
+    def pdf_new():
+        uid = member("admin")
+        d = request.get_json(silent=True) or {}
+        artist, title = clean(d.get("artist"), 120), clean(d.get("title"), 200)
+        if not artist or not title:
+            return jsonify(error="Sanatçı ve kitap adı gerekli."), 400
+        if d.get("rights") is not True:
+            return jsonify(error="Yayın izni onayı olmadan yüklenemez."), 400
+        job_id = secrets.token_hex(6)
+        email = clean(request.environ.get("member_email"), 120)
+        jobs().document(job_id).set({"by": uid, "byEmail": email, "artist": artist, "title": title, "year": clean(d.get("year"), 20),
+                                     "pub": clean(d.get("publisher"), 160), "pdf": d.get("pdfPublic") is not False,
+                                     "status": "uploading", "at": int(time.time())})
+        c = creds()
+        url = bucket().blob(f"uploads/{job_id}.pdf").generate_signed_url(
+            version="v4", method="PUT", expiration=datetime.timedelta(minutes=30), content_type="application/pdf",
+            service_account_email=c.service_account_email, access_token=c.token)
+        return jsonify(id=job_id, uploadUrl=url)
+
+    @app.post("/pdf/<job_id>/done")
+    def pdf_done(job_id):
+        member("admin")
+        ref, d = get(job_id)
+        if not d or d.get("status") != "uploading":
+            return jsonify(error="Yükleme bulunamadı."), 404
+        blob = bucket().get_blob(f"uploads/{job_id}.pdf")
+        if not blob:
+            return jsonify(error="PDF yüklenmedi; yeniden deneyin."), 400
+        if blob.size > MAX_MB * 1024 * 1024 or blob.download_as_bytes(start=0, end=4)[:4] != b"%PDF":
+            blob.delete()
+            ref.update({"status": "error", "error": f"Dosya PDF değil ya da {MAX_MB} MB'tan büyük."})
+            return jsonify(error=f"Dosya PDF değil ya da {MAX_MB} MB'tan büyük."), 400
+        ref.update({"status": "queued", "mb": round(blob.size / 1048576, 1)})
+        started = start_job(job_id)
+        return jsonify(ok=True, started=started)
+
+    def start_job(job_id):
+        try:
+            r = requests.post(f"https://run.googleapis.com/v2/{JOB}:run", timeout=30,
+                              headers={"Authorization": "Bearer " + creds().token},
+                              json={"overrides": {"containerOverrides": [{"args": [job_id]}]}})
+            return r.status_code < 300
+        except Exception:
+            return False
+
+    @app.get("/pdf/jobs")
+    def pdf_jobs():
+        member("admin")
+        out = [summary(s.id, s.to_dict()) for s in jobs().stream()]
+        out.sort(key=lambda x: x["at"], reverse=True)
+        return jsonify(jobs=out[:200])
+
+    @app.get("/pdf/<job_id>")
+    def pdf_one(job_id):
+        member("admin")
+        _, d = get(job_id)
+        if not d:
+            return jsonify(error="Katalog bulunamadı."), 404
+        return jsonify(job={**summary(job_id, d), "book": d.get("book") or {}, "works": d.get("works") or [], "pub": d.get("pub", ""), "pdf": d.get("pdf", True)})
+
+    @app.post("/pdf/<job_id>/edit")
+    def pdf_edit(job_id):
+        member("admin")
+        ref, d = get(job_id)
+        if not d or d.get("status") not in ("review", "published"):
+            return jsonify(error="Bu katalog şu an düzenlenemez."), 400
+        b = request.get_json(silent=True) or {}
+        works = d.get("works") or []
+        if b.get("work"):
+            w = next((x for x in works if x.get("id") == b["work"]), None)
+            if not w:
+                return jsonify(error="Eser bulunamadı."), 404
+            if b.get("remove"):
+                works = [x for x in works if x is not w]
+            else:
+                for k in FIELDS:
+                    if isinstance(b.get(k), str):
+                        w[k] = clean(b[k], 200)
+        book = d.get("book") or {}
+        for k, src in (("t", "title"), ("y", "year"), ("pub", "publisher")):
+            if isinstance(b.get(src), str):
+                book[k] = clean(b[src], 200)
+        upd = {"works": works, "book": {**book, "n": len(works)}}
+        if isinstance(b.get("artist"), str) and clean(b["artist"], 120):
+            upd["artist"] = clean(b["artist"], 120)
+        ref.update(upd)
+        return jsonify(ok=True)
+
+    @app.post("/pdf/<job_id>/publish")
+    def pdf_publish(job_id):
+        member("admin")
+        ref, d = get(job_id)
+        if not d or d.get("status") != "review":
+            return jsonify(error="Yalnızca incelenen kataloglar yayınlanabilir."), 400
+        book = d.get("book") or {}
+        if not book.get("id") or not d.get("works"):
+            return jsonify(error="Katalogda yayınlanacak eser yok."), 400
+        if d.get("pdf", True):
+            src = bucket().blob(f"uploads/{job_id}.pdf")
+            bucket().copy_blob(src, bucket(), f"books/{book['id']}.pdf")
+        ref.update({"status": "published", "published": int(time.time())})
+        return jsonify(ok=True)
+
+    @app.post("/pdf/<job_id>/unpublish")
+    def pdf_unpublish(job_id):
+        member("admin")
+        ref, d = get(job_id)
+        if not d:
+            return jsonify(error="Katalog bulunamadı."), 404
+        if d.get("status") == "published":
+            ref.update({"status": "review"})
+        return jsonify(ok=True)
+
+    @app.post("/pdf/<job_id>/retry")
+    def pdf_retry(job_id):
+        member("admin")
+        ref, d = get(job_id)
+        if not d or d.get("status") not in ("error", "review", "queued"):
+            return jsonify(error="Bu katalog yeniden işlenemez."), 400
+        if not bucket().get_blob(f"uploads/{job_id}.pdf"):
+            return jsonify(error="PDF bulunamadı; yeniden yükleyin."), 400
+        ref.update({"status": "queued", "error": ""})
+        return jsonify(ok=True, started=start_job(job_id))
+
+    @app.post("/pdf/<job_id>/delete")
+    def pdf_delete(job_id):
+        member("admin")
+        ref, d = get(job_id)
+        if not d:
+            return jsonify(error="Katalog bulunamadı."), 404
+        if d.get("status") == "published":
+            return jsonify(error="Önce yayından kaldırın."), 400
+        for name in (f"uploads/{job_id}.pdf",):
+            b = bucket().get_blob(name)
+            if b:
+                b.delete()
+        ref.delete()
+        return jsonify(ok=True)
+
+    @app.get("/books/published")
+    def books_published():
+        """Every published catalogue, grouped by artist, in the data/books format."""
+        out = {}
+        for s in jobs().where("status", "==", "published").stream():
+            d = s.to_dict()
+            book = dict(d.get("book") or {})
+            if not book.get("id"):
+                continue
+            book["pdf"] = bool(d.get("pdf", True))
+            a = out.setdefault(slug(d["artist"]), {"artist": d["artist"], "books": [], "works": []})
+            a["books"].append(book)
+            a["works"] += [{k: v for k, v in w.items() if v not in ("", None)} for w in d.get("works") or []]
+        return jsonify(v=1, artists=out)

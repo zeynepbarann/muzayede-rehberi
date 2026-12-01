@@ -98,8 +98,8 @@ class Denied(Exception):
     pass
 
 
-def member():
-    """The signed-in member with the Instagram permission, or Denied."""
+def member(role="ig"):
+    """The signed-in member holding the given role (custom claim "ig" or "admin"), or Denied."""
     h = request.headers.get("Authorization", "")
     if not h.startswith("Bearer "):
         raise Denied("Giriş yapın.")
@@ -109,10 +109,11 @@ def member():
         raise Denied("Oturumunuzun süresi doldu; yeniden giriş yapın.")
     if not c or c.get("iss") != f"https://securetoken.google.com/{FIREBASE_PROJECT}":
         raise Denied("Giriş doğrulanamadı.")
-    if c.get("ig") is not True:
+    if c.get(role) is not True:
         raise Denied("Bu özellik hesabınız için açık değil.")
     if c.get("firebase", {}).get("sign_in_provider") == "password" and not c.get("email_verified"):
         raise Denied("Önce e-posta adresinizi doğrulayın.")
+    request.environ["member_email"] = c.get("email", "")
     return c["user_id"]
 
 
@@ -400,6 +401,10 @@ def public():
         o.pop("by", None)
     out.sort(key=lambda x: x.get("ts", ""), reverse=True)
     return jsonify(items=out)
+
+
+import books  # catalogue PDFs uploaded by admins
+books.register(app, member, db, bucket)
 
 
 @app.get("/")
