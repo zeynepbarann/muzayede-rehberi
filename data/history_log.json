@@ -1,5 +1,5 @@
 {
- "run": "2026-11-30 06:30",
+ "run": "2026-12-01 06:28",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -205,8 +205,8 @@
   },
   "kassanat.com": {
    "auctions_found": 1,
-   "read": 1,
-   "lots": 127,
+   "read": 0,
+   "lots": 0,
    "tried": [
     [
      "https://www.kassanat.com/gecmis-muzayedeler",
@@ -409,7 +409,7 @@
    ]
   },
   "ranasartgallery.com": {
-   "auctions_found": 7,
+   "auctions_found": 8,
    "read": 0,
    "lots": 0,
    "tried": [
@@ -443,7 +443,7 @@
     ],
     [
      "https://www.ranasartgallery.com/muzayedeler",
-     7
+     8
     ],
     [
      "https://www.ranasartgallery.com/muzayede",
@@ -678,8 +678,8 @@
   },
   "nisartgallery.com": {
    "auctions_found": 7,
-   "read": 1,
-   "lots": 100,
+   "read": 0,
+   "lots": 0,
    "tried": [
     [
      "https://www.nisartgallery.com/gecmis-muzayedeler",
@@ -916,10 +916,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/artsan-galeri-303"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Asart Müzayede": {
@@ -944,6 +942,16 @@
    "lots": 0,
    "current_auctions": 0,
    "house_pages": [],
+   "note": "house page not found (no current auction on the portal?)"
+  },
+  "muzayedeapp: Beyazıt Müzayede": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/beyazit-muzayede-268"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Beyond Auction": {
@@ -992,6 +1000,16 @@
    "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
+  "muzayedeapp: Cinnah 64": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/cinnah-64-441"
+   ],
+   "note": "house page not found (no current auction on the portal?)"
+  },
   "muzayedeapp: Craft Pen": {
    "auctions_found": 0,
    "read": 0,
@@ -1020,7 +1038,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 10,
+   "current_auctions": 11,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/dunun-dunyasi-369"
    ],
@@ -1136,10 +1154,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/galeri-dali-84"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Galeri Linje": {
@@ -1336,10 +1352,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/pingudu-muzayede-9"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Polart Müzayede": {
@@ -1410,10 +1424,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/smart-art-411"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Soyak Müzayede": {
@@ -1472,10 +1484,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/tunca-muzayede-130"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Tuval Müzayede": {
@@ -1534,10 +1544,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/cukurcuma-muzayede-72"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Öz Antik Sanat": {
@@ -1586,6 +1594,6 @@
   }
  },
  "skip": [],
- "added": 227,
+ "added": 0,
  "total": 52896
 }
