@@ -18,7 +18,8 @@ from google.auth.transport import requests as greq
 
 MAX_MB = 300
 JOB = "projects/gen-lang-client-0825727455/locations/europe-west3/jobs/pdf-1622"
-FIELDS = ("t", "k", "s", "y", "a")   # title, technique, size, year, artist (when not the book's artist)
+FIELDS = ("t", "k", "s", "y", "a", "te", "ke")   # title, technique, size, year, artist (when not the book's), English title/technique
+PUBLIC = ("id", "b", "p", "i", "t", "k", "s", "y", "a")   # what a published work carries; check flags stay private
 STATUS = {"uploading", "queued", "processing", "review", "published", "error"}
 TR = str.maketrans("çğıöşüÇĞİÖŞÜâîûÂÎÛ", "cgiosuCGIOSUaiuAIU")
 
@@ -58,7 +59,8 @@ def register(app, member, db, bucket):
         return {"id": i, "artist": d.get("artist", ""), "title": d.get("title", ""), "year": d.get("year", ""),
                 "status": d.get("status", ""), "error": d.get("error", ""), "at": d.get("at", 0), "byEmail": d.get("byEmail", ""),
                 "pages": (d.get("book") or {}).get("pages", 0), "works": len(d.get("works") or []),
-                "cover": (d.get("book") or {}).get("c", ""), "progress": d.get("progress", "")}
+                "cover": (d.get("book") or {}).get("c", ""), "progress": d.get("progress", ""), "ai": bool(d.get("ai")),
+                "check": sum(1 for w in d.get("works") or [] if w.get("q"))}
 
     @app.post("/pdf/new")
     def pdf_new():
@@ -138,7 +140,15 @@ def register(app, member, db, bucket):
             else:
                 for k in FIELDS:
                     if isinstance(b.get(k), str):
-                        w[k] = clean(b[k], 200)
+                        v = clean(b[k], 200)
+                        if v:
+                            w[k] = v
+                        else:
+                            w.pop(k, None)
+                if b.get("ok") is True:   # the admin confirmed this work: the check flag goes
+                    w.pop("q", None)
+                    w.pop("n", None)
+                    w["ok"] = 1
         book = d.get("book") or {}
         for k, src in (("t", "title"), ("y", "year"), ("pub", "publisher")):
             if isinstance(b.get(src), str):
@@ -212,5 +222,5 @@ def register(app, member, db, bucket):
             book["pdf"] = bool(d.get("pdf", True))
             a = out.setdefault(slug(d["artist"]), {"artist": d["artist"], "books": [], "works": []})
             a["books"].append(book)
-            a["works"] += [{k: v for k, v in w.items() if v not in ("", None)} for w in d.get("works") or []]
+            a["works"] += [{k: w[k] for k in PUBLIC if w.get(k) not in ("", None)} for w in d.get("works") or []]
         return jsonify(v=1, artists=out)
