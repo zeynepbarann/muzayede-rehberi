@@ -1,5 +1,5 @@
 {
- "run": "2026-12-01 06:28",
+ "run": "2026-12-02 06:32",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -940,8 +940,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/best-art-gallery-373"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Beyazıt Müzayede": {
@@ -958,10 +960,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/beyond-auction-517"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Bir Müzayede": {
@@ -1044,6 +1044,16 @@
    ],
    "note": "house page not found (no current auction on the portal?)"
   },
+  "muzayedeapp: E-Antika": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/e-antika-156"
+   ],
+   "note": "house page not found (no current auction on the portal?)"
+  },
   "muzayedeapp: Ece Sanat": {
    "auctions_found": 0,
    "read": 0,
@@ -1080,10 +1090,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/enmodern-muzayede-408"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Eser Antique": {
@@ -1232,14 +1240,22 @@
    ],
    "note": "house page not found (no current auction on the portal?)"
   },
-  "muzayedeapp: Karya Müzayede": {
+  "muzayedeapp: Hermes Müzayede": {
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
    "current_auctions": 1,
    "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/karya-muzayede-460"
+    "https://www.muzayedeapp.com/muzayede-evi/hermes-muzayede-332"
    ],
+   "note": "house page not found (no current auction on the portal?)"
+  },
+  "muzayedeapp: Karya Müzayede": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Klasik Gallery": {
@@ -1308,10 +1324,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/magnet-muzayede-121"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Mali Müzayede": {
@@ -1342,10 +1356,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/ovoo-art-286"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Pingudu Müzayede": {
@@ -1386,10 +1398,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/safi-muzayede-480"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Sargon Antik": {
@@ -1460,6 +1470,16 @@
    "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
+  "muzayedeapp: Tellalzade Antiques": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/tellalzade-antiques-119"
+   ],
+   "note": "house page not found (no current auction on the portal?)"
+  },
   "muzayedeapp: Tempus Antik": {
    "auctions_found": 0,
    "read": 0,
@@ -1474,10 +1494,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/the-margin-art-505"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Tunca Müzayede": {
@@ -1510,18 +1528,18 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/yenikoy-sanat-galerisi-200"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Yes Müzayede": {
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/yes-muzayede-380"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Ziba Art": {
@@ -1536,8 +1554,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/cetinkaya-muzayede-394"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Çukurcuma Müzayede": {
