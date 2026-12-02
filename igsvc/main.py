@@ -99,7 +99,7 @@ class Denied(Exception):
 
 
 def member(role="ig"):
-    """The signed-in member holding the given role (custom claim "ig" or "admin"), or Denied."""
+    """The signed-in member holding the given role (custom claim "ig" or "admin"; None = any signed-in visitor), or Denied."""
     h = request.headers.get("Authorization", "")
     if not h.startswith("Bearer "):
         raise Denied("Giriş yapın.")
@@ -109,7 +109,7 @@ def member(role="ig"):
         raise Denied("Oturumunuzun süresi doldu; yeniden giriş yapın.")
     if not c or c.get("iss") != f"https://securetoken.google.com/{FIREBASE_PROJECT}":
         raise Denied("Giriş doğrulanamadı.")
-    if c.get(role) is not True:
+    if role and c.get(role) is not True:
         raise Denied("Bu özellik hesabınız için açık değil.")
     if c.get("firebase", {}).get("sign_in_provider") == "password" and not c.get("email_verified"):
         raise Denied("Önce e-posta adresinizi doğrulayın.")
@@ -405,6 +405,9 @@ def public():
 
 import books  # catalogue PDFs uploaded by admins
 books.register(app, member, db, bucket)
+
+import ai_image  # Görselle ara → "Yapay zekâyla tanı"
+ai_image.register(app, member, db, CLAUDE)
 
 
 @app.get("/")
