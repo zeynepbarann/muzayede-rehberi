@@ -83,7 +83,7 @@ def cors(resp):
         resp.headers["Access-Control-Allow-Origin"] = o
         resp.headers["Vary"] = "Origin"
         resp.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
-        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, DELETE, OPTIONS"
     resp.headers["Cache-Control"] = "no-store"
     resp.headers["X-Content-Type-Options"] = "nosniff"
     return resp
@@ -408,6 +408,9 @@ books.register(app, member, db, bucket)
 
 import ai_image  # Görselle ara → "Yapay zekâyla tanı"
 ai_image.register(app, member, db, CLAUDE, bucket)
+
+import collection  # Koleksiyonum: each person's own works, photos and documents, and their catalogue PDF
+collection.register(app, member, db, bucket)
 
 
 @app.get("/")
