@@ -9,14 +9,15 @@ carries the person's Firebase sign-in and only ever touches their own uid.
 the documents, the price or the private notes.
 
   GET    /col                                  → {"meta": {...}, "items": [...]}
-  POST   /col/meta      {"title", "owner"}     → {"meta": {...}}
+  POST   /col/meta      {"title", "owner", "source"}  → {"meta": {...}}
+  POST   /col/cover     body: a picture       → {"meta": {...}}          (the catalogue's cover; GET ?s=t, DELETE)
   POST   /col/item      {"id"?, fields…}       → {"item": {...}}          (no id: a new work)
   DELETE /col/item/<id>                        → {"ok": true}             (with all its files)
   DELETE /col                                  → {"ok": true}             (everything: when the account is deleted)
   POST   /col/item/<id>/file?kind=photo|doc&name=…   body: the file      → {"item": {...}}
   GET    /col/file/<id>/<fid>?s=t              → the file (s=t: a small copy of a photo)
   DELETE /col/file/<id>/<fid>                  → {"item": {...}}
-  POST   /col/pdf       {"ids"?: [...], "source": bool}   → application/pdf
+  POST   /col/pdf       {"ids"?: [...], "source": bool}   → application/pdf   (no ids: every work not sold)
 """
 import datetime, io, os, re, secrets
 
@@ -29,6 +30,8 @@ DOC_TYPES = {"application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", 
 TEXT = {  # field: longest length kept
     "artist": 120, "title": 200, "year": 40, "technique": 160, "size": 120, "signature": 160, "edition": 80,
     "description": 3000, "bought": 10, "bought_year": 4, "source": 200, "price": 40, "currency": 8, "notes": 4000,
+    # a work that was sold stays in the account, under Satılanlar; everything about the sale is optional and private
+    "sold": 1, "sold_date": 10, "sold_price": 40, "sold_currency": 8, "sold_to": 200,
 }
 class Missing(Exception):
     pass
@@ -48,7 +51,28 @@ def _clean(d):
         out["bought_year"] = ""
     if out.get("bought"):
         out["bought_year"] = out["bought"][:4]
+    if "sold" in out:
+        out["sold"] = "1" if out["sold"] in ("1", "true", "True") else ""
+    if out.get("sold_date") and not re.match(r"^\d{4}-\d{2}-\d{2}$", out["sold_date"]):
+        out["sold_date"] = ""
     return out
+
+
+def _photo(data):
+    """A photo at most 2400px and a 640px copy, both saved again as JPEG, so no camera location or other EXIF is kept."""
+    from PIL import Image, ImageOps
+    try:
+        im = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
+    except Exception:
+        return None, None, 0, 0
+    im.thumbnail((2400, 2400))
+    full = io.BytesIO()
+    im.save(full, "JPEG", quality=88)
+    w, h = im.size
+    im.thumbnail((640, 640))
+    small = io.BytesIO()
+    im.save(small, "JPEG", quality=80)
+    return full.getvalue(), small.getvalue(), w, h
 
 
 def _order(it):
@@ -70,6 +94,14 @@ def register(app, member, db, bucket):
             raise Missing
         return ref, snap.to_dict()
 
+    def _meta(uid, change):
+        """The catalogue settings with the given fields changed and the rest kept."""
+        ref = db().collection("col").document(uid)
+        meta = dict((ref.get().to_dict() or {}).get("meta", {}), **change)
+        meta = {k: v for k, v in meta.items() if v is not None}
+        ref.set({"meta": meta}, merge=["meta"])   # the whole field replaced, so a removed cover is really gone
+        return meta
+
     def out(iid, d):
         return dict(d, id=iid)
 
@@ -89,9 +121,42 @@ def register(app, member, db, bucket):
     def col_meta():
         uid = member(None)
         d = request.get_json(silent=True) or {}
-        meta = {"title": str(d.get("title") or "").strip()[:120], "owner": str(d.get("owner") or "").strip()[:120]}
-        db().collection("col").document(uid).set({"meta": meta}, merge=True)
-        return jsonify(meta=meta)
+        meta = {"title": str(d.get("title") or "").strip()[:120], "owner": str(d.get("owner") or "").strip()[:120],
+                "source": bool(d.get("source"))}
+        return jsonify(meta=_meta(uid, meta))
+
+    @app.post("/col/cover")
+    def col_cover():
+        """The catalogue's cover picture (instead of the first work's photo)."""
+        uid = member(None)
+        data = request.get_data(cache=False)
+        if not data or len(data) > MAX_BYTES:
+            return jsonify(error="Görsel en fazla 25 MB olabilir."), 400
+        full, small, w, h = _photo(data)
+        if not full:
+            return jsonify(error="Görsel okunamadı. JPEG ya da PNG deneyin."), 400
+        bucket().blob(f"col/{uid}/cover.jpg").upload_from_string(full, content_type="image/jpeg")
+        bucket().blob(f"col/{uid}/cover.t.jpg").upload_from_string(small, content_type="image/jpeg")
+        return jsonify(meta=_meta(uid, {"cover": secrets.token_hex(4)}))
+
+    @app.get("/col/cover")
+    def col_cover_get():
+        uid = member(None)
+        b = bucket().blob(f"col/{uid}/cover{'.t' if request.args.get('s') == 't' else ''}.jpg")
+        if not b.exists():
+            raise Missing
+        r = Response(b.download_as_bytes(), mimetype="image/jpeg")
+        r.headers["Cache-Control"] = "private, max-age=3600"
+        return r
+
+    @app.delete("/col/cover")
+    def col_cover_del():
+        uid = member(None)
+        for n in ("cover.jpg", "cover.t.jpg"):
+            b = bucket().blob(f"col/{uid}/{n}")
+            if b.exists():
+                b.delete()
+        return jsonify(meta=_meta(uid, {"cover": None}))
 
     @app.post("/col/item")
     def col_save():
@@ -151,21 +216,11 @@ def register(app, member, db, bucket):
         fid = secrets.token_hex(8)
         base = f"col/{uid}/{iid}/{fid}"
         if kind == "photo":
-            from PIL import Image, ImageOps
-            try:
-                im = Image.open(io.BytesIO(data))
-                im = ImageOps.exif_transpose(im).convert("RGB")
-            except Exception:
+            full, small, w, h = _photo(data)
+            if not full:
                 return jsonify(error="Fotoğraf okunamadı. JPEG ya da PNG deneyin."), 400
-            im.thumbnail((2400, 2400))
-            full = io.BytesIO()
-            im.save(full, "JPEG", quality=88)   # saved again: no camera location or other EXIF is kept
-            w, h = im.size
-            im.thumbnail((640, 640))
-            small = io.BytesIO()
-            im.save(small, "JPEG", quality=80)
-            bucket().blob(base + ".jpg").upload_from_string(full.getvalue(), content_type="image/jpeg")
-            bucket().blob(base + ".t.jpg").upload_from_string(small.getvalue(), content_type="image/jpeg")
+            bucket().blob(base + ".jpg").upload_from_string(full, content_type="image/jpeg")
+            bucket().blob(base + ".t.jpg").upload_from_string(small, content_type="image/jpeg")
             entry = {"id": fid, "name": name, "w": w, "h": h}
             field = "photos"
         else:
@@ -227,6 +282,8 @@ def register(app, member, db, bucket):
         ids = d.get("ids")
         if isinstance(ids, list) and ids:
             rows = [r for r in rows if r["id"] in set(ids)]
+        else:   # the whole collection: the works still owned
+            rows = [r for r in rows if not r.get("sold")]
         rows.sort(key=_order)
         if not rows:
             return jsonify(error="Katalogda gösterilecek eser yok."), 400
@@ -237,7 +294,16 @@ def register(app, member, db, bucket):
             im.thumbnail((side, side))
             return im
 
-        pdf = build_pdf(rows, meta, photo, bool(d.get("source")))
+        def cover(side):
+            from PIL import Image
+            b = bucket().blob(f"col/{uid}/cover.jpg")
+            if not meta.get("cover") or not b.exists():
+                return None
+            im = Image.open(io.BytesIO(b.download_as_bytes())).convert("RGB")
+            im.thumbnail((side, side))
+            return im
+
+        pdf = build_pdf(rows, meta, photo, bool(d.get("source", meta.get("source"))), cover)
         return Response(pdf, mimetype="application/pdf",
                         headers={"Content-Disposition": 'attachment; filename="koleksiyon.pdf"', "Cache-Control": "no-store"})
 
@@ -262,8 +328,9 @@ def _when(it):
     return it.get("bought_year", "")
 
 
-def build_pdf(rows, meta, photo, source=False):
-    """rows in buying order; photo(item_id, photo_id, longest_side) -> PIL image."""
+def build_pdf(rows, meta, photo, source=False, cover=None):
+    """rows in buying order; photo(item_id, photo_id, longest_side) -> PIL image; cover(longest_side) -> PIL image or None.
+    Never shows documents, prices, notes or anything about a sale."""
     from reportlab.lib.colors import HexColor
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle
@@ -323,10 +390,13 @@ def build_pdf(rows, meta, photo, source=False):
                 cur = word
         return out + ([cur] if cur else [])
 
-    # cover: the first work's photo, the title, the owner
+    # cover: the chosen cover picture, else the first work's photo; the title, the owner
+    pic = cover(1800) if cover else None
     first = next((r for r in rows if r.get("photos")), None)
-    if first:
-        fit(photo(first["id"], first["photos"][0]["id"], 1800), M, H * .36, W - 2 * M, H * .5)
+    if pic is None and first:
+        pic = photo(first["id"], first["photos"][0]["id"], 1800)
+    if pic is not None:
+        fit(pic, M, H * .36, W - 2 * M, H * .5)
     c.setFillColor(ink)
     c.setFont("Serif", 40)
     y = H * .36 - 22 * mm
