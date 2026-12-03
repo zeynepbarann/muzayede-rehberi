@@ -2406,23 +2406,34 @@ const VIS_API='https://vis-1622-936085250839.europe-west3.run.app',VIS_HI=.78,VI
 const isBy=()=>{if(ISBY&&ISBY.src===AX)return ISBY.m;const m=new Map();AX.R.forEach((r,n)=>{if(r[6]){const k=r[6].slice(0,16);if(!m.has(k))m.set(k,[]);m.get(k).push(n)}});ISBY={src:AX,m};return m};
 async function visSearch(file){const[img]=await Promise.all([aiJpeg(file),arLoad(),ready]);const r=await fetch(VIS_API+'/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({img})});if(!r.ok)throw new Error(r.status);return r.json()}
 const visRows=keys=>{const by=isBy(),out=[];keys.forEach(k=>(by.get(k)||[]).forEach(n=>{if(!out.includes(n))out.push(n)}));return out};
-async function visShow(v){const by=isBy(),hits=v.hits.filter(h=>by.has(h.k));if(!hits.length)return false;IS_HITS=hits.slice(0,12).map(h=>h.k);const top=hits[0].s,next=(hits.find(h=>h.s<top-.01)||{s:0}).s,strong=top>=VIS_HI&&top-next>=VIS_GAP?hits.filter(h=>h.s>=top-.01):[];
+async function visShow(v){const by=isBy(),hits=v.hits.filter(h=>by.has(h.k));if(!hits.length)return false;IS_HITS=hits.slice(0,16).map(h=>h.k);const top=hits[0].s,next=(hits.find(h=>h.s<top-.01)||{s:0}).s,strong=top>=VIS_HI&&top-next>=VIS_GAP?hits.filter(h=>h.s>=top-.01):[];
  if(strong.length){const rows=visRows(strong.map(h=>h.k));await isShow(rows,rows.length.toLocaleString('tr-TR')+' eşleşme')}
- else await isShow(visRows(hits.slice(0,8).map(h=>h.k)),'En yakın eserler','Birebir eşleşmeden emin değiliz. Aşağıdaki “Yapay zekâyla tanı”, fotoğrafı bu eserlerle tek tek karşılaştırır.');return true}
-function aiOffer(){$('isAi').innerHTML=`<section class="is-ai"><h3>Yapay zekâyla tanı</h3><p>Yapay zekâ fotoğrafınızı en yakın arşiv eserleriyle tek tek karşılaştırır ve eseri tanımlar: imza, teknik, konu, üslup, dönem. Görsel bunun için gönderilir, saklanmaz.</p><button type="button" class="btn" id="aiGo">Yapay zekâyla tanı</button></section>`}
-const aiKnown=n=>{if(!n||!AR||!AR.byN)return null;if(AR.byN[n])return AR.byN[n].n;const k=akey(n);if(!AIK){AIK=new Map();for(const v in AR.byN)AIK.set(akey(v),AR.byN[v].n)}return AIK.get(k)||null};let AIK=null;
+ else await isShow(visRows(hits.slice(0,8).map(h=>h.k)),'En yakın eserler','Birebir eşleşmeden emin değiliz. Aşağıdaki “Yapay zekâyla bul”, fotoğrafı bu eserlerle tek tek karşılaştırır.');aiRun(true);return true}
+function aiOffer(){$('isAi').innerHTML=`<section class="is-ai"><h3>Yapay zekâyla bul</h3><p>Yapay zekâ fotoğrafınızı arşivdeki en yakın eserlerle tek tek karşılaştırır; imzayı okuyabilirse o sanatçının bütün eserlerine de bakar. Görsel bunun için gönderilir, saklanmaz.</p><button type="button" class="btn" id="aiGo">Yapay zekâyla bul</button></section>`}
+/* a name as read from a signature ("M. Ayaz", "Ayaz") to the artist in the guide, when only one artist fits */
+const aiKnown=n=>{if(!n||!AR||!AR.byN)return null;if(AR.byN[n])return AR.byN[n].n;const k=akey(n);if(!AIK){AIK=new Map();for(const v in AR.byN)AIK.set(akey(v),AR.byN[v].n)}if(AIK.get(k))return AIK.get(k);
+ const w=norm(n).split(' ').filter(Boolean);if(!w.length)return null;const sur=w[w.length-1],ini=w.length>1?w[0][0]:'';if(sur.length<3)return null;
+ const fit=[...new Set(AIK.values())].filter(v=>{const x=norm(v).split(' ').filter(Boolean);return x.length>1&&x[x.length-1]===sur&&(!ini||x[0][0]===ini)});return fit.length===1?fit[0]:null};let AIK=null;
+/* the artist most of the closest pictures belong to, for when no signature can be read */
+const aiTopArt=()=>{const c=new Map();IS_HITS.slice(0,8).forEach(k=>{const n=visRows([k])[0];if(n!=null){const a=AX.A[AX.R[n][0]];if(a)c.set(a,(c.get(a)||0)+1)}});const b=[...c].sort((x,y)=>y[1]-x[1])[0];return b&&b[1]>=3?aiKnown(b[0])||b[0]:null};
+/* every archive picture of one artist, for a second, wider look once the AI has read the signature */
+const aiArtKeys=n=>{const k=akey(n),ix=new Set();AX.A.forEach((a,i)=>{if(akey(a)===k)ix.add(i)});const out=new Set();AX.R.forEach(r=>{if(ix.has(r[0])&&r[6])out.add(r[6].slice(0,16))});return[...out]};
 async function aiJpeg(file){const b=await createImageBitmap(file),q=Math.min(1,1568/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*q);c.height=Math.round(b.height*q);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(b,0,0,c.width,c.height);b.close&&b.close();return c.toDataURL('image/jpeg',.88).split(',')[1]}
-async function aiRun(){if(AI_BUSY||!IS_FILE)return;const box=$('isAi').querySelector('.is-ai'),say=(h,p,btn)=>{box.innerHTML=`<h3>${esc(h)}</h3>${p?`<p>${esc(p)}</p>`:''}${btn||''}`};
- let auth;try{({auth}=await fbLoad());if(auth.authStateReady)await auth.authStateReady()}catch(e){say('Bağlantı kurulamadı','Yeniden deneyin.','<button type="button" class="btn" id="aiGo">Yeniden dene</button>');return}
- if(!auth.currentUser){say('Giriş yapın','Yapay zekâyla tanıma için ücretsiz bir hesapla giriş yapmanız yeterli.','<button type="button" class="btn" id="aiIn">Giriş yap</button>');return}
- AI_BUSY=true;say('Yapay zekâ bakıyor…','Bu birkaç saniye sürebilir.');
- try{const[img]=await Promise.all([aiJpeg(IS_FILE),artLoad()]);const d=await igFetch('/ai/image',{method:'POST',body:JSON.stringify({img,cands:IS_HITS})}),r=d.r;if(r.match){const rows=visRows([r.match]);if(rows.length){await isShow(rows,'Yapay zekâ eseri buldu',r.match_note||'');$('isRes').scrollIntoView({behavior:'smooth',block:'start'})}}
-  if(!r.is_artwork){say('Bu bir sanat eseri gibi görünmüyor',r.note||'Eseri daha yakından çekip yeniden deneyin.');return}
-  const who=r.artist?(aiKnown(r.artist)?bLink(aiKnown(r.artist)):esc(r.artist))+`<small>${r.artist_basis=='signature'?'İmzadan okundu':'Görseldeki yazıdan okundu'}</small>`:'';
-  const like=(r.resembles||[]).map(n=>aiKnown(n)?bLink(aiKnown(n)):esc(n)).join(', ');
-  const row=(a,b)=>b?`<dt>${a}</dt><dd>${b}</dd>`:'';
-  box.innerHTML=`<h3>Yapay zekânın gördüğü</h3>${r.description?`<p class="is-ad">${esc(r.description)}</p>`:''}<dl>${row('Sanatçı',who)}${row('İmza',r.signature&&!r.artist?esc(r.signature):'')}${row('Üslubu benziyor',like)}${row('Eser adı',esc(r.title))}${row('Teknik',esc(r.technique))}${row('Ölçü',esc(r.size))}${row('Yıl',esc(r.year))}${row('Konu',esc(r.subject))}${row('Üslup',esc(r.style))}${row('Dönem',esc(r.period))}</dl>${(r.terms||[]).length?`<div class="is-tm">${r.terms.map(t=>`<button type="button" data-ait="${esc(t)}">${esc(t)} ara</button>`).join('')}</div>`:''}<p class="is-nt">${esc(r.note?r.note+' ':'')}Yapay zekâ yanılabilir; sanatçı adı yalnızca okunabilen imza ya da yazıdan verilir.${d.left!=null?` Bugün ${d.left} tanıma hakkınız kaldı.`:''}</p>`}
- catch(e){say('Tanımlanamadı',e.message||'Yeniden deneyin.','<button type="button" class="btn" id="aiGo">Yeniden dene</button>')}
+async function aiRun(auto){if(AI_BUSY||!IS_FILE)return;const box=$('isAi').querySelector('.is-ai'),say=(h,p,btn)=>{box.innerHTML=`<h3>${esc(h)}</h3>${p?`<p>${p}</p>`:''}${btn||''}`},again='<button type="button" class="btn" id="aiGo">Yeniden dene</button>';
+ let auth;try{({auth}=await fbLoad());if(auth.authStateReady)await auth.authStateReady()}catch(e){if(!auto)say('Bağlantı kurulamadı','Yeniden deneyin.',again);return}
+ if(!auth.currentUser){if(!auto)say('Giriş yapın','Yapay zekâyla bulmak için ücretsiz bir hesapla giriş yapmanız yeterli.','<button type="button" class="btn" id="aiIn">Giriş yap</button>');return}
+ const file=IS_FILE,found=async(k,note)=>{const rows=visRows([k]);if(!rows.length)return false;await isShow(rows,'Yapay zekâ eseri buldu',note||'Fotoğraftaki eserle aynı.');$('isAi').innerHTML='';$('isRes').scrollIntoView({behavior:'smooth',block:'start'});return true};
+ AI_BUSY=true;say('Yapay zekâ arıyor…','Fotoğrafınız en yakın eserlerle tek tek karşılaştırılıyor.');
+ try{const[img]=await Promise.all([aiJpeg(file),artLoad(),arLoad()]);let d=await igFetch('/ai/image',{method:'POST',body:JSON.stringify({img,cands:IS_HITS})}),r=d.r;if(file!==IS_FILE)return;
+  if(!r.is_artwork){say('Bu bir sanat eseri gibi görünmüyor',esc(r.note||'Eseri daha yakından çekip yeniden deneyin.'));return}
+  if(r.match&&await found(r.match,r.match_note))return;
+  const name=r.artist&&aiKnown(r.artist),look=name||aiTopArt(),seen=new Set(IS_HITS),keys=look?aiArtKeys(look):[];
+  if(keys.some(k=>!seen.has(k))){say('Yapay zekâ arıyor…',`${name?'İmzadan okunan':'En yakın eserlerin sanatçısı'} <b>${esc(look)}</b>: arşivdeki ${keys.length.toLocaleString('tr-TR')} eseri arasında aranıyor.`);
+   const v=await fetch(VIS_API+'/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({img,keys})}).then(x=>x.ok?x.json():null).catch(()=>null),c=v?v.hits.map(h=>h.k).filter(k=>!seen.has(k)).slice(0,16):[];
+   if(c.length){d=await igFetch('/ai/image',{method:'POST',body:JSON.stringify({img,cands:c})});if(file!==IS_FILE)return;if(d.r.match&&await found(d.r.match,d.r.match_note))return}}
+  const who=name?`İmzadan okunan sanatçı: ${bLink(name)}. `:r.artist?`İmzadan okunan: ${esc(r.artist)} (arşivde yok). `:r.signature?`Okunan imza: ${esc(r.signature)}. `:'';
+  say('Arşivde bu eser bulunamadı',`${who}${esc(r.note?r.note+' ':'')}Bu eser arşivde olmayabilir. Eseri kadraja tam alıp, parlamayı önleyerek yeniden çekmeyi deneyin.${d.left!=null?` <small>Bugün ${d.left} arama hakkınız kaldı.</small>`:''}`,again)}
+ catch(e){say('Aranamadı',esc(e.message||'Yeniden deneyin.'),again)}
  finally{AI_BUSY=false}}
 $('isAi').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='aiGo')aiRun();else if(t.id==='aiIn')acctOpen();else if(t.dataset.ait){gsOpen();$('gq').value=t.dataset.ait;$('gq').dispatchEvent(new Event('input',{bubbles:true}))}});
 $('isRes').addEventListener('click',e=>{const b=e.target.closest('[data-isw]');if(!b)return;const L=JSON.parse($('isRes').dataset.rows||'[]'),i=+b.dataset.isw;wpStart(L,i,arItem(L[i]))});

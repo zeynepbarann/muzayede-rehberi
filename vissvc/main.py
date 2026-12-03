@@ -1,6 +1,6 @@
 """Görselle ara search service: a visitor's photo in, the archive pictures that show the same work out.
 
-  POST /search  {"img": "<base64 jpeg/png/webp>"}  →  {"hits": [{"k": "<16-hex picture name>", "s": 0.93}, …], "n": index size}
+  POST /search  {"img": "<base64 jpeg/png/webp>", "keys": [optional: only these pictures]}  →  {"hits": [{"k": "<16-hex picture name>", "s": 0.93}, …], "n": index size}
 
 The photo is turned into several crops (vis.views) and each into a DINOv2 vector; every archive picture gets the best
 score over those crops. The photo is used for this one search and not stored. The index (state/vis/*.bin, filled by
@@ -19,7 +19,7 @@ BUCKET = os.environ.get("BUCKET", "16-22")
 ORIGINS = {"https://1622art.com", "https://www.1622art.com", "https://zeynepbarann.github.io", "http://localhost:8765"}
 TOP = 40
 app = Flask(__name__)
-IDX = {"keys": [], "m": np.zeros((0, vis.DIM), np.float32), "sig": None, "at": 0}
+IDX = {"keys": [], "pos": {}, "m": np.zeros((0, vis.DIM), np.float32), "sig": None, "at": 0}
 _lock = threading.Lock()
 torch.set_num_threads(os.cpu_count() or 2)
 
@@ -39,7 +39,7 @@ def load(force=False):
     keys = sorted(rows)
     m = np.stack([rows[k] for k in keys]).astype(np.float32) if keys else np.zeros((0, vis.DIM), np.float32)
     with _lock:
-        IDX.update(keys=keys, m=m, sig=sig)
+        IDX.update(keys=keys, pos={k: i for i, k in enumerate(keys)}, m=m, sig=sig)
     print(f"index loaded: {len(keys)} pictures", flush=True)
 
 
@@ -73,9 +73,15 @@ def search():
     load()
     q = vis.embed(vis.views(im))
     with _lock:
-        keys, m = IDX["keys"], IDX["m"]
+        keys, pos, m = IDX["keys"], IDX["pos"], IDX["m"]
     if not keys:
         return jsonify(hits=[], n=0)
+    only = d.get("keys")
+    if isinstance(only, list):   # e.g. every work of the artist whose signature the AI read
+        rows = sorted({pos[k] for k in only[:20000] if isinstance(k, str) and k in pos})
+        if not rows:
+            return jsonify(hits=[], n=len(keys))
+        keys, m = [keys[i] for i in rows], m[rows]
     s = (m @ q.T).max(1)
     top = np.argpartition(-s, min(TOP, len(s) - 1))[:TOP]
     top = top[np.argsort(-s[top])]

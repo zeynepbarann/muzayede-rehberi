@@ -1,13 +1,13 @@
-"""Görselle ara → "Yapay zekâyla tanı": Claude looks at a picture a visitor chose and says what it shows.
+"""Görselle ara → "Yapay zekâyla bul": Claude finds the visitor's photo among the closest archive pictures.
 
-The exact-match image search runs in the visitor's browser and never uploads anything. Only when a signed-in visitor taps
-"Yapay zekâyla tanı" is a small copy of the picture (at most 1568 px) sent here. It is passed to Claude and not stored.
+When a signed-in visitor taps "Yapay zekâyla bul", a copy of their photo (at most 1568 px) is sent here with the names of
+the closest archive pictures. It is passed to Claude and not stored.
 
   POST /ai/image   {"img": "<base64 jpeg/png/webp>", "cands": ["<16-hex picture name>", …]}  →  {"r": {...}, "left": n}
 
-"cands" are the best archive pictures the picture search found (at most 12); Claude says which of them, if any, is the
-very same artwork ("match", 1-based; 0 for none), so a photo that is too dark, tilted or glared for the search alone is still
-found.
+"cands" are the closest archive pictures the picture search found (at most 16); Claude says which of them, if any, is the
+very same artwork, returned as that picture's name in "match" ("" for none). Claude also reads a legible signature
+("artist"), so the page can search all of that artist's works and ask again.
 
 Signed-in visitors only, AI_PER_USER calls a day each and AI_PER_DAY in all, so a public page cannot run up the bill.
 """
@@ -21,53 +21,33 @@ PER_USER = int(os.environ.get("AI_PER_USER", "25"))
 PER_DAY = int(os.environ.get("AI_PER_DAY", "1500"))
 
 SYSTEM = (
-    "You help visitors of a Turkish art auction guide identify an artwork from a photo or screenshot they took (in a "
-    "gallery, an auction catalogue, an app, a friend's wall). Describe what you see, in Turkish.\n\n"
+    "A visitor of a Turkish art auction guide photographed an artwork (in a gallery, a catalogue, an app, on a wall) and "
+    "wants to find that very work in the guide's archive. After their photo come numbered candidate pictures from the "
+    "archive. Your job is to say which candidate, if any, shows the very same artwork.\n\n"
+    "match: the number of the candidate that is the same work: the same composition, figures, shapes and details, not "
+    "merely the same artist, subject or style. A phone photo of the same work often differs in light, colour, glare, "
+    "sharpness, angle, crop and frame; those differences do not matter. An archive picture may also show the work smaller, "
+    "on a catalogue page or with its frame. If none is the same work, or there are no candidates, match is 0.\n"
+    "match_note: in short Turkish, why (\"Aynı kompozisyon, figürler ve imza\", \"Aynı sanatçı ama farklı eser\").\n"
     "artist: the artist's name only when you can actually read it, from a legible signature on the work or from a "
-    "caption, label or page text visible in the picture; set artist_basis to \"signature\" or \"caption\". Otherwise "
-    "leave artist \"\" and artist_basis \"\". Never name an artist from style alone in this field.\n"
-    "signature: the signature or monogram exactly as you read it (\"İ. Çallı\", \"Bedri Rahmi 1961\"), \"\" if none is "
-    "legible.\n"
-    "resembles: up to 3 artists whose style the work closely and specifically resembles (Turkish artists first when they "
-    "fit), only when the resemblance is strong; otherwise an empty list. These are shown to the visitor as \"üslubu "
-    "benziyor\", not as an attribution.\n"
-    "title, technique, size, year: only as printed in a caption or label in the picture; technique may also be what the "
-    "work plainly is (\"Tuval üzerine yağlıboya\", \"Kâğıt üzerine suluboya\", \"Bronz heykel\", \"Serigrafi\"), "
-    "written in standard Turkish.\n"
-    "subject: what is depicted, a few words (\"Boğaz manzarası\", \"Natürmort, çiçekler\", \"Soyut kompozisyon\").\n"
-    "style: movement or manner (\"Soyut dışavurumculuk\", \"Empresyonizm\", \"Halk sanatı motifleri\").\n"
-    "period: a cautious estimate of when it was made (\"1950'ler-60'lar\", \"20. yüzyıl başı\"), \"\" if you cannot tell.\n"
-    "description: two or three plain Turkish sentences a collector would find useful: what it is, how it is made, what "
-    "stands out.\n"
-    "terms: 2 to 5 short Turkish search words for finding similar works in the guide (subject, technique, style).\n"
-    "note: in short Turkish, anything the visitor should know (the photo is blurry, only part of the work is visible, it "
-    "may be a print of a painting, the signature is partly hidden). \"\" if nothing.\n"
-    "If the picture does not show an artwork, set is_artwork false and explain in note.\n\n"
-    "After the visitor's picture there may be numbered candidate pictures from the guide's archive. If one of them shows "
-    "the very same artwork (the same composition, figures and details; not merely the same artist, subject or style), put "
-    "its number in match, and use what you know from it. A phone photo of the same work often differs in light, colour, "
-    "glare, sharpness, angle, crop and frame: those differences do not matter. If none is the same work, match is 0. "
-    "match_note says in short Turkish why (\"Aynı kompozisyon ve imza\", \"Benzer üslup ama farklı eser\").")
+    "caption, label or page text in the photo; artist_basis \"signature\" or \"caption\". Otherwise \"\" and \"\". "
+    "Never name an artist from style alone. The guide uses this to look through all of that artist's works.\n"
+    "signature: the signature exactly as you read it, \"\" if none is legible.\n"
+    "is_artwork: false if the photo does not show an artwork.\n"
+    "note: in short Turkish, only if the visitor should retake the photo (too dark, only part of the work visible, "
+    "signature hidden); otherwise \"\".")
 
 SCHEMA = {
     "type": "object",
     "properties": {
         "is_artwork": {"type": "boolean"},
-        "kind": {"type": "string", "enum": ["painting", "work_on_paper", "print", "sculpture", "ceramic", "photograph",
-                                            "calligraphy", "textile", "object", "other", "not_art"]},
+        "match": {"type": "integer"}, "match_note": {"type": "string"},
         "artist": {"type": "string"},
         "artist_basis": {"type": "string", "enum": ["signature", "caption", ""]},
         "signature": {"type": "string"},
-        "resembles": {"type": "array", "items": {"type": "string"}},
-        "title": {"type": "string"}, "technique": {"type": "string"}, "size": {"type": "string"}, "year": {"type": "string"},
-        "subject": {"type": "string"}, "style": {"type": "string"}, "period": {"type": "string"},
-        "description": {"type": "string"},
-        "terms": {"type": "array", "items": {"type": "string"}},
         "note": {"type": "string"},
-        "match": {"type": "integer"}, "match_note": {"type": "string"},
     },
-    "required": ["is_artwork", "kind", "artist", "artist_basis", "signature", "resembles", "title", "technique", "size",
-                 "year", "subject", "style", "period", "description", "terms", "note", "match", "match_note"],
+    "required": ["is_artwork", "match", "match_note", "artist", "artist_basis", "signature", "note"],
     "additionalProperties": False,
 }
 MIME = {b"\xff\xd8\xff": "image/jpeg", b"\x89PN": "image/png", b"RIF": "image/webp"}
@@ -113,7 +93,7 @@ def register(app, member, db, claude, bucket=None):
         from google.cloud import firestore
         mine.set({"n": firestore.Increment(1)}, merge=True)
         total.set({"n": firestore.Increment(1)}, merge=True)
-        cands = [k for k in (d.get("cands") or []) if isinstance(k, str) and KEY.match(k)][:12]
+        cands = [k for k in (d.get("cands") or []) if isinstance(k, str) and KEY.match(k)][:16]
         pics = []
         if cands and bucket:
             def get(k):
@@ -128,10 +108,11 @@ def register(app, member, db, claude, bucket=None):
         for n, (k, b) in enumerate(pics, 1):
             content += [{"type": "text", "text": f"Aday {n}:"},
                         {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.standard_b64encode(b).decode()}}]
-        content.append({"type": "text", "text": "Bu görseldeki eseri tanımla" + (f"; {len(pics)} adaydan hangisi aynı eser?" if pics else ".")})
+        content.append({"type": "text", "text": f"{len(pics)} adaydan hangisi bu fotoğraftaki eserin ta kendisi?" if pics
+                        else "Aday yok. İmzayı ya da yazıyı oku."})
         try:
             msg = claude.beta.messages.create(
-                model=MODEL, max_tokens=4000, betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+                model=MODEL, max_tokens=1500, betas=["server-side-fallback-2026-07-01"], fallbacks="default",
                 output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
                 system=SYSTEM,
                 messages=[{"role": "user", "content": content}])
@@ -142,8 +123,6 @@ def register(app, member, db, claude, bucket=None):
         if msg.stop_reason in ("refusal", "max_tokens") or not text:
             return jsonify(error="Bu görsel tanımlanamadı."), 422
         r = json.loads(text)
-        r["resembles"] = [s for s in r.get("resembles", []) if s.strip()][:3]
-        r["terms"] = [s for s in r.get("terms", []) if s.strip()][:5]
         m = r.pop("match", 0) or 0
         r["match"] = pics[m - 1][0] if 0 < m <= len(pics) else ""
         return jsonify(r=r, left=max(0, PER_USER - used - 1))
