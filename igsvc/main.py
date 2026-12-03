@@ -407,7 +407,7 @@ import books  # catalogue PDFs uploaded by admins
 books.register(app, member, db, bucket)
 
 import ai_image  # Görselle ara → "Yapay zekâyla tanı"
-ai_image.register(app, member, db, CLAUDE)
+ai_image.register(app, member, db, CLAUDE, bucket)
 
 
 @app.get("/")
