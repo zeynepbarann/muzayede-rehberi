@@ -5,7 +5,7 @@ certificate, receipt). Nothing here is public: the records live in Firestore und
 reach (firestore.rules), and the files in the bucket under col/{uid}/, which the image door does not serve. Every request
 carries the person's Firebase sign-in and only ever touches their own uid.
 
-"Kataloğu paylaş" builds a PDF of the works in the order they were bought: photos and the details of each work, never
+"Kataloğu paylaş" builds a PDF of the works A–Z by artist: a cover, the list of works, then photos and the details of each work, never
 the documents, the price or the private notes.
 
   GET    /col                                  → {"meta": {...}, "items": [...]}
@@ -331,22 +331,59 @@ def _fonts():
         pdfmetrics.registerFont(TTFont(name, os.path.join(FONTS, f)))
 
 
+def _upper(s):
+    """Turkish capitals: i → İ, ı → I."""
+    return s.replace("i", "İ").replace("ı", "I").upper()
+
+
 def build_pdf(rows, meta, photo, source=False, cover=None):
     """rows in alphabetical order (artist, then title); photo(item_id, photo_id, longest_side) -> PIL image; cover(longest_side) -> PIL image or None.
-    Never shows documents, prices, notes, purchase dates or anything about a sale."""
-    from reportlab.lib.colors import HexColor
+    Never shows documents, prices, notes, purchase dates or anything about a sale.
+
+    Every page is laid out on one centre line inside the same frame, an equal margin M on all four sides: pictures and
+    text are centred, and each page's content is centred top to bottom, so the white around it is the same on the left
+    and right and at the top and bottom. A running title sits in the top margin and the page number in the bottom one,
+    the same distance from the frame. The list of works gives each work's page, so the book is laid out twice: once to
+    count pages, once to draw."""
+    _fonts()
+    cache = {}
+
+    def pic(iid, fid, side):
+        k = (iid, fid, side)
+        if k not in cache:
+            cache[k] = photo(iid, fid, side)
+        return cache[k]
+
+    cov = [None, False]
+
+    def cover_pic(side):
+        if not cov[1]:
+            cov[:] = [cover(side) if cover else None, True]
+        return cov[0]
+
+    first = _render(rows, meta, pic, source, cover_pic, None)
+    return _render(rows, meta, pic, source, cover_pic, first)
+
+
+def _render(rows, meta, photo, source, cover, pages_of):
+    from reportlab.lib.colors import HexColor, white
+    from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import mm
     from reportlab.lib.utils import ImageReader
+    from reportlab.pdfbase.pdfmetrics import stringWidth
     from reportlab.pdfgen import canvas
     from reportlab.platypus import Paragraph
     from xml.sax.saxutils import escape
 
-    _fonts()
+    dry = pages_of is None   # the first pass only counts pages
     W, H = A4
-    M = 20 * mm
-    ink, muted, line = HexColor("#1c1a17"), HexColor("#77706a"), HexColor("#d9d3cb")
+    M = 20 * mm               # the same margin on every side
+    CX = W / 2
+    FW, FH = W - 2 * M, H - 2 * M
+    ink, muted, line = HexColor("#1c1a17"), HexColor("#7a7269"), HexColor("#cdc4b7")
+    paper = HexColor("#f4efe7")
     title = meta.get("title") or "Koleksiyon"
     owner = meta.get("owner") or ""
     buf = io.BytesIO()
@@ -355,34 +392,49 @@ def build_pdf(rows, meta, photo, source=False, cover=None):
     c.setAuthor(owner or "1622art.com")
     c.setCreator("16/22 Müzayede Rehberi · 1622art.com")
     today = datetime.date.today()
-    page = [0]
+    page = [1]
+    found = {}
 
-    def foot():
-        page[0] += 1
+    def spaced(text, y, font, size, color, cs=1.6, x=None, right=False):
+        """A line of letter-spaced capitals, centred on x (default: the page's centre line)."""
+        w = stringWidth(text, font, size) + cs * max(0, len(text) - 1)
+        x0 = (CX if x is None else x) - (w if right else w / 2)
+        c.saveState()   # the letter spacing must not carry over to what is drawn next
+        t = c.beginText(x0, y)
+        t.setFont(font, size)
+        t.setCharSpace(cs)
+        t.setFillColor(color)
+        t.textOut(text)
+        c.drawText(t)
+        c.restoreState()
+
+    def centred(text, y, font, size, color):
+        c.setFont(font, size)
+        c.setFillColor(color)
+        c.drawCentredString(CX, y, text)
+
+    def turn():
+        """Ends a page: the running title in the top margin and the page number in the bottom one."""
+        spaced(_upper(title)[:70], H - M / 2 - 1.2 * mm, "Sans", 6.5, muted, 1.4)
         c.setFont("Sans", 7.5)
         c.setFillColor(muted)
-        c.drawString(M, 11 * mm, title + (" · " + owner if owner else ""))
-        c.drawRightString(W - M, 11 * mm, str(page[0]))
+        c.drawCentredString(CX, M / 2 - 1.2 * mm, str(page[0]))
+        c.showPage()
+        page[0] += 1
 
-    def fit(im, x, y, w, h):
-        """Draw a picture as large as fits in the box, centred, keeping its shape; returns the drawn box."""
+    def scale(im, w, h):
         r = min(w / im.width, h / im.height)
-        dw, dh = im.width * r, im.height * r
-        dx, dy = x + (w - dw) / 2, y + (h - dh) / 2
+        return im.width * r, im.height * r
+
+    def draw(im, x, y, w, h):
+        if dry:
+            return
         j = io.BytesIO()
         im.save(j, "JPEG", quality=84)   # embedded as JPEG, so a catalogue stays a few MB
         j.seek(0)
-        c.drawImage(ImageReader(j), dx, dy, dw, dh)
-        return dx, dy, dw, dh
-
-    def para(text, style, x, y, w):
-        p = Paragraph(text, style)
-        _, ph = p.wrap(w, H)
-        p.drawOn(c, x, y - ph)
-        return ph
+        c.drawImage(ImageReader(j), x, y, w, h)
 
     def lines(text, size, width, font="Sans"):
-        from reportlab.pdfbase.pdfmetrics import stringWidth
         out, cur = [], ""
         for word in text.split():
             t = (cur + " " + word).strip()
@@ -393,111 +445,176 @@ def build_pdf(rows, meta, photo, source=False, cover=None):
                 cur = word
         return out + ([cur] if cur else [])
 
-    # cover: the chosen cover picture, else the first work's photo; the title, the owner
-    pic = cover(1800) if cover else None
-    first = next((r for r in rows if r.get("photos")), None)
-    if pic is None and first:
-        pic = photo(first["id"], first["photos"][0]["id"], 1800)
-    if pic is not None:
-        fit(pic, M, H * .36, W - 2 * M, H * .5)
-    c.setFillColor(ink)
-    c.setFont("Serif", 40)
-    y = H * .36 - 22 * mm
-    for ln in lines(title, 40, W - 2 * M, "Serif")[:2]:
-        c.drawString(M, y, ln)
-        y -= 15 * mm
-    c.setFont("Sans", 10)
-    c.setFillColor(muted)
-    sub = [s for s in (owner, f"{len(rows)} eser", f"{MONTHS[today.month - 1]} {today.year}") if s]
-    c.drawString(M, y + 4 * mm, " · ".join(sub))
-    c.setStrokeColor(line)
-    c.line(M, 30 * mm, W - M, 30 * mm)
-    c.showPage()
+    def clip(text, font, size, width):
+        if stringWidth(text, font, size) <= width:
+            return text
+        while text and stringWidth(text + "…", font, size) > width:
+            text = text[:-1]
+        return text.rstrip() + "…"
 
-    # list of works
+    # ---------- cover: warm paper, a hairline frame, the picture in a white mat, then title, owner, count and date
+    c.setFillColor(paper)
+    c.rect(0, 0, W, H, stroke=0, fill=1)
+    c.setStrokeColor(line)
+    c.setLineWidth(.5)
+    c.rect(M / 2, M / 2, W - M, H - M, stroke=1, fill=0)
+    im = cover(1800)
+    lead = next((r for r in rows if r.get("photos")), None)
+    if im is None and lead:
+        im = photo(lead["id"], lead["photos"][0]["id"], 1800)
+    tl = lines(title, 38, FW - 16 * mm, "Serif")[:2]
+    meta_line = _upper(" · ".join(s for s in (f"{len(rows)} eser", f"{MONTHS[today.month - 1]} {today.year}")))
+    text_h = 9 * mm + 13.5 * mm * len(tl) + 9 * mm + (8 * mm if owner else 0) + 7 * mm
+    mat = 4.5 * mm
+    if im is not None:
+        iw, ih = scale(im, FW - 24 * mm, FH - text_h - 34 * mm)
+        group = ih + 2 * mat + 14 * mm + text_h
+    else:
+        iw = ih = 0
+        group = text_h
+    top = H - M - (FH - group) / 2 - 5 * mm      # the KOLEKSİYON line takes the top of the frame
+    spaced("KOLEKSİYON", H - M - 4 * mm, "Sans", 7, muted, 3)
+    if im is not None:
+        c.setFillColor(white)
+        c.setStrokeColor(line)
+        c.rect(CX - iw / 2 - mat, top - ih - 2 * mat, iw + 2 * mat, ih + 2 * mat, stroke=1, fill=1)
+        draw(im, CX - iw / 2, top - ih - mat, iw, ih)
+        top -= ih + 2 * mat + 14 * mm
+    y = top - 9 * mm
+    for ln in tl:
+        centred(ln, y, "Serif", 38, ink)
+        y -= 13.5 * mm
+    c.setStrokeColor(muted)
+    c.setLineWidth(.6)
+    c.line(CX - 9 * mm, y + 6.5 * mm, CX + 9 * mm, y + 6.5 * mm)
+    y -= 3 * mm
+    if owner:
+        centred(owner, y, "SerifIt", 16, ink)
+        y -= 8 * mm
+    spaced(meta_line, y, "Sans", 7, muted, 2)
+    c.showPage()
+    page[0] += 1
+
+    # ---------- the list of works: number, artist and title, dotted to the work's page, edge to edge in the frame
     if len(rows) > 1:
-        c.setFillColor(ink)
-        c.setFont("Serif", 24)
-        c.drawString(M, H - M - 10 * mm, "Eserler")
-        y = H - M - 24 * mm
+        y = H - M - 8 * mm
+        centred("Eserler", y, "Serif", 26, ink)
+        y -= 16 * mm
         for n, it in enumerate(rows, 1):
-            if y < 25 * mm:
-                foot()
-                c.showPage()
-                y = H - M - 10 * mm
-            c.setFont("Sans", 8)
+            if y < M + 4 * mm:
+                turn()
+                y = H - M - 4 * mm
+            c.setFont("Sans", 7.5)
             c.setFillColor(muted)
             c.drawString(M, y, f"{n:02d}")
+            pg = str(pages_of.get(n, "")) if pages_of else ""
+            c.setFont("Sans", 8.5)
+            c.drawRightString(W - M, y, pg)
+            room = FW - 10 * mm - 14 * mm
+            a = clip(it.get("artist") or "Sanatçı belirtilmemiş", "Serif", 13, room)
             c.setFillColor(ink)
             c.setFont("Serif", 13)
-            c.drawString(M + 12 * mm, y, (it.get("artist") or "Sanatçı belirtilmemiş")[:60])
-            c.setFont("SerifIt", 12)
-            c.setFillColor(muted)
-            c.drawString(M + 80 * mm, y, (it.get("title") or "")[:48])
-            y -= 9 * mm
-        foot()
-        c.showPage()
-
-    body = ParagraphStyle("b", fontName="Sans", fontSize=9, leading=13.5, textColor=ink)
-    for n, it in enumerate(rows, 1):
-        photos = it.get("photos", [])
-        top = H - M
-        if photos:
-            box_h = H * .5 if len(photos) > 1 else H * .58
-            fit(photo(it["id"], photos[0]["id"], 2000), M, top - box_h, W - 2 * M, box_h)
-            top -= box_h + 6 * mm
-            more = photos[1:9]
-            if more:
-                tw = (W - 2 * M - 3 * 4 * mm) / 4
-                th = tw * .8
-                for row in range(0, len(more), 4):
-                    for j, p in enumerate(more[row:row + 4]):
-                        fit(photo(it["id"], p["id"], 700), M + j * (tw + 4 * mm), top - th, tw, th)
-                    top -= th + 4 * mm
-                    if row == 0 and len(more) > 4 and top - th < 70 * mm:
-                        break
-                top -= 2 * mm
-        c.setFont("Sans", 8)
-        c.setFillColor(muted)
-        c.drawString(M, top - 4 * mm, f"{n:02d}")
-        c.setFillColor(ink)
-        c.setFont("Serif", 22)
-        top -= 4 * mm
-        for ln in lines(it.get("artist") or "Sanatçı belirtilmemiş", 22, W - 2 * M - 14 * mm, "Serif")[:2]:
-            c.drawString(M + 12 * mm, top, ln)
-            top -= 8.5 * mm
-        if it.get("title"):
-            c.setFont("SerifIt", 15)
-            for ln in lines(it["title"], 15, W - 2 * M - 14 * mm, "SerifIt")[:2]:
-                c.drawString(M + 12 * mm, top, ln)
-                top -= 6.5 * mm
-        top -= 2 * mm
-        facts = [("Tarih", it.get("year")), ("Teknik", it.get("technique")), ("Ölçü", it.get("size")),
-                 ("Baskı", it.get("edition")), ("İmza", it.get("signature")),
-                 ("Kaynak", it.get("source") if source else "")]
-        for k, v in facts:
-            if not v:
-                continue
+            c.drawString(M + 10 * mm, y, a)
+            x = M + 10 * mm + stringWidth(a, "Serif", 13)
+            if it.get("title"):
+                t = clip(it["title"], "SerifIt", 12, room - stringWidth(a, "Serif", 13) - 4 * mm)
+                if t and t != "…":
+                    c.setFont("SerifIt", 12)
+                    c.setFillColor(muted)
+                    c.drawString(x + 3 * mm, y, t)
+                    x += 3 * mm + stringWidth(t, "SerifIt", 12)
+            c.setFillColor(line)
             c.setFont("Sans", 8)
-            c.setFillColor(muted)
-            c.drawString(M + 12 * mm, top, k)
-            c.setFillColor(ink)
-            c.setFont("Sans", 9)
-            for ln in lines(v, 9, W - 2 * M - 42 * mm)[:3]:
-                c.drawString(M + 40 * mm, top, ln)
-                top -= 5 * mm
-            top -= .5 * mm
-        if it.get("description") and top > 30 * mm:
-            top -= 3 * mm
-            text = escape(it["description"]).replace("\n", "<br/>")
-            p = Paragraph(text, body)
-            _, ph = p.wrap(W - 2 * M - 12 * mm, H)
-            if ph > top - 22 * mm:   # long text: continue on a page of its own
-                foot()
-                c.showPage()
-                top = H - M
-            para(text, body, M + 12 * mm, top, W - 2 * M - 12 * mm)
-        foot()
-        c.showPage()
+            dot = stringWidth(". ", "Sans", 8)
+            d0, d1 = x + 3 * mm, W - M - 8 * mm
+            if d1 - d0 > dot * 2:
+                c.drawString(d0, y, ". " * int((d1 - d0) / dot))
+            y -= 9 * mm
+        turn()
+
+    # ---------- one page per work: the picture, its other photos, then the details, all on the centre line and the
+    # whole group centred top to bottom
+    body = ParagraphStyle("b", fontName="Sans", fontSize=9, leading=13.5, textColor=ink, alignment=TA_JUSTIFY)
+    short = ParagraphStyle("s", parent=body, alignment=TA_CENTER)
+    LW = W / 2 - M - 4 * mm       # width of a detail's value, right of the centre line
+    for n, it in enumerate(rows, 1):
+        found[n] = page[0]
+        photos = it.get("photos", [])
+        artist = lines(it.get("artist") or "Sanatçı belirtilmemiş", 22, FW, "Serif")[:2]
+        ttl = lines(it.get("title") or "", 15, FW, "SerifIt")[:2]
+        facts = [(k, lines(v, 9, LW)[:3]) for k, v in (
+            ("Tarih", it.get("year")), ("Teknik", it.get("technique")), ("Ölçü", it.get("size")),
+            ("Baskı", it.get("edition")), ("İmza", it.get("signature")), ("Kaynak", it.get("source") if source else "")) if v]
+        desc = escape(it.get("description") or "").replace("\n", "<br/>")
+        p = None
+        if desc:
+            p = Paragraph(desc, body if len(desc) > 160 else short)
+            _, ph = p.wrap(min(FW, 125 * mm), H)
+        cap = 7 * mm + 8.5 * mm * len(artist) + 6.5 * mm * len(ttl) + (10 * mm if facts else 0) + \
+            sum(4.8 * mm * len(v) + 1.2 * mm for _, v in facts)
+        more = photos[1:9]
+        tw, th, tg = 30 * mm, 24 * mm, 4 * mm
+        trows = (len(more) + 3) // 4
+        thumbs = trows * th + (trows - 1) * tg + 6 * mm if more else 0
+        room = FH - cap - thumbs - 10 * mm
+        own_page = p is not None and room - (ph + 6 * mm) < FH * .4   # a long text goes on the next page
+        if p is not None and not own_page:
+            cap += ph + 6 * mm
+            room -= ph + 6 * mm
+        im = None
+        if photos:
+            im = photo(it["id"], photos[0]["id"], 2000)
+            iw, ih = scale(im, FW, min(room, FH * .62))
+        else:
+            iw = ih = 0
+        group = (ih + 10 * mm if im else 0) + thumbs + cap
+        top = H - M - (FH - group) / 2
+        if im:
+            draw(im, CX - iw / 2, top - ih, iw, ih)
+            top -= ih + 10 * mm
+        if more:
+            for r in range(trows):
+                part = more[r * 4:r * 4 + 4]
+                x = CX - (len(part) * tw + (len(part) - 1) * tg) / 2
+                for q in part:
+                    t = photo(it["id"], q["id"], 700)
+                    sw, sh = scale(t, tw, th)
+                    draw(t, x + (tw - sw) / 2, top - th + (th - sh) / 2, sw, sh)
+                    x += tw + tg
+                top -= th + tg
+            top -= 6 * mm - tg
+        spaced(f"{n:02d}", top - 3 * mm, "Sans", 7, muted, 1.5)
+        top -= 7 * mm
+        for ln in artist:
+            top -= 6.5 * mm
+            centred(ln, top, "Serif", 22, ink)
+            top -= 2 * mm
+        for ln in ttl:
+            top -= 5.5 * mm
+            centred(ln, top, "SerifIt", 15, muted)
+            top -= 1 * mm
+        if facts:
+            top -= 4 * mm
+            c.setStrokeColor(line)
+            c.setLineWidth(.5)
+            c.line(CX - 8 * mm, top, CX + 8 * mm, top)
+            top -= 6 * mm
+            for k, v in facts:
+                spaced(_upper(k), top + .3 * mm, "Sans", 6.5, muted, 1.2, x=CX - 4 * mm, right=True)
+                c.setFillColor(ink)
+                c.setFont("Sans", 9)
+                for ln in v:
+                    c.drawString(CX + 4 * mm, top, ln)
+                    top -= 4.8 * mm
+                top -= 1.2 * mm
+        if p is not None and not own_page:
+            top -= 6 * mm
+            p.drawOn(c, CX - min(FW, 125 * mm) / 2, top - ph)
+        if own_page:
+            turn()
+            pw = min(FW, 125 * mm)
+            _, ph = p.wrap(pw, FH)
+            p.drawOn(c, CX - pw / 2, H - M - (FH - ph) / 2 - ph)
+        turn()
     c.save()
-    return buf.getvalue()
+    return found if dry else buf.getvalue()
