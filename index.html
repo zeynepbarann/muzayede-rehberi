@@ -2553,12 +2553,12 @@ const isSegPaint=()=>$('isSeg').querySelectorAll('button').forEach(b=>b.setAttri
 const isScope=sc=>{if(sc===IS_SCOPE)return;IS_SCOPE=sc;LS.set('mr_iss',sc);isSegPaint();if(IS_FILE){$('isAi').innerHTML='';isSearch(IS_FILE)}};
 $('isSeg').onclick=e=>{const b=e.target.closest('[data-iss]');if(b)isScope(b.dataset.iss)};isSegPaint();
 $('isRes').addEventListener('click',e=>{const b=e.target.closest('[data-iss-go]');if(b)isScope(b.dataset.issGo)});
-/* the answer: the work found, then the two that look most like it. A book's picture within a hair of the best score comes
+/* the answer: the work found alone; when not sure, the closest work, then the two that look most like it. A book's picture within a hair of the best score comes
    first (books before auctions). When the model is not sure, the AI checks for signed-in visitors on its own. */
 async function isMatch(k,others,head,sub){const m=visRows([].concat(k)).slice(0,3),seen=new Set(m),sim=[];for(const o of others){const n=visRows([o])[0];if(n!=null&&!seen.has(n)){seen.add(n);sim.push(n)}if(sim.length>=2)break}await isShow([...m,...sim],head,sub,'',m.length)}
 async function visShow(v){const hits=v.hits.filter(h=>visRows([h.k]).length);if(!hits.length)return false;IS_HITS=hits.slice(0,16).map(h=>h.k);
  const top=hits[0].s,next=(hits.find(h=>h.s<top-.01)||{s:0}).s,checked=v.sure!==undefined,sure=checked?!!hits[0].same:top>=VIS_HI&&top-next>=VIS_GAP,best=hits[0];   /* checked: the service compared the photo point by point; the same work comes first */
- await isMatch([best.k,...hits.filter(h=>h.same&&h.k!==best.k).map(h=>h.k)],hits.filter(h=>!h.same&&h.k!==best.k).map(h=>h.k),sure?'Eşleşme':'En yakın eser',sure?'':'Birebir aynı eser olduğundan emin değiliz.');if(!sure){isOther();aiRun()}return true}
+ await isMatch([best.k,...hits.filter(h=>h.same&&h.k!==best.k).map(h=>h.k)],sure?[]:hits.filter(h=>!h.same&&h.k!==best.k).map(h=>h.k),sure?'Eşleşme':'En yakın eser',sure?'':'Birebir aynı eser olduğundan emin değiliz.');if(!sure){isOther();aiRun()}return true}
 const isOther=()=>{const o=IS_SCOPE==='bk'?['au','Müzayedelerde ara','Kitaplarda']:['bk','Kitaplarda ara','Müzayedelerde'];$('isRes').insertAdjacentHTML('beforeend',`<p class="is-alt">${o[2]} birebir eşleşme bulunamadı. <button type="button" class="is-lnk" data-iss-go="${o[0]}">${o[1]}</button></p>`)};
 /* a name as read from a signature ("M. Ayaz", "Ayaz") to the artist in the guide, when only one artist fits */
 const aiKnown=n=>{if(!n||!AR||!AR.byN)return null;if(AR.byN[n])return AR.byN[n].n;const k=akey(n);if(!AIK){AIK=new Map();for(const v in AR.byN)AIK.set(akey(v),AR.byN[v].n)}if(AIK.get(k))return AIK.get(k);
