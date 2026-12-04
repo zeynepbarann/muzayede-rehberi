@@ -1869,7 +1869,15 @@ const arATile=a=>{const im=a.r?arFull(a.r):'';return `<button type="button" clas
 let arAS=[];
 /* the full index of every work is only fetched for the Eserler tab; artist lists use a small file of their own */
 let arP=null,ARL=null,arlP=null;
-const arLoad=()=>AX?Promise.resolve(AX):arP||(arP=fetch('data/archive.json'+V).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{d.an=d.A.map(x=>norm(x));d.hn=d.H.map(x=>norm(houseName(x)));d.hs=d.H.map(houseName);return AX=d}).catch(e=>{arP=null;throw e}));
+const arLoad=()=>AX?Promise.resolve(AX):arP||(arP=fetch('data/archive.json'+V).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{d.an=d.A.map(x=>norm(x));d.hn=d.H.map(x=>norm(houseName(x)));d.hs=d.H.map(houseName);AX=d;arBooks(d);return AX}).catch(e=>{arP=null;throw e}));
+/* catalogues uploaded since the archive file was last built (it is rebuilt about once a day) join it here from the live
+   list, and uploaded ones deleted or replaced since leave it, so Görselle ara, Arşiv and the artist pages know them at once */
+let AXB=null;const arBooks=d=>AXB||(AXB=bookLive().then(lv=>{if(!BKLOK)return d;const live=new Set(),have=new Set(),R=d.R,up=/-\d{4}-[0-9a-f]{4}$/;for(const s in lv)lv[s].books.forEach(b=>live.add(b.id));
+ R.forEach(r=>{const x=String(r[7]);if(!x.startsWith('bk:'))return;const id=x.slice(3).replace(/-p\d+-\d+$/,'');if(up.test(id)&&!live.has(id)){r[5]=-1;r[6]=''}else have.add(x)});
+ const ai=n=>{let i=d.A.indexOf(n);if(i<0){i=d.A.push(n)-1;d.an.push(norm(n))}return i},hi=n=>{let i=d.H.indexOf(n);if(i<0){i=d.H.push(n)-1;d.hn.push(norm(houseName(n)));d.hs.push(houseName(n))}return i};
+ for(const s in lv){const a=lv[s],by={};a.books.forEach(b=>by[b.id]=b);for(const w of a.works||[]){if(!w.i||have.has('bk:'+w.id)||!by[w.b])continue;const b=by[w.b],y=/\d{4}/.exec(w.y||b.y||'');have.add('bk:'+w.id);
+  R.push([ai(a.artist),hi('Katalog: '+(b.t||'')+' ('+(b.y||'')+')'),y?+y[0]*100+1:0,0,0,2,w.i,'bk:'+w.id]);if(AT&&AT.length===R.length-1)AT.push(norm([w.k,w.s,b.t,b.pub].filter(Boolean).join(' ')))}}
+ ISBK=null;ISBY=null;return d}).catch(()=>d));
 const arFromFull=()=>arLoad().then(d=>{const m=new Map();d.R.forEach(r=>{let e=m.get(r[0]);if(!e)m.set(r[0],e=[d.A[r[0]],0,0,'','']);e[1]++;if(r[6]||r[8]){e[2]++;if(!e[3]&&!e[4]){e[3]=r[6]||'';e[4]=r[8]||''}}});const l=new Map();d.R.forEach(r=>{if(r[5]!==2)return;let e=l.get(r[0]);if(!e)l.set(r[0],e=[d.A[r[0]],0,0,'','']);e[1]++;if(r[6]||r[8]){e[2]++;if(!e[3]&&!e[4]){e[3]=r[6]||'';e[4]=r[8]||''}}});return{works:d.works,live:d.live,past:d.past,lebriz:d.lebriz,N:[...m.values()].filter(e=>e[0]),L:[...l.values()].filter(e=>e[0])}});
 const arLite=()=>ARL?Promise.resolve(ARL):arlP||(arlP=Promise.all([fetch('data/archive_artists.json'+V).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(arFromFull),lbLoad().catch(()=>null)]).then(([d])=>{const mk=N=>N.map(x=>{const r=[];r[6]=x[3]||'';if(x[4])r[8]=x[4];return{raw:x[0],an:norm(x[0]),c:x[1],im:x[2],r:x[3]||x[4]?r:null}});const o={works:d.works,live:d.live,past:d.past,lebriz:d.lebriz};o.ar=arArtists(o,mk(d.N));o.arc=arArtists({},mk(d.L||d.N));return ARL=o}).catch(e=>{arlP=null;throw e}));
 const arTextLoad=()=>AT?Promise.resolve(AT):arTP||(arTP=fetch('data/archive_text.json'+V).then(r=>r.ok?r.json():[]).catch(()=>[]).then(d=>{AT=d;return d}));
@@ -2532,7 +2540,7 @@ const VIS_API='https://vis-1622-936085250839.europe-west3.run.app',VIS_HI=.78,VI
 const isBy=()=>{if(ISBY&&ISBY.src===AX)return ISBY.m;const m=new Map();AX.R.forEach((r,n)=>{if(r[6]){const k=r[6].slice(0,16);if(!m.has(k))m.set(k,[]);m.get(k).push(n)}});ISBY={src:AX,m};return m};
 /* the service may find the work in a picture the site no longer lists (an old or hidden listing): then it is asked again
    without those, so the work's other pictures are checked too */
-async function visSearch(file){const[img]=await Promise.all([aiJpeg(file),arLoad(),ready]),bk=isBookKeys(),gone=new Set();let d;
+async function visSearch(file){const[img]=await Promise.all([aiJpeg(file),arLoad().then(arBooks),ready]),bk=isBookKeys(),gone=new Set();let d;
  for(let i=0;i<3;i++){const body=IS_SCOPE==='bk'?{img,keys:bk.filter(k=>!gone.has(k))}:{img,exclude:[...bk,...gone]};const r=await fetch(VIS_API+'/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);d=await r.json();
   const same=(d.hits||[]).filter(h=>h.same);if(!same.length||same.some(h=>visRows([h.k]).length))break;same.forEach(h=>gone.add(h.k))}
  return d}

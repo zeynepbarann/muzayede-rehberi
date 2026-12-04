@@ -7,14 +7,16 @@
   4. GET/POST /pdf/<id>...   the admin corrects details or removes wrong cut-outs
   5. POST /pdf/<id>/publish  status "published"; the PDF is copied to books/<book id>.pdf for the image door's /b/ route
   6. POST /books/<book id>/edit|delete   the ⋯ menu on a published book (admins)
-  7. GET /books/published    public: what books_sync.py (GitHub Actions, every 3 hours) writes into data/books, so the
+  7. GET /books/<book id>/pdf   a 30-minute direct link to books/<id>.pdf, for PDFs over Cloud Run's 32 MB answer limit
+                             (the image door sends those here)
+  8. GET /books/published    public: what books_sync.py (GitHub Actions, every 3 hours) writes into data/books, so the
                              catalogue joins Kitaplar, the artist pages and Arşiv like the hand-made ones
 """
 import datetime, re, secrets, time
 
 import google.auth
 import requests
-from flask import jsonify, request
+from flask import jsonify, redirect, request
 from google.auth.transport import requests as greq
 
 MAX_MB = 300
@@ -258,6 +260,24 @@ def register(app, member, db, bucket):
                 blob.delete()
         ref.delete()
         return jsonify(ok=True)
+
+    @app.get("/books/<book_id>/pdf")
+    def book_pdf(book_id):
+        """A published catalogue PDF straight from the bucket through a short-lived link: the image door cannot pass on an
+        answer over 32 MB. Only books/ is reachable, which holds just the PDFs chosen to be public."""
+        if not re.fullmatch(r"[a-z0-9-]{3,60}", book_id or ""):
+            return jsonify(error="not found"), 404
+        blob = bucket().get_blob(f"books/{book_id}.pdf")
+        if not blob:
+            return jsonify(error="not found"), 404
+        c = creds()
+        how = "attachment" if request.args.get("dl") == "1" else "inline"
+        url = blob.generate_signed_url(version="v4", method="GET", expiration=datetime.timedelta(minutes=30),
+                                       service_account_email=c.service_account_email, access_token=c.token,
+                                       response_type="application/pdf", response_disposition=f'{how}; filename="{book_id}.pdf"')
+        r = redirect(url, 302)
+        r.headers["Cache-Control"] = "private, max-age=600"
+        return r
 
     @app.get("/books/published")
     def books_published():

@@ -7,7 +7,8 @@ The photo is turned into several crops (vis.views) and each into a DINOv2 vector
 score over those crops. The closest pictures are then compared with the photo point by point (match.py): "v" is
 how many spots agree, and a picture with at least match.SURE of them is the same work, put first ("sure"). The photo
 is used for this one search and not stored. The index (state/vis/*.bin, filled by
-embed_job.py) is loaded at start and reloaded when the job has added pictures.
+embed_job.py) is loaded at start and reloaded when the job has added pictures. A picture the site asks about that the daily
+job has not read yet (a book published today) is read and added here at once (add_missing).
 """
 import base64, binascii, collections, concurrent.futures as cf, os, threading, time
 
@@ -54,22 +55,68 @@ _flock = threading.Lock()
 _pool = cf.ThreadPoolExecutor(8)
 
 
-def spots(k):
-    """The archive picture's spots for match.agree, read from the bucket (i/<name>.jpg, or another extension)."""
+def picture(k):
+    """An archive picture's bytes from the bucket (i/<name>.jpg, or another extension); None if it is not there."""
     global _bucket
+    if _bucket is None:
+        _bucket = storage.Client().bucket(BUCKET)
+    try:
+        return _bucket.blob(f"i/{k}.jpg").download_as_bytes()
+    except Exception:
+        other = next(iter(_bucket.list_blobs(prefix=f"i/{k}.", max_results=1)), None)
+        return other.download_as_bytes() if other else None
+
+
+_add_lock = threading.Lock()
+_missing = {}   # picture name → when it was last found unreadable, so it is not fetched on every search
+
+
+def add_missing(ks):
+    """Adds to the index the pictures among ks that the daily job has not read yet (a book published since its last run),
+    so a new book can be searched at once. Kept in memory; the job's next run stores them for good."""
+    now = time.time()
+    with _lock:
+        pos = IDX["pos"]
+    new = [k for k in dict.fromkeys(ks) if k not in pos and now - _missing.get(k, 0) > 3600][:400]
+    if not new:
+        return
+    with _add_lock:
+        with _lock:
+            pos = IDX["pos"]
+        new = [k for k in new if k not in pos]
+        if not new:
+            return
+        t0 = time.time()
+
+        def read(k):
+            try:
+                data = picture(k)
+                return vis.open_rgb(data) if data else None
+            except Exception:
+                return None
+        ok = []
+        for k, im in zip(new, _pool.map(read, new)):
+            if im is None:
+                _missing[k] = now
+            else:
+                ok.append((k, im))
+        if not ok:
+            return
+        vs = np.concatenate([vis.embed([im for _, im in ok[i:i + 32]]) for i in range(0, len(ok), 32)]).astype(np.float16)
+        with _lock:
+            keys = IDX["keys"] + [k for k, _ in ok]
+            IDX.update(keys=keys, pos={k: i for i, k in enumerate(keys)}, m=np.vstack([IDX["m"], vs.astype(np.float32)]))
+        print(f"added {len(ok)} new pictures in {time.time() - t0:.1f}s ({len(new) - len(ok)} unreadable)", flush=True)
+
+
+def spots(k):
+    """The archive picture's spots for match.agree."""
     with _flock:
         if k in _feat:
             _feat.move_to_end(k)
             return _feat[k]
-    if _bucket is None:
-        _bucket = storage.Client().bucket(BUCKET)
     try:
-        b = _bucket.blob(f"i/{k}.jpg")
-        try:
-            data = b.download_as_bytes()
-        except Exception:
-            other = next(iter(_bucket.list_blobs(prefix=f"i/{k}.", max_results=1)), None)
-            data = other.download_as_bytes() if other else None
+        data = picture(k)
         f = match.features(vis.open_rgb(data, draft=900), 900) if data else None
     except Exception:
         f = None
@@ -110,11 +157,13 @@ def search():
     load()
     t0 = time.time()
     qf = _pool.submit(match.features, im)   # the photo's spots, worked out while the model looks
+    only = d.get("keys")
+    if isinstance(only, list):
+        add_missing([k for k in only[:20000] if isinstance(k, str) and len(k) == 16 and all(c in "0123456789abcdef" for c in k)])
     with _lock:
         keys, pos, m = IDX["keys"], IDX["pos"], IDX["m"]
     if not keys:
         return jsonify(hits=[], n=0)
-    only = d.get("keys")
     if isinstance(only, list):   # e.g. every work of the artist whose signature the AI read
         rows = sorted({pos[k] for k in only[:20000] if isinstance(k, str) and k in pos})
         if not rows:

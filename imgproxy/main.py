@@ -18,6 +18,8 @@ BUCKET = os.environ.get("BUCKET", "16-22")
 REFERERS = [h.strip().lower() for h in os.environ.get("ALLOWED_REFERERS", "").split(",") if h.strip()]
 PATH = re.compile(r"^/(i|t)/([0-9a-f]{16})\.(jpg|jpeg|png|webp|gif|avif)$")
 BOOK = re.compile(r"^/b/([a-z0-9-]{3,60})\.pdf$")
+BIG = 30 * 1024 * 1024   # Cloud Run cannot send an answer over 32 MB: bigger PDFs are handed over by the ig-1622 service
+IG = os.environ.get("IG_API", "https://ig-1622-936085250839.europe-west3.run.app")
 META = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token"
 THUMB = 520
 CACHE = "public, max-age=31536000, immutable"
@@ -137,6 +139,9 @@ class H(http.server.BaseHTTPRequestHandler):
                 return self.plain(404, "not found")
             with r:
                 size = r.headers.get("Content-Length")
+                if size and int(size) > BIG:
+                    return self.plain(302, "moved", {"Location": "%s/books/%s/pdf%s" % (IG, name, "?dl=1" if download else ""),
+                                                     "Cache-Control": "public, max-age=600"})
                 self.send_response(200)
                 self.send_header("Content-Type", "application/pdf")
                 self.send_header("Content-Disposition", '%s; filename="%s.pdf"' % ("attachment" if download else "inline", name))
