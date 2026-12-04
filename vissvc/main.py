@@ -1,23 +1,28 @@
 """Görselle ara search service: a visitor's photo in, the archive pictures that show the same work out.
 
-  POST /search  {"img": "<base64 jpeg/png/webp>", "keys": [optional: only these pictures]}  →  {"hits": [{"k": "<16-hex picture name>", "s": 0.93}, …], "n": index size}
+  POST /search  {"img": "<base64 jpeg/png/webp>", "keys": [optional: only these pictures], "exclude": [optional: not these]}
+             →  {"hits": [{"k": "<16-hex picture name>", "s": 0.93, "v": 140, "same": true}, …], "sure": true, "n": index size}
 
 The photo is turned into several crops (vis.views) and each into a DINOv2 vector; every archive picture gets the best
-score over those crops. The photo is used for this one search and not stored. The index (state/vis/*.bin, filled by
+score over those crops. The closest pictures are then compared with the photo point by point (match.py): "v" is
+how many spots agree, and a picture with at least match.SURE of them is the same work, put first ("sure"). The photo
+is used for this one search and not stored. The index (state/vis/*.bin, filled by
 embed_job.py) is loaded at start and reloaded when the job has added pictures.
 """
-import base64, binascii, os, threading, time
+import base64, binascii, collections, concurrent.futures as cf, os, threading, time
 
 import numpy as np
 import torch
 from flask import Flask, jsonify, request
 from google.cloud import storage
 
-import vis
+import match, vis
 
 BUCKET = os.environ.get("BUCKET", "16-22")
 ORIGINS = {"https://1622art.com", "https://www.1622art.com", "https://zeynepbarann.github.io", "http://localhost:8765"}
 TOP = 40
+FIRST = 20   # how many of the closest pictures get the point-by-point check at first
+CHECK = 120  # … and in the wider look (a small painting in a room photo can rank ~80th by likeness)
 app = Flask(__name__)
 IDX = {"keys": [], "pos": {}, "m": np.zeros((0, vis.DIM), np.float32), "sig": None, "at": 0}
 _lock = threading.Lock()
@@ -41,6 +46,38 @@ def load(force=False):
     with _lock:
         IDX.update(keys=keys, pos={k: i for i, k in enumerate(keys)}, m=m, sig=sig)
     print(f"index loaded: {len(keys)} pictures", flush=True)
+
+
+_bucket = None
+_feat = collections.OrderedDict()   # picture name → its spots, for the most recently checked pictures
+_flock = threading.Lock()
+_pool = cf.ThreadPoolExecutor(8)
+
+
+def spots(k):
+    """The archive picture's spots for match.agree, read from the bucket (i/<name>.jpg, or another extension)."""
+    global _bucket
+    with _flock:
+        if k in _feat:
+            _feat.move_to_end(k)
+            return _feat[k]
+    if _bucket is None:
+        _bucket = storage.Client().bucket(BUCKET)
+    try:
+        b = _bucket.blob(f"i/{k}.jpg")
+        try:
+            data = b.download_as_bytes()
+        except Exception:
+            other = next(iter(_bucket.list_blobs(prefix=f"i/{k}.", max_results=1)), None)
+            data = other.download_as_bytes() if other else None
+        f = match.features(vis.open_rgb(data, draft=900), 900) if data else None
+    except Exception:
+        f = None
+    with _flock:
+        _feat[k] = f
+        while len(_feat) > 250:
+            _feat.popitem(last=False)
+    return f
 
 
 @app.after_request
@@ -71,7 +108,8 @@ def search():
     except (binascii.Error, ValueError, OSError):
         return jsonify(error="Görsel okunamadı. Başka bir görsel deneyin."), 400
     load()
-    q = vis.embed(vis.views(im))
+    t0 = time.time()
+    qf = _pool.submit(match.features, im)   # the photo's spots, worked out while the model looks
     with _lock:
         keys, pos, m = IDX["keys"], IDX["pos"], IDX["m"]
     if not keys:
@@ -82,10 +120,37 @@ def search():
         if not rows:
             return jsonify(hits=[], n=len(keys))
         keys, m = [keys[i] for i in rows], m[rows]
-    s = (m @ q.T).max(1)
+    skip = d.get("exclude")
+    if isinstance(skip, list) and skip:   # e.g. "only auctions": every book picture left out
+        gone = {k for k in skip[:20000] if isinstance(k, str)}
+        rows = [i for i, k in enumerate(keys) if k not in gone]
+        keys, m = [keys[i] for i in rows], m[rows]
+    ag = {}
+
+    def check(s, n):
+        """The n closest by likeness, each not yet checked compared point by point; True once the same work is found."""
+        top = np.argpartition(-s, min(n, len(s) - 1))[:n]
+        todo = [int(i) for i in top if int(i) not in ag]
+        f = qf.result()
+        ag.update(zip(todo, _pool.map(lambda i: match.agree(f, spots(keys[i])), todo)))
+        return any(v >= match.SURE for v in ag.values())
+
+    # first look: the photo as it is, levelled and colour-corrected, and the closest FIRST pictures checked; most
+    # photos end here. Otherwise a wider look: turned, small windows, and CHECK pictures checked.
+    s = (m @ vis.embed(vis.views(im)).T).max(1)
+    t1 = time.time()
+    found = check(s, FIRST)
+    t2 = time.time()
+    if not found:
+        s = np.maximum(s, (m @ vis.embed(vis.more_views(im)).T).max(1))
+        check(s, CHECK)
+    print(f"search: look {t1 - t0:.2f}s, check {t2 - t1:.2f}s, {'found' if found else f'wider look {time.time() - t2:.2f}s'}", flush=True)
     top = np.argpartition(-s, min(TOP, len(s) - 1))[:TOP]
-    top = top[np.argsort(-s[top])]
-    return jsonify(hits=[{"k": keys[i], "s": round(float(s[i]), 4)} for i in top], n=len(keys))
+    top = list({*map(int, top), *ag})
+    # the same work first (most agreeing spots), then the rest by likeness
+    top.sort(key=lambda i: (-(ag.get(i, 0) >= match.SURE), -ag.get(i, 0) if ag.get(i, 0) >= match.SURE else 0, -s[i]))
+    hits = [{"k": keys[i], "s": round(float(s[i]), 4), **({"v": ag[i]} if i in ag else {}), **({"same": True} if ag.get(i, 0) >= match.SURE else {})} for i in top[:TOP]]
+    return jsonify(hits=hits, sure=bool(hits) and hits[0].get("v", 0) >= match.SURE, n=len(keys))
 
 
 @app.get("/")

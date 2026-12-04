@@ -80,9 +80,18 @@ def content_box(im):
     return (max(0, int((x0 - m) * k)), max(0, int((y0 - m) * k)), min(im.width, int((x1 + m) * k)), min(im.height, int((y1 + m) * k)))
 
 
+def balance(im):
+    """Grey-world white balance: takes out the colour of the light (a warm lamp, blue daylight, a yellowed page)."""
+    a = np.asarray(im, np.float32)
+    m = a.reshape(-1, 3).mean(0)
+    a = a * (m.mean() / np.maximum(m, 1))
+    return ImageOps.autocontrast(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), cutoff=1)
+
+
 def views(im):
     """The visitor's photo as several crops: the whole photo, the picture inside it, and tighter centres of that, each
-    also with levelled colours, so a wall, a frame, a screen edge or a colour cast does not hide the match."""
+    also with levelled colours, and with the light's colour taken out. So a wall, a frame, a screen edge, a colour cast
+    or a warm lamp does not hide the match."""
     base = [im]
     b = content_box(im)
     if b:
@@ -94,6 +103,22 @@ def views(im):
             c = v.crop((int(w * k), int(h * k), int(w * (1 - k)), int(h * (1 - k)))) if k else v
             out.append(c)
             out.append(ImageOps.autocontrast(c, cutoff=1))
+        out.append(balance(v))
+    return out
+
+
+def more_views(im):
+    """For a second, wider look: the photo turned on its side or upside down, and windows over it for a small work on
+    a wall or a page."""
+    b = content_box(im)
+    main = im.crop(b) if b else im
+    out = [main.rotate(a, expand=True) for a in (90, 180, 270)]
+    w, h = main.size
+    for n, k in ((2, .62), (3, .45)):
+        for i in range(n):
+            for j in range(n):
+                x, y = (w - w * k) * i / (n - 1), (h - h * k) * j / (n - 1)
+                out.append(main.crop((int(x), int(y), int(x + w * k), int(y + h * k))))
     return out
 
 

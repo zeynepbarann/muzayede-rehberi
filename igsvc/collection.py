@@ -75,10 +75,20 @@ def _photo(data):
     return full.getvalue(), small.getvalue(), w, h
 
 
+_ABC = {c: i for i, c in enumerate("0123456789abcçdefgğhıijklmnoöprsştuüvwxyz")}
+_PLAIN = str.maketrans("âîûêôÂÎÛÊÔ", "aiueoAIUEO")
+
+
+def _abc(s):
+    """A sort key in Turkish alphabetical order (ç after c, ı before i, ö after o …); leading marks ignored."""
+    s = re.sub(r"^\W+", "", (s or "").translate(_PLAIN).replace("I", "ı").replace("İ", "i").lower())
+    return [_ABC.get(c, 100 + ord(c)) for c in s]
+
+
 def _order(it):
-    """Buying order: the date when there is one, else the year; works with neither come last, oldest added first."""
-    b = it.get("bought") or (it.get("bought_year") and it["bought_year"] + "-99") or "9999"
-    return (b, it.get("created", ""))
+    """Alphabetical: by artist, then by title; works without an artist come last, oldest added first among equals."""
+    a = it.get("artist") or ""
+    return (not a, _abc(a), _abc(it.get("title")), it.get("created", ""))
 
 
 def register(app, member, db, bucket):
@@ -321,16 +331,9 @@ def _fonts():
         pdfmetrics.registerFont(TTFont(name, os.path.join(FONTS, f)))
 
 
-def _when(it):
-    if it.get("bought"):
-        y, m, _ = it["bought"].split("-")
-        return f"{MONTHS[int(m) - 1]} {y}"
-    return it.get("bought_year", "")
-
-
 def build_pdf(rows, meta, photo, source=False, cover=None):
-    """rows in buying order; photo(item_id, photo_id, longest_side) -> PIL image; cover(longest_side) -> PIL image or None.
-    Never shows documents, prices, notes or anything about a sale."""
+    """rows in alphabetical order (artist, then title); photo(item_id, photo_id, longest_side) -> PIL image; cover(longest_side) -> PIL image or None.
+    Never shows documents, prices, notes, purchase dates or anything about a sale."""
     from reportlab.lib.colors import HexColor
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle
@@ -409,8 +412,6 @@ def build_pdf(rows, meta, photo, source=False, cover=None):
     c.drawString(M, y + 4 * mm, " · ".join(sub))
     c.setStrokeColor(line)
     c.line(M, 30 * mm, W - M, 30 * mm)
-    c.setFont("Sans", 7.5)
-    c.drawString(M, 22 * mm, "Eserler edinilme sırasıyla.")
     c.showPage()
 
     # list of works
@@ -433,8 +434,6 @@ def build_pdf(rows, meta, photo, source=False, cover=None):
             c.setFont("SerifIt", 12)
             c.setFillColor(muted)
             c.drawString(M + 80 * mm, y, (it.get("title") or "")[:48])
-            c.setFont("Sans", 8)
-            c.drawRightString(W - M, y, _when(it))
             y -= 9 * mm
         foot()
         c.showPage()
@@ -475,7 +474,7 @@ def build_pdf(rows, meta, photo, source=False, cover=None):
         top -= 2 * mm
         facts = [("Tarih", it.get("year")), ("Teknik", it.get("technique")), ("Ölçü", it.get("size")),
                  ("Baskı", it.get("edition")), ("İmza", it.get("signature")),
-                 ("Edinim", " · ".join(x for x in (_when(it), it.get("source") if source else "") if x))]
+                 ("Kaynak", it.get("source") if source else "")]
         for k, v in facts:
             if not v:
                 continue

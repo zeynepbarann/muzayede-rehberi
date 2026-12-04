@@ -6,7 +6,8 @@
   3. the job cuts out the artworks and, with Claude, reads their captions; status becomes "review"
   4. GET/POST /pdf/<id>...   the admin corrects details or removes wrong cut-outs
   5. POST /pdf/<id>/publish  status "published"; the PDF is copied to books/<book id>.pdf for the image door's /b/ route
-  6. GET /books/published    public: what books_sync.py (GitHub Actions, every 3 hours) writes into data/books, so the
+  6. POST /books/<book id>/edit|delete   the ⋯ menu on a published book (admins)
+  7. GET /books/published    public: what books_sync.py (GitHub Actions, every 3 hours) writes into data/books, so the
                              catalogue joins Kitaplar, the artist pages and Arşiv like the hand-made ones
 """
 import datetime, re, secrets, time
@@ -207,6 +208,54 @@ def register(app, member, db, bucket):
             b = bucket().get_blob(name)
             if b:
                 b.delete()
+        ref.delete()
+        return jsonify(ok=True)
+
+    # the ⋯ menu on a book in Kitaplar: the same book found by its public id, so the admin can fix it where they see it
+    def by_book(book_id):
+        if not re.fullmatch(r"[a-z0-9-]{3,80}", book_id or ""):
+            return None, None
+        for s in jobs().where("book.id", "==", book_id).limit(1).stream():
+            return s.reference, s.to_dict()
+        return None, None
+
+    @app.post("/books/<book_id>/edit")
+    def book_edit(book_id):
+        member("admin")
+        ref, d = by_book(book_id)
+        if not d:
+            return jsonify(error="Bu kitap buradan düzenlenemez."), 404
+        b = request.get_json(silent=True) or {}
+        book = dict(d.get("book") or {})
+        upd = {}
+        for k, src, top in (("t", "title", "title"), ("y", "year", "year"), ("pub", "publisher", None)):
+            if isinstance(b.get(src), str):
+                v = clean(b[src], 200)
+                if k == "t" and not v:
+                    return jsonify(error="Kitabın adı boş olamaz."), 400
+                book[k] = v
+                if top:
+                    upd[top] = v
+        if isinstance(b.get("artist"), str):
+            v = clean(b["artist"], 120)
+            if not v:
+                return jsonify(error="Sanatçı adı boş olamaz."), 400
+            upd["artist"] = v
+        upd["book"] = book
+        ref.update(upd)
+        return jsonify(ok=True, book={k: book.get(k, "") for k in ("id", "t", "y", "pub")}, artist=upd.get("artist", d.get("artist", "")))
+
+    @app.post("/books/<book_id>/delete")
+    def book_delete(book_id):
+        """Removes the book for good: its record, the uploaded PDF and the public copy. The site drops it at the next sync."""
+        member("admin")
+        ref, d = by_book(book_id)
+        if not d:
+            return jsonify(error="Bu kitap buradan silinemez."), 404
+        for name in (f"uploads/{ref.id}.pdf", f"books/{book_id}.pdf"):
+            blob = bucket().get_blob(name)
+            if blob:
+                blob.delete()
         ref.delete()
         return jsonify(ok=True)
 
