@@ -8,11 +8,15 @@ database) and writes one small file:
 
   {"at": "2026-12-05 14:20", "b": {"<site>|<lot id>": [current bid or null, bid count, "end date"], ...}}
 
-The cloud job (cloudjob/, JOB_MODE=bids) runs this every 20 minutes and puts the file in the bucket (state/bids.json);
-the image door serves it as /bids.json and the page lays it over data/lots.json. A house that fails this time is simply
-left out, so the page keeps that house's figures from the morning.
+It must run where the houses answer: the MüzayedeApp houses refuse Google Cloud, so it runs every 20 minutes on the
+machine that runs refresh.sh, from cron:
+  */20 * * * * cd <this folder> && git pull -q --ff-only; timeout 18m python3 bids.py --upload >> bids.log 2>&1
+--upload stores the file as bids/<time>.json in the bucket with the same uploader key as mirror_images.py (GCS_KEY),
+which may only create objects, so every run writes a new name; the bucket deletes them after two days. The image door
+serves the newest as /bids.json and the page lays it over data/lots.json. A house that fails this time is simply left
+out, so the page keeps that house's figures from the morning.
 
-Usage: python3 bids.py [out.json]
+Usage: python3 bids.py [out.json] [--upload]
 """
 import datetime as dt, json, sys, time
 
@@ -53,10 +57,23 @@ def collect():
     return {"at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "b": out, "ok": ok, "fail": bad}
 
 
+def upload(body):
+    import mirror_images as mi
+    tok, _ = mi.access_token()
+    name = "bids/" + dt.datetime.now().strftime("%Y%m%d-%H%M%S") + ".json"
+    mi.upload(name, body, "application/json", tok)
+    print("uploaded", name, flush=True)
+
+
 if __name__ == "__main__":
     t = time.time()
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
     d = collect()
-    path = sys.argv[1] if len(sys.argv) > 1 else "bids.json"
-    with open(path, "w", encoding="utf8") as f:
-        json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+    body = json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode()
+    with open(args[0] if args else "bids.json", "wb") as f:
+        f.write(body)
     print(f"{len(d['b'])} lots, {len(d['fail'])} houses failed, {time.time() - t:.0f}s", flush=True)
+    if "--upload" in sys.argv:
+        if len(d["b"]) < 500:
+            sys.exit("too few lots this time; not uploaded (the page keeps the last good file)")
+        upload(body)

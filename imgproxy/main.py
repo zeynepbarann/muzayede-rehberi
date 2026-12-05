@@ -4,7 +4,7 @@
 The bucket stays private: nobody can list it or reach it directly. This service is the only reader. The site asks it for
   GET /i/<hash>.<ext>?u=<original image URL>   the full picture, object i/<hash>.<ext>
   GET /t/<hash>.<ext>?u=<original image URL>   a light copy (520px) for lists, made once from the full picture, kept as t/<hash>.jpg
-  GET /bids.json                               the latest bids for the works on sale (bids.py, every 20 minutes)
+  GET /bids.json                               the latest bids for the works on sale (bids.py, every 20 minutes, bids/<time>.json)
 <hash> is img_key(original URL), the same function the uploader (mirror_images.py) and the site use, so no lookup table exists.
 
 Not mirrored yet? If ?u= really hashes to <hash>, the request is redirected to the original URL, so the site keeps working while
@@ -58,6 +58,22 @@ def gcs_open(name):
         if e.code == 404:
             return None
         raise
+
+
+def newest_bids():
+    """The newest bids/<time>.json (bids.py --upload, every 20 minutes; names sort by time). Only the last day is listed."""
+    start = "bids/" + time.strftime("%Y%m%d", time.localtime(time.time() - 86400))
+    q = urllib.parse.urlencode({"prefix": "bids/", "startOffset": start, "fields": "items(name),nextPageToken"})
+    names, page = [], ""
+    for _ in range(10):
+        d = json.load(urllib.request.urlopen(urllib.request.Request(
+            "https://storage.googleapis.com/storage/v1/b/%s/o?%s%s" % (BUCKET, q, "&pageToken=" + page if page else ""),
+            headers={"Authorization": "Bearer " + token()}), timeout=20))
+        names += [i["name"] for i in d.get("items", [])]
+        page = d.get("nextPageToken")
+        if not page:
+            break
+    return max(names) if names else None
 
 
 def gcs_keep(name, data):
@@ -192,7 +208,8 @@ class H(http.server.BaseHTTPRequestHandler):
         """The latest bids for the works on sale (bids.py), for the page to lay over its morning figures. Public data."""
         if time.time() - _bids["at"] > 60:
             try:
-                r = gcs_open("state/bids.json")
+                name = newest_bids() or "state/bids.json"
+                r = gcs_open(name)
                 if r:
                     with r:
                         _bids["body"] = r.read()
