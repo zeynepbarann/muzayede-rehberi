@@ -885,8 +885,7 @@ a.hs-h,a.hs-more,a.hs-t{display:block;text-decoration:none}a.hs-h{display:flex}a
 .bk-menu button{padding:10px 12px;border:0;border-radius:var(--r-sm);background:none;text-align:left;font-size:15px;cursor:pointer}.bk-menu button:hover{background:var(--surface-2)}.bk-menu .bk-del{color:#b3261e}
 .bk-ed{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.42)}.bk-ed[hidden]{display:none}
 .bk-edc{display:flex;flex-direction:column;gap:12px;width:min(440px,100%);padding:24px;background:var(--sheet);border-radius:var(--r-lg)}.bk-edc h2{font-size:24px}
-.bk-edc label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}.bk-edc input{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg);color:var(--ink);font-size:16px}.ap-hero h1 a{color:inherit;text-decoration:none}
-
+.bk-edc label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}.bk-edc input{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg);color:var(--ink);font-size:16px}.ap-hero h1 a{color:inherit;text-decoration:none}
 .col{max-width:980px}.col-lead{max-width:560px;font-size:16px;line-height:1.55;margin:0 0 16px}.col-fine{margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--muted)}
 .col-head{align-items:flex-end;flex-wrap:wrap}.col-head p{margin-top:6px!important}.col-hb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.col-hb .btn{height:40px}.col-hb #colShare.on{border-color:var(--ink)}
 .col-gear{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer}.col-gear:hover,.col-gear[aria-expanded=true]{border-color:var(--ink)}.col-gear svg{transition:transform .5s cubic-bezier(.2,.7,.2,1)}.col-gear[aria-expanded=true] svg{transform:rotate(60deg)}
@@ -1360,7 +1359,11 @@ $('mPick').onclick=()=>{menuLeave();openPick()};$('mAdd').onclick=()=>{menuLeave
 /* ===== skeleton + data load ===== */
 $('g').innerHTML=Array.from({length:8},()=>'<div class="skc skel"></div>').join('');
 let HIDDEN=new Set(),FEES=null;const feesReady=fetch('data/fees.json'+V).then(r=>r.ok?r.json():null).catch(()=>null);const hiddenReady=fetch('data/hidden.json'+V).then(r=>r.ok?r.json():[]).then(a=>{HIDDEN=new Set(a)}).catch(()=>{});
-const ready=Promise.all([fetch('data/lots.json'+V).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),hiddenReady,feesReady]).then(([d,,fz])=>{D=d;FEES=(d.fees&&d.fees.houses?d.fees:fz)||null;D.lots=D.lots.filter(l=>!HIDDEN.has(l.site+'|'+l.lot_id));
+/* the bids of the day: data/lots.json is written each morning, bids.py reads the houses again every 20 minutes; its figures
+   are laid over the morning ones (never a lower bid count). Waited for at most 2.5 s, so a slow answer never holds the page */
+const bidsReady=Promise.race([fetch(IMG_BASE+'/bids.json').then(r=>r.ok?r.json():null).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),2500))]);
+const ready=Promise.all([fetch('data/lots.json'+V).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),hiddenReady,feesReady,bidsReady]).then(([d,,fz,bd])=>{D=d;FEES=(d.fees&&d.fees.houses?d.fees:fz)||null;D.lots=D.lots.filter(l=>!HIDDEN.has(l.site+'|'+l.lot_id));
+ if(bd&&bd.b)D.lots.forEach(l=>{const x=bd.b[l.site+'|'+l.lot_id];if(!x)return;if(x[1]>=(l.bid_count||0)){if(x[0]!=null)l.current_bid=x[0];l.bid_count=x[1]}if(x[2])l.end_date=x[2]});
  D.lots.forEach(l=>{l.images=(l.images||[]).map(mir);l.title=l.title||[l.artist,l.description].filter(Boolean).join(' - ');parse(l);l.key=l.site+'|'+l.lot_id;l.house=houseName(l.site);l._a=norm(l.artist);l._s=norm([l.title,l.artist,l.description,l.auction,l.house,l.category].join(' '));l._e=dt(l.end_date);mkTags(l)});
  byKey=Object.fromEntries(D.lots.map(l=>[l.key,l]));initFilters();saveFav();render();updateFavBadge();buildHouses();buildTagCloud();loadSources().then(()=>{buildSources();pollPending()});
  artLoad().then(()=>lbLoad()).then(()=>{D.lots.forEach(l=>{l._lb=lbMatch(l.artist)||(l.lb_id&&LB&&LB.artists.find(x=>x.id==l.lb_id))||null;mkTags(l)});IDX=null;const sh=shown;fillTech();render();if(sh>24&&view=='lots')more(sh-24);buildTagCloud();updateFavBadge();const n=D.lots.filter(l=>l._lb).length;console.info('Lebriz eşleşmesi:',n,'/',D.lots.length)}).catch(()=>{});return D})

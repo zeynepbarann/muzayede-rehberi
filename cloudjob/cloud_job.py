@@ -17,7 +17,9 @@ Environment:
   GH_TOKEN          GitHub token with Contents read/write on REPO (from Secret Manager); without it nothing is pushed
   JOB_MODE          "refresh" (default), "probe" = only check which auction sites answer from here,
                     "images" = only copy images into the bucket (no scan, no database, no push),
-                    or "lebriz" = pull every artist's Lebriz catalogue from the Internet Archive and publish it
+                    or "lebriz" = pull every artist's Lebriz catalogue from the Internet Archive and publish it,
+                    or "bids" = read only the current bids of the works on sale (bids.py) into state/bids.json; run
+                    every 20 minutes so offers show during the day, not only after the next morning's refresh
   DRY_RUN=1         run everything but do not push and do not write state back
   HISTORY_MINUTES / MIRROR_MINUTES   time budgets (default 30 / 30)
 Standard library + git. Access to the bucket comes from the job's own service account; there is no key file."""
@@ -224,8 +226,24 @@ def lebriz_only():
     return 0
 
 
+def bids_only():
+    """Only the scripts bids.py needs are checked out (no data files), so this takes seconds every 20 minutes."""
+    subprocess.run(["git", "clone", "--depth", "1", "--filter=blob:none", "--no-checkout", "https://github.com/%s.git" % REPO, WORK], check=True)
+    subprocess.run(["git", "-C", WORK, "checkout", "HEAD", "--", "bids.py", "scrape.py", "fees.py"], check=True)
+    out = os.path.join(WORK, "bids.json")
+    ok = run([sys.executable, "bids.py", out], timeout=int(os.environ.get("BIDS_SECONDS", "1080")))
+    if os.path.exists(out) and not DRY:
+        gcs_put("state/bids.json", out)
+        log("bids saved")
+    return 0 if ok else 1
+
+
 def main():
     mode = os.environ.get("JOB_MODE", "refresh")
+    if mode == "bids":
+        if os.path.isdir(WORK):
+            shutil.rmtree(WORK)
+        return bids_only()
     log("mode=%s repo=%s bucket=%s dry=%s push=%s" % (mode, REPO, BUCKET, DRY, bool(TOKEN)))
     if os.path.isdir(WORK) and not os.environ.get("KEEP_WORKDIR"):
         shutil.rmtree(WORK)

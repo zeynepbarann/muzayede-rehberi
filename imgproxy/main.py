@@ -4,6 +4,7 @@
 The bucket stays private: nobody can list it or reach it directly. This service is the only reader. The site asks it for
   GET /i/<hash>.<ext>?u=<original image URL>   the full picture, object i/<hash>.<ext>
   GET /t/<hash>.<ext>?u=<original image URL>   a light copy (520px) for lists, made once from the full picture, kept as t/<hash>.jpg
+  GET /bids.json                               the latest bids for the works on sale (bids.py, every 20 minutes)
 <hash> is img_key(original URL), the same function the uploader (mirror_images.py) and the site use, so no lookup table exists.
 
 Not mirrored yet? If ?u= really hashes to <hash>, the request is redirected to the original URL, so the site keeps working while
@@ -24,6 +25,7 @@ META = "http://metadata.google.internal/computeMetadata/v1/instance/service-acco
 THUMB = 520
 CACHE = "public, max-age=31536000, immutable"
 _tok = {"v": None, "exp": 0}
+_bids = {"body": None, "at": 0}   # state/bids.json (bids.py, every 20 minutes), kept a minute so busy hours cost one read
 _resize = threading.BoundedSemaphore(2)   # decoding large pictures is the only memory-hungry step
 
 
@@ -186,10 +188,35 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(body)
 
+    def bids(self):
+        """The latest bids for the works on sale (bids.py), for the page to lay over its morning figures. Public data."""
+        if time.time() - _bids["at"] > 60:
+            try:
+                r = gcs_open("state/bids.json")
+                if r:
+                    with r:
+                        _bids["body"] = r.read()
+                _bids["at"] = time.time()
+            except Exception:
+                pass
+        body = _bids["body"]
+        if not body:
+            return self.plain(404, "not ready")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "public, max-age=60")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
     def do_GET(self):
         u = urllib.parse.urlsplit(self.path)
         if u.path in ("/", "/healthz"):
             return self.plain(200, "ok")
+        if u.path == "/bids.json":
+            return self.bids()
         if u.path == "/f/fingerprints.bin":
             return self.fingerprints()
         b = BOOK.match(u.path)
