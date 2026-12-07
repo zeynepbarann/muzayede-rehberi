@@ -201,9 +201,12 @@ def register(app, member, db, bucket):
         asked = [{k: x.to_dict().get(k) for k in ("lid", "text", "email", "at", "title", "artist")} | {"id": x.id}
                  for x in questions().where("seller", "==", uid).stream()]
         asked.sort(key=lambda r: r.get("at") or 0, reverse=True)
+        sent = [{k: x.to_dict().get(k) for k in ("lid", "text", "at", "title", "artist")} | {"id": x.id}
+                for x in questions().where("asker", "==", uid).stream()]
+        sent.sort(key=lambda r: r.get("at") or 0, reverse=True)
         plan = PLANS.get(s.get("plan") or "free", PLANS["free"])
         return jsonify(seller=s or None, plan=dict(plan, id=s.get("plan") or "free"), plans=PLANS, listings=mine_l,
-                       offers=got, mine=made, questions=asked, email=request.environ.get("member_email", ""))
+                       offers=got, mine=made, questions=asked, sent=sent[:50], email=request.environ.get("member_email", ""))
 
     def for_seller(oid, o):
         """An offer as its seller sees it: full contact details only once they have accepted it."""
