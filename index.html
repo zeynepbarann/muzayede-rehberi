@@ -1097,6 +1097,22 @@ footer b{font-family:var(--serif);font-weight:700;letter-spacing:-.03em}
 .hs-h b{font:700 22px/1.15 var(--serif);letter-spacing:-.03em}.hs-h span{flex-wrap:wrap;gap:2px 9px}.hs-h b{white-space:normal}.hs-h small{font-size:13px}.hs-h em{font-size:13px;text-decoration:underline;text-underline-offset:3px}
 .hs-a{margin:-4px 0 14px;font-size:13.5px}.hs-a time{padding:3px 8px;border:1px solid var(--ink);font:700 12px/1.3 var(--serif);color:var(--ink)}
 .hs-t b{font-weight:700;letter-spacing:-.02em}.hs-t i.hs-tk,.hs-t i.hs-sz{font-size:13px;color:var(--muted)}.hs-t i:not(.hs-tk):not(.hs-sz){margin-top:5px;font-size:15px;font-weight:600;color:var(--ink)}
+
+/* home blocks: white tiles, colour only on the number */
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border-top:0}
+.cat{grid-column:auto;position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:22px;min-height:148px;padding:14px;border:1px solid #111110;background:#fff}
+.cat .cat-t{display:block;width:100%}
+.cat b{font-size:clamp(19px,5.2vw,26px);line-height:1.08;overflow-wrap:anywhere}
+.cat small{font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cat i{position:absolute;top:22px;right:14px;font-size:20px}
+.cat:active{background:#F4F2EE}
+@media(min-width:700px){.cats{grid-template-columns:repeat(3,minmax(0,1fr))}.cat{min-height:170px}}
+:root[data-theme=dark] .cat{background:transparent;border-color:var(--line)}
+:root[data-theme=dark] .cat:active{background:rgba(255,255,255,.05)}
+.nvl button:nth-of-type(4n+1)::before{background:var(--t1);color:#fff}
+.nvl button:nth-of-type(4n+2)::before{background:var(--t2);color:#111110}
+.nvl button:nth-of-type(4n+3)::before{background:var(--t3);color:#111110}
+.nvl button:nth-of-type(4n+4)::before{background:var(--t4);color:#fff}
 </style></head><body>
 <header><div class="hrow"><button type="button" class="iconbtn" id="menuBtn" aria-label="Menü" aria-haspopup="dialog" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
 <div class="logo" id="home" role="link" tabindex="0" aria-label="1622 art, ana sayfa"><span class="tl" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><span class="tl-art" aria-hidden="true">art</span></div>
