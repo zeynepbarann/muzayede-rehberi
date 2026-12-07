@@ -183,7 +183,12 @@ def write_if_changed(path, text):
 
 def build(quiet=False):
     past = merged_past()
-    m = Matcher(load("artists.json", {}), load("lebriz_index.json", {}))
+    # lbLoad() in template.html appends data/lebriz_extra.json (artists added by hand) to the Lebriz list
+    lb = load("lebriz_index.json", {}) or {}
+    have = {js_str(a.get("id")) for a in lb.get("artists") or []}
+    extra = [a for a in (load("lebriz_extra.json", []) or []) if js_str(a.get("id")) not in have]
+    if extra: lb = dict(lb, artists=list(lb.get("artists") or []) + extra)
+    m = Matcher(load("artists.json", {}), lb)
     shards = collections.defaultdict(list)     # key -> records (merged order)
     home = {}                                  # norm(name) -> set of shard keys holding those records
     skipped = 0
