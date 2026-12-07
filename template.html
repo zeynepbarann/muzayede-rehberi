@@ -1171,6 +1171,11 @@ button.acct-st{cursor:pointer}
 .tl:not(.tl-sq) i:nth-child(3){margin-left:3px}
 .tl.tl-sq{height:auto;row-gap:14px}.tl.tl-sq i{aspect-ratio:1}
 :root[data-theme=dark] .tl i:nth-child(4){box-shadow:inset 0 0 0 1px #6B665C}
+
+/* Koleksiyonum cards: the work's details under the title, the purchase date last and quieter */
+.col-c .col-cd{display:block;margin-top:2px;font-size:13px;line-height:1.35;color:var(--ink-2)}
+.col-c .col-cw{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
+.col-c .col-cw:empty{display:none}
 </style></head><body>
 <header><div class="hrow"><button type="button" class="iconbtn" id="menuBtn" aria-label="Menü" aria-haspopup="dialog" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
 <div class="logo" id="home" role="link" tabindex="0" aria-label="1622 art, ana sayfa"><span class="tl" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><span class="tl-art" aria-hidden="true">art</span></div>
@@ -2928,7 +2933,9 @@ function colListPaint(){$('colEd').hidden=true;$('colList').hidden=false;$('colH
  colSelPaint();
  $('colGrid').innerHTML=L.length?G.map(([k,v])=>`<section class="col-g"><div class="col-gh"><h2>${esc(v.a)}</h2><small>${v.L.length.toLocaleString('tr-TR')} eser</small>${COLSEL?`<button type="button" class="col-ga" data-cga="${esc(k)}">${v.L.every(x=>COLSEL.has(x.id))?'Seçimi kaldır':'Hepsini seç'}</button>`:''}</div><div class="col-grid">${v.L.map(colCard).join('')}</div></section>`).join(''):COLTAB=='sold'?'':`<div class="col-empty"><p>Koleksiyonunuzdaki eserleri buraya ekleyin: her eserin önünü, arkasını, yanlarını ve imzasını fotoğraflayın; fatura ve sertifika gibi belgeleri de ekleyin.</p><p>Belgeler yalnızca sizde kalır. İstediğiniz zaman eserlerinizi sanatçıya göre alfabetik sırayla bir PDF katalog olarak paylaşabilirsiniz.</p></div>`;
  $('colGrid').dataset.groups=JSON.stringify(G.map(([k,v])=>[k,v.L.map(x=>x.id)]));colPics($('colGrid'))}
-function colCard(it){const p=it.photos&&it.photos[0],on=COLSEL&&COLSEL.has(it.id);return `<button type="button" class="col-c${COLSEL?' sel':''}${on?' on':''}" data-cid="${it.id}"${COLSEL?` aria-pressed="${!!on}"`:''}><span class="col-cv">${p?`<img data-ci="${it.id}" data-cf="${p.id}" data-cs="1" alt="">`:'<i>Fotoğraf yok</i>'}${COLSEL?'<span class="col-ck" aria-hidden="true"></span>':''}</span>${it.title?`<b>${esc(it.title)}</b>`:'<b class="col-nt">Adsız eser</b>'}<small>${esc(it.sold?['Satıldı',colDate(it.sold_date)].filter(Boolean).join(' · '):[colWhen(it),it.year].filter(Boolean).join(' · '))}</small></button>`}
+function colCard(it){const p=it.photos&&it.photos[0],on=COLSEL&&COLSEL.has(it.id);return `<button type="button" class="col-c${COLSEL?' sel':''}${on?' on':''}" data-cid="${it.id}"${COLSEL?` aria-pressed="${!!on}"`:''}><span class="col-cv">${p?`<img data-ci="${it.id}" data-cf="${p.id}" data-cs="1" alt="">`:'<i>Fotoğraf yok</i>'}${COLSEL?'<span class="col-ck" aria-hidden="true"></span>':''}</span>${it.title?`<b>${esc(it.title)}</b>`:'<b class="col-nt">Adsız eser</b>'}${colDet(it)}<small class="col-cw">${esc(it.sold?['Satıldı',colDate(it.sold_date)].filter(Boolean).join(' · '):(colWhen(it)?'Alış: '+colWhen(it):''))}</small></button>`}
+/* the work's own details under its title: year and technique, then size, signature and edition */
+function colDet(it){const L=[[it.year,it.technique],[it.size,it.edition&&'Baskı '+it.edition],[it.signature]].map(r=>r.filter(Boolean).join(' · ')).filter(Boolean);return L.map(t=>`<small class="col-cd">${esc(t)}</small>`).join('')}
 /* choosing works for the catalogue */
 function colSelPaint(){const on=!!COLSEL;$('colSelBar').hidden=!on;$('colShare').classList.toggle('on',on);if(!on)return;const n=COLSEL.size,tabL=COL.items.filter(x=>COLTAB=='sold'?x.sold:!x.sold);
  $('colSelN').textContent=n?`${n.toLocaleString('tr-TR')} eser seçildi`:'Paylaşılacak eserleri seçin';$('colSelGo').disabled=!n;$('colSelAll').textContent=tabL.length&&tabL.every(x=>COLSEL.has(x.id))?'Seçimi kaldır':'Tümünü seç'}
