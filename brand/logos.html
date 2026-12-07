@@ -1,0 +1,51 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>16/22 art · logo dosyaları</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:24px;font:15px/1.5 system-ui,sans-serif;background:#f1efea;color:#111110}h2{font-size:15px;margin:28px 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}figure{margin:0}figcaption{font-size:12px;color:#666;margin-top:6px}
+canvas{display:block;max-width:100%;height:auto}.c canvas{width:220px;border-radius:50%}.l canvas{width:420px;background:#fff}.l.dk canvas{background:#111110}</style></head><body>
+<p>Bu sayfa logo dosyalarını çizer (Space Grotesk). PNG'ler bu klasörde.</p>
+<h2>Logo</h2><div class="row" id="L"></div><h2>Instagram (daire)</h2><div class="row" id="C"></div>
+<script>
+const F='"Space Grotesk",Arial,sans-serif',INK='#111110',IVORY='#FDFCFA';
+const LIGHT={bg:['#EDE3C8','#C9A24A','#4A4743','#111110'],fg:['#111110','#111110','#fff','#fff'],slash:'#111110',art:'#111110'};
+const DARK={bg:['#E6D29A','#C9A24A','#8C6A1F','#2B2A27'],fg:['#111110','#111110','#fff','#C9A24A'],slash:'#F6F1E7',art:'#F6F1E7',edge:'#6B665C'};
+function mid(c,ch,cx,cy,font,fill){c.font=font;c.fillStyle=fill;c.textAlign='left';c.textBaseline='alphabetic';const m=c.measureText(ch);
+ c.fillText(ch,cx-(m.actualBoundingBoxRight-m.actualBoundingBoxLeft)/2+m.actualBoundingBoxLeft*0-(m.actualBoundingBoxLeft>0?-m.actualBoundingBoxLeft:0)-0,cy+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)}
+function ctr(c,ch,cx,cy,font,fill){c.font=font;c.fillStyle=fill;c.textBaseline='alphabetic';c.textAlign='left';const m=c.measureText(ch),w=m.actualBoundingBoxLeft+m.actualBoundingBoxRight;
+ c.fillText(ch,cx-w/2+m.actualBoundingBoxLeft,cy+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)}
+function slash(c,cx,cy,h,w,col){c.save();c.translate(cx,cy);c.transform(1,0,-0.36,1,0,0);c.fillStyle=col;c.fillRect(-w/2,-h/2,w,h);c.restore()}
+/* the row: [1][6] / [2][2]; returns its width */
+const GAP=.62;
+function rowW(u){return u*(4+GAP)}
+function row(c,x,y,u,P){const xs=[x,x+u,x+2*u+GAP*u,x+3*u+GAP*u];'1622'.split('').forEach((d,i)=>{c.fillStyle=P.bg[i];c.fillRect(xs[i],y,u+.5,u);if(P.edge&&i==3){c.strokeStyle=P.edge;c.lineWidth=Math.max(1,u*.03);c.strokeRect(xs[i]+c.lineWidth/2,y+c.lineWidth/2,u-c.lineWidth,u-c.lineWidth)}ctr(c,d,xs[i]+u/2,y+u/2,`700 ${u*.62}px ${F}`,P.fg[i])});slash(c,x+2*u+GAP*u/2,y+u/2,u*.92,u*.085,P.slash)}
+function cv(w,h){const k=document.createElement('canvas');k.width=w;k.height=h;return k}
+const OUT={};
+function logo(name,P,withArt){const u=400,pad=60;let w=rowW(u)+pad*2,k=cv(10,10),c=k.getContext('2d');let aw=0;const af=`700 ${u}px ${F}`;
+ if(withArt){c.font=af;c.letterSpacing=(-u*.05)+'px';aw=c.measureText('art').width+u*.24}
+ k=cv(Math.ceil(w+aw),u+pad*2);c=k.getContext('2d');row(c,pad,pad,u,P);
+ if(withArt){c.font=af;c.letterSpacing=(-u*.05)+'px';c.fillStyle=P.art;c.textBaseline='alphabetic';c.textAlign='left';const m=c.measureText('art');c.fillText('art',pad+rowW(u)+u*.24,pad+u/2+(m.actualBoundingBoxAscent-0)/2*1.0+u*.0)}
+ OUT[name]=k;return k}
+function circ(name,draw){const k=cv(1080,1080),c=k.getContext('2d');draw(c);OUT[name]=k;return k}
+function art(c,cx,y,size,col){c.font=`700 ${size}px ${F}`;c.letterSpacing=(-size*.05)+'px';c.fillStyle=col;c.textAlign='left';c.textBaseline='alphabetic';const w=c.measureText('art').width;c.fillText('art',cx-w/2,y);c.letterSpacing='0px'}
+function type(c,cy,size,a,s,b){c.font=`700 ${size}px ${F}`;c.letterSpacing=(-size*.04)+'px';c.textBaseline='alphabetic';c.textAlign='left';const w1=c.measureText('16').width,w2=c.measureText('22').width,g=size*.36,W=w1+g+w2,x=540-W/2,m=c.measureText('16'),y=cy+m.actualBoundingBoxAscent/2;
+ c.fillStyle=a;c.fillText('16',x,y);c.fillText('22',x+w1+g,y);c.letterSpacing='0px';slash(c,x+w1+g/2-size*.02,cy,size*.95,size*.075,s)}
+async function go(){await Promise.all(['400','700'].map(w=>document.fonts.load(`${w} 100px "Space Grotesk"`)));
+ const L=document.getElementById('L'),C=document.getElementById('C');
+ const add=(box,k,cap,cls)=>{const f=document.createElement('figure');f.className=cls;f.appendChild(k);const fc=document.createElement('figcaption');fc.textContent=cap;f.appendChild(fc);box.appendChild(f)};
+ add(L,logo('logo-16-22-art',LIGHT,true),'logo-16-22-art.png · açık zemin, saydam','l');
+ add(L,logo('logo-16-22-art-koyu',DARK,true),'logo-16-22-art-koyu.png · koyu zemin, saydam','l dk');
+ add(L,logo('logo-16-22',LIGHT,false),'logo-16-22.png · yalnız rakamlar','l');
+ add(L,logo('logo-16-22-koyu',DARK,false),'logo-16-22-koyu.png','l dk');
+ const u=160,rx=540-rowW(u)/2;
+ add(C,circ('instagram-1-fildisi',c=>{c.fillStyle=IVORY;c.fillRect(0,0,1080,1080);row(c,rx,540-u/2-50,u,LIGHT);art(c,540,540+u/2+95,120,INK)}),'1 · fildişi, kareler','c');
+ add(C,circ('instagram-2-siyah',c=>{c.fillStyle=INK;c.fillRect(0,0,1080,1080);row(c,rx,540-u/2-50,u,DARK);art(c,540,540+u/2+95,120,'#F6F1E7')}),'2 · siyah, kareler','c');
+ add(C,circ('instagram-3-bolunmus',c=>{c.fillStyle='#EDE3C8';c.fillRect(0,0,1080,1080);c.fillStyle=INK;c.beginPath();c.moveTo(1080,-80);c.lineTo(1080,1080);c.lineTo(0,1080);c.lineTo(0,1160);c.closePath();c.beginPath();c.moveTo(735,0);c.lineTo(1080,0);c.lineTo(1080,1080);c.lineTo(345,1080);c.closePath();c.fill();
+   c.fillStyle='#C9A24A';c.beginPath();c.moveTo(735-22,0);c.lineTo(735+22,0);c.lineTo(345+22,1080);c.lineTo(345-22,1080);c.closePath();c.fill();
+   ctr(c,'16',330,470,`700 300px ${F}`,INK);ctr(c,'22',752,610,`700 300px ${F}`,'#F6F1E7')}),'3 · eğik çizgiyle ikiye bölünmüş','c');
+ add(C,circ('instagram-4-altin',c=>{c.fillStyle='#C9A24A';c.fillRect(0,0,1080,1080);type(c,500,270,INK,INK,INK);art(c,540,760,120,INK)}),'4 · altın, yalnız yazı','c');
+ add(C,circ('instagram-5-siyah-yazi',c=>{c.fillStyle=INK;c.fillRect(0,0,1080,1080);type(c,500,270,'#F6F1E7','#C9A24A','#F6F1E7');art(c,540,760,120,'#C9A24A')}),'5 · siyah, altın çizgi','c');
+ add(C,circ('instagram-6-dort-renk',c=>{const q=[['#EDE3C8',0,0],['#C9A24A',540,0],['#4A4743',0,540],['#111110',540,540]];q.forEach(([col,x,y])=>{c.fillStyle=col;c.fillRect(x,y,540,540)});
+   const f=`700 250px ${F}`;ctr(c,'1',385,385,f,INK);ctr(c,'6',695,385,f,INK);ctr(c,'2',385,695,f,'#fff');ctr(c,'2',695,695,f,'#fff');slash(c,540,540,330,26,IVORY)}),'6 · dört renk, ortada çizgi','c');
+ window.READY=true}
+go();
+</script></body></html>

@@ -1198,6 +1198,21 @@ button.acct-st{cursor:pointer}
 #v-lots .bar .fbtn{order:2;display:inline-flex!important;height:44px}
 #v-lots .bar #lq{order:3;grid-column:1/-1;width:100%;height:44px}
 @media(min-width:761px){#v-lots .bar{grid-template-columns:auto auto minmax(0,1fr)}#v-lots .bar #lq{grid-column:auto}}
+/* ===== page tops: title, count and a small favourites switch on one line; then one quiet tool line ===== */
+.vhead,.ar-head{flex-wrap:nowrap!important;align-items:center!important;gap:10px!important;min-height:44px}
+.vhead>div:first-child{min-width:0;margin-right:auto}
+.fo{flex:none;min-height:0;height:34px;margin:0;padding:0 12px;gap:6px;border:1px solid var(--line)!important;background:transparent!important;color:var(--ink-2)!important;font:500 13px/1 var(--sans);white-space:nowrap}
+.fo b{font-weight:500}.fo span{font-size:14px}
+.fo[aria-pressed=true]{border-color:#111110!important;background:#111110!important;color:#fff!important}
+:root[data-theme=dark] .fo[aria-pressed=true]{border-color:var(--ink)!important;background:var(--ink)!important;color:#16181D!important}
+.vhead .btn.pri{flex:none;width:auto!important;height:34px;min-height:0;padding:0 12px;font-size:13px!important}
+#v-lots .bar{gap:0 8px;margin-bottom:14px;border-top:1px solid var(--line)}
+#v-lots .bar .sortl{height:46px}
+#v-lots .bar .fbtn{height:46px;padding:0 2px 0 12px;border:0!important;background:none!important;box-shadow:none!important;color:var(--ink);font-size:15px!important}
+#v-lots .bar #lq{height:46px;max-width:none;padding:0 2px;border:0!important;border-top:1px solid var(--line)!important;border-bottom:1px solid #111110!important;border-radius:0!important;background:transparent;font-size:16px;box-shadow:none!important}
+:root[data-theme=dark] #v-lots .bar #lq{border-bottom-color:var(--ink)!important}
+@media(max-width:430px){#v-past .fo b{display:none}#v-past .fo{padding:0 11px}#v-past .ar-head h1{white-space:nowrap}}
+@media(min-width:761px){#v-lots .bar{gap:0 18px;border-bottom:1px solid var(--line)}#v-lots .bar #lq{border:0!important;border-left:1px solid var(--line)!important;padding-left:18px}}
 </style></head><body>
 <header><div class="hrow"><button type="button" class="iconbtn" id="menuBtn" aria-label="Menü" aria-haspopup="dialog" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
 <div class="logo" id="home" role="link" tabindex="0" aria-label="16/22 art, ana sayfa"><span class="tl" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><span class="tl-art" aria-hidden="true">art</span></div>
@@ -1283,8 +1298,7 @@ button.acct-st{cursor:pointer}
  <div id="favBody"><div class="skc skel"></div></div>
 </section>
 <section class="view" id="v-lots">
- <div class="vhead"><div><h1>Müzayedeler</h1><p class="muted"><span id="stats">Yükleniyor…</span> <span class="tip-wrap" id="statsTip"></span></p></div></div>
- <button type="button" class="fo" data-fo aria-pressed="false"><span aria-hidden="true">★</span>Yalnızca favorilerim</button>
+ <div class="vhead"><div><h1>Müzayedeler</h1><p class="muted"><span id="stats">Yükleniyor…</span> <span class="tip-wrap" id="statsTip"></span></p></div><button type="button" class="fo" data-fo aria-pressed="false" title="Yalnızca favorilerim" aria-label="Yalnızca favorilerim"><span aria-hidden="true">★</span><b>Favorilerim</b></button></div>
  <div class="bar"><button type="button" class="btn fbtn" id="fOpen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg> Filtrele <span class="badge-n" id="fN"></span></button>
   <label class="sortl">Sırala <select class="fld sm" id="sort"><option value="end">Bitişi en yakın</option><option value="pa">En ucuz</option><option value="pd">En pahalı</option><option value="bids">En çok pey alan</option><option value="artist">Sanatçı (A–Z)</option><option value="ppc">cm² başına en ucuz</option></select></label><input class="fld" id="lq" type="search" autocomplete="off" placeholder="Müzayedelerde ara" aria-label="Müzayedelerde ara"></div>
  <div class="active-f" id="activeF"></div>
@@ -1300,9 +1314,8 @@ button.acct-st{cursor:pointer}
  </div>
 </section>
 <section class="view" id="v-lb">
- <div class="ar-head"><div><h1>Arşiv</h1><p id="lbnote">Arşiv yükleniyor…</p></div><div class="ar-total"><b id="arTotal">—</b><span>eser</span></div><button type="button" class="iconbtn" id="arSBtn" aria-label="Arşivde ara" aria-expanded="false"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
+ <div class="ar-head"><div><h1>Arşiv</h1><p id="lbnote">Arşiv yükleniyor…</p></div><div class="ar-total"><b id="arTotal">—</b><span>eser</span></div><button type="button" class="fo" data-fo aria-pressed="false" title="Yalnızca favorilerim" aria-label="Yalnızca favorilerim"><span aria-hidden="true">★</span><b>Favorilerim</b></button><button type="button" class="iconbtn" id="arSBtn" aria-label="Arşivde ara" aria-expanded="false"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
  <div class="ar-search"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lbq" type="search" autocomplete="off" placeholder="Arşivde ara" aria-label="Arşivde ara"><button type="button" id="arClr" aria-label="Aramayı temizle" hidden>×</button></div>
- <button type="button" class="fo" data-fo aria-pressed="false"><span aria-hidden="true">★</span>Yalnızca favorilerim</button>
  <div class="ar-tabs" id="lbSeg" role="tablist"><button type="button" data-s="a" class="on">Sanatçılar<i id="arNa"></i></button><button type="button" data-s="w">Eserler<i id="arNw"></i></button><button type="button" data-s="e">Sergiler<i id="arNe"></i></button><button type="button" data-s="g">Galeriler<i id="arNg"></i></button></div>
  <div class="ar-tags" id="arTags" role="group" aria-label="Etiketler"></div>
  <div class="ar-bar" id="arBar"><span id="arCount"></span><select class="fld sm" id="arSort" aria-label="Sırala"><option value="new">En yeni</option><option value="old">En eski</option><option value="pd">En pahalı</option><option value="pa">En ucuz</option><option value="az">Sanatçı (A–Z)</option></select></div>
@@ -1317,8 +1330,7 @@ button.acct-st{cursor:pointer}
  <div class="shelf" id="bkShelf"></div>
 </section>
 <section class="view" id="v-past">
- <div class="ar-head"><div><h1>Geçmiş Müzayedeler</h1></div><div class="ar-total"><b id="pvN">—</b><span>eser</span></div></div>
- <button type="button" class="fo" data-fo aria-pressed="false"><span aria-hidden="true">★</span>Yalnızca favorilerim</button>
+ <div class="ar-head"><div><h1>Geçmiş Müzayedeler</h1></div><div class="ar-total"><b id="pvN">—</b><span>eser</span></div><button type="button" class="fo" data-fo aria-pressed="false" title="Yalnızca favorilerim" aria-label="Yalnızca favorilerim"><span aria-hidden="true">★</span><b>Favorilerim</b></button></div>
  <div id="pvBody"></div>
 </section>
 <section class="view" id="v-books">
