@@ -3,7 +3,7 @@
 The apps are built with [Capacitor](https://capacitorjs.com). They open https://1622art.com inside a native app shell, so every
 change to the site reaches the apps at once, without a store update. `www/offline.html` is shown when there is no connection.
 
-- App name: **16/22** · App ID (both stores): `com.art1622.app`
+- App name: **1622 art** · App ID (both stores): `com.art1622.app`
 - Icons and launch screens: `resources/icon.png` (1024×1024) and `resources/splash.png`; regenerate all sizes with `npm run icons`
 - Settings: `capacitor.config.json`
 
