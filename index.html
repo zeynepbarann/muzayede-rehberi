@@ -1115,8 +1115,8 @@ footer b{font-family:var(--serif);font-weight:700;letter-spacing:-.03em}
 .nvl button:nth-of-type(4n+4)::before{background:var(--t4);color:#fff}
 
 /* ===== Gold, black, charcoal, ivory + landing B: square logo, slogan, four blocks, quiet list ===== */
-:root{--t1:#111110;--t2:#C9A24A;--t3:#4A4743;--t4:#EDE3C8;--n1:#fff;--n2:#111110;--n3:#fff;--n4:#111110;--tacc:#8F6B1B}
-:root[data-theme=dark]{--t1:#C9A24A;--t2:#E6D29A;--t3:#8C6A1F;--t4:#2B2A27;--n1:#111110;--n2:#111110;--n3:#fff;--n4:#C9A24A;--tacc:#C9A24A}
+:root{--t1:#EDE3C8;--t2:#C9A24A;--t3:#4A4743;--t4:#111110;--n1:#111110;--n2:#111110;--n3:#fff;--n4:#fff;--tacc:#8F6B1B}
+:root[data-theme=dark]{--t1:#E6D29A;--t2:#C9A24A;--t3:#8C6A1F;--t4:#2B2A27;--n1:#111110;--n2:#111110;--n3:#fff;--n4:#C9A24A;--tacc:#C9A24A}
 .tl i:nth-child(1){color:var(--n1)}.tl i:nth-child(2){color:var(--n2)}.tl i:nth-child(3){color:var(--n3)}.tl i:nth-child(4){color:var(--n4)}
 #m.wpm,.bk{--wp-gold:#8F6B1B}
 :root[data-theme=dark] #m.wpm,:root[data-theme=dark] .bk{--wp-gold:#C9A24A}
@@ -1156,6 +1156,21 @@ button.acct-st{cursor:pointer}
 @media(min-width:700px){.acct-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 :root[data-theme=dark] .acct-st{background:transparent;border-color:var(--line)}
 .acct-steps{margin:0 0 18px;padding-left:22px;font-size:16px;line-height:1.6;color:var(--ink-2)}
+
+/* Satış: choosing a work from Koleksiyonum for a new listing */
+.sat-colpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 12px}
+.sat-cp{display:flex;flex-direction:column;gap:2px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.sat-cp-ph{position:relative;display:block;aspect-ratio:1;margin-bottom:8px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+.sat-cp-ph img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}.sat-cp-ph img.ld{opacity:1}
+.sat-cp-ph i{position:absolute;left:8px;top:8px;padding:3px 8px;background:#111110;color:#fff;font:700 11px/1.3 var(--serif);font-style:normal}
+.sat-cp b{font:700 16px/1.2 var(--serif);letter-spacing:-.02em}
+.sat-cp small{font-size:13px;line-height:1.35;color:var(--muted)}
+.sat-cp:hover .sat-cp-ph{border-color:var(--ink)}
+
+/* logo 07: 16 on the light pair, 22 on the dark pair, a thin gap between them */
+.tl:not(.tl-sq) i:nth-child(3){margin-left:3px}
+.tl.tl-sq{height:auto;row-gap:14px}.tl.tl-sq i{aspect-ratio:1}
+:root[data-theme=dark] .tl i:nth-child(4){box-shadow:inset 0 0 0 1px #6B665C}
 </style></head><body>
 <header><div class="hrow"><button type="button" class="iconbtn" id="menuBtn" aria-label="Menü" aria-haspopup="dialog" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
 <div class="logo" id="home" role="link" tabindex="0" aria-label="1622 art, ana sayfa"><span class="tl" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><span class="tl-art" aria-hidden="true">art</span></div>
@@ -3092,6 +3107,22 @@ async function satEdit(it){SATED=it;satHead(it.id?'İlanı düzenle':'Yeni ilan'
  <div class="sat-row">${it.status==='active'?'<button type="button" class="btn" data-sat-st="withdrawn">Yayından kaldır</button><button type="button" class="btn" data-sat-st="sold">Satıldı olarak işaretle</button>':it.status==='reserved'?'<button type="button" class="btn pri" data-sat-st="sold">Satıldı olarak işaretle</button><button type="button" class="btn" data-sat-st="active">Yeniden satışa koy</button>':it.status==='sold'?'':'<button type="button" class="btn pri" data-sat-st="active">Yayınla</button>'}${it.id&&['active','reserved','sold'].includes(it.status)?`<a class="btn" href="#satis=${it.id}" data-sat-open="${it.id}" style="display:inline-flex;align-items:center;text-decoration:none">İlanı gör</a>`:''}<button type="button" class="btn acct-del" id="satEdDel" style="margin-left:auto">İlanı sil</button></div></div>`;
  satEdPhotos()}
 function satEdPhotos(){const it=SATED,b=$('satEdPh');if(!b)return;b.innerHTML=(it.photos||[]).map(p=>`<div>${satImg(it,p,1)}<button type="button" data-sat-unph="${p.id}" aria-label="Fotoğrafı sil">×</button></div>`).join('')+`<label class="sat-add" for="satEdIn">+ Fotoğraf ekle</label>`;satPaintPics(b)}
+/* a new listing starts by choosing a work from Koleksiyonum (its details and photos are copied in) or from a blank form */
+const SAT_FROM_COL=['artist','title','year','technique','size','signature','edition','description'];
+async function satPickCol(){satHead('Yeni ilan','Koleksiyonunuzdan bir eser seçin ya da boş bir ilanla başlayın');SATED=null;
+ const box=$('satBody');box.innerHTML=`<div class="sat-ed"><button type="button" class="acct-txt sat-back" id="satPickBack">← Satıcı sayfam</button><section class="sat-panel"><div class="sat-row" style="justify-content:space-between;margin:0 0 6px"><h2>Koleksiyonumdan seç</h2><button type="button" class="btn" id="satBlank">Boş ilan</button></div><p>Seçtiğiniz eserin bilgileri ve fotoğrafları ilana kopyalanır; koleksiyonunuzdaki kayıt değişmez. Belgeler, alış fiyatı ve notlar kopyalanmaz.</p><div id="satColList"><div class="skc skel"></div></div></section></div>`;
+ let items=[];try{if(!COL)COL=await colApi('/col');items=(COL.items||[]).filter(x=>!x.sold)}catch(e){$('satColList').innerHTML=`<p class="sat-empty">${esc(e.message)}</p>`;return}
+ const on=new Set(((SATME&&SATME.listings)||[]).filter(l=>l.status!=='withdrawn').map(l=>(l.artist+'|'+l.title).toLocaleLowerCase('tr')));
+ items.sort((a,b)=>(a.artist||'').localeCompare(b.artist||'','tr')||(a.title||'').localeCompare(b.title||'','tr'));
+ $('satColList').innerHTML=items.length?`<div class="sat-colpick">${items.map(x=>{const p=(x.photos||[])[0],dup=on.has(((x.artist||'')+'|'+(x.title||'')).toLocaleLowerCase('tr'));return`<button type="button" class="sat-cp" data-sat-col="${esc(x.id)}"><span class="sat-cp-ph">${p?`<img data-ci="${esc(x.id)}" data-cf="${esc(p.id)}" data-cs="1" alt="">`:''}${dup?'<i>Satışta</i>':''}</span><b>${esc(x.artist||'Sanatçı yok')}</b><small>${esc([x.title,x.year].filter(Boolean).join(', ')||'—')}</small><small>${(x.photos||[]).length} fotoğraf</small></button>`}).join('')}</div>`:`<p class="sat-empty">Koleksiyonunuzda satılmamış eser yok. Boş bir ilanla başlayabilir ya da önce <a href="#koleksiyonum" data-go="col">Koleksiyonum</a>’a ekleyebilirsiniz.</p>`;
+ colPics($('satColList'))}
+async function satFromCol(iid){const x=(COL&&COL.items||[]).find(i=>i.id===iid);if(!x)return;const it={status:'draft',offers:true,photos:[]};SAT_FROM_COL.forEach(k=>{if(x[k])it[k]=x[k]});
+ satEdit(it);window.scrollTo({top:0});try{await satSave()}catch(e){return}const ph=(x.photos||[]).slice(0,20);
+ for(let i=0;i<ph.length;i++){if(SATED!==it||!$('satEdMsg'))return;$('satEdMsg').textContent=`Fotoğraflar kopyalanıyor… ${i+1}/${ph.length}`;
+  try{const raw=await colApi(`/col/file/${iid}/${ph[i].id}`,{},true),body=await colJpeg(raw),d=await colApi(`/market/listing/${it.id}/photo`,{body,type:body.type||'image/jpeg'});Object.assign(it,d.item);satEdPhotos()}catch(e){$('satEdMsg').textContent=e.message;return}}
+ if(SATED===it&&$('satEdMsg'))$('satEdMsg').textContent=ph.length?'Fotoğraflar kopyalandı. Fiyatı yazıp yayınlayın.':'Kaydedildi'}
+$('satBody').addEventListener('click',e=>{const c=e.target.closest('[data-sat-col],#satBlank,#satPickBack');if(!c)return;e.preventDefault();
+ if(c.id==='satPickBack'){SATME=null;return satSeller()}if(c.id==='satBlank'){satEdit({status:'draft',offers:true,photos:[]});window.scrollTo({top:0});return}satFromCol(c.dataset.satCol)});
 let satQ=Promise.resolve();
 function satSave(){const p=satQ.then(satSave1);satQ=p.catch(()=>{});return p}
 async function satSave1(){const it=SATED,o={};if(!it||!$('satEdMsg'))return;document.querySelectorAll('#satBody [data-k]').forEach(el=>{o[el.dataset.k]=el.type==='checkbox'?el.checked:el.value.trim()});
@@ -3111,7 +3142,7 @@ $('satBody').addEventListener('click',async e=>{const t=e.target.closest('[data-
  if(d.satBuy)return satOffer(d.satBuy);
  if(d.satPh){const x=SATCUR,p=x.photos[+d.satPh];document.querySelectorAll('.sat-th button').forEach((b,i)=>b.classList.toggle('on',i==d.satPh));const m=document.querySelector('.sat-main');m.innerHTML=satImg(x,p,0,x.artist);satPaintPics(m);return}
  if(d.satTab){SATTAB=d.satTab;return satSeller()}
- if(t.id==='satNew'){satEdit({status:'draft',offers:true,photos:[]});window.scrollTo({top:0});return}
+ if(t.id==='satNew'){satPickCol();window.scrollTo({top:0});return}
  if(t.id==='satEdBack'){clearTimeout(satSaveT);if(SATED&&SATED.id)await satSave().catch(()=>{});SATED=null;SATME=null;return satSeller()}
  try{
   if(d.satDec){if(d.yes&&!confirm('Teklif kabul edilsin mi? Eser bu alıcıya ayrılır, bekleyen diğer teklifler reddedilir ve alıcının iletişim bilgilerini görürsünüz.'))return;await colApi(`/market/offer/${d.satDec}/decide`,{body:JSON.stringify({decision:d.yes?'accept':'decline'})});await satMe(true);return satSeller()}
