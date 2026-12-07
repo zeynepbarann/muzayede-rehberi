@@ -1223,11 +1223,43 @@ button.acct-st{cursor:pointer}
 .tl i:nth-child(1),.tl i:nth-child(2){background:#C9A24A;color:#111110}
 .tl i:nth-child(3),.tl i:nth-child(4){background:#4A4743;color:#fff}
 :root[data-theme=dark] .tl i:nth-child(3),:root[data-theme=dark] .tl i:nth-child(4){background:#5A5651;color:#fff;box-shadow:none}
+/* ===== pages open like Geçmiş Müzayedeler: a title line, then the content. Tools live in ⋯ and in the header search ===== */
+#v-lots .bar,#hNote,#addOpen2,#pickOpen,#arSBtn,#catSBtn,#hAll .hbar #hSort{display:none!important}
+#hAll .hbar:has(#hQ:placeholder-shown),.bks-q:has(#bksQ:placeholder-shown),#favQ:placeholder-shown{display:none!important}
+.pmb{flex:none;width:38px;height:38px;margin-right:-8px}
+.pm{position:absolute;z-index:60;min-width:220px;padding:6px 0;background:var(--bg);border:1px solid #111110;box-shadow:0 12px 30px rgba(17,17,16,.14)}
+.pm[hidden]{display:none}
+.pm small{display:block;padding:10px 16px 4px;font:500 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pm button{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:42px;padding:0 16px;border:0;background:none;color:var(--ink);font:400 15px var(--sans);text-align:left;cursor:pointer}
+.pm button.on{font-weight:600}.pm button.on::after{content:"✓"}
+.pm button:hover{background:var(--surface-2)}
+.pm hr{margin:6px 0;border:0;border-top:1px solid var(--line)}
+:root[data-theme=dark] .pm{border-color:var(--line)}
+/* the header search: this page or everywhere, and the image search beside it */
+.gs-sc{display:none}
+.gs.full .gs-sc:not([hidden]){display:flex;align-items:center;gap:0;position:fixed;left:var(--gut);right:var(--gut);top:calc(70px + env(safe-area-inset-top));z-index:2}
+.gs-sc button{height:36px;padding:0 14px;border:1px solid var(--line);background:transparent;color:var(--muted);font:500 14px var(--sans);cursor:pointer}
+.gs-sc button+button{border-left:0}
+.gs-sc button.on{border-color:#111110;background:#111110;color:#fff}
+.gs-sc small{margin-left:12px;font-size:13px;color:var(--muted)}
+.gs.full:has(#gsSc:not([hidden])):has(#gq:placeholder-shown) .gs-tags{top:calc(122px + env(safe-area-inset-top))}
+.gs.full:has(#gsSc:not([hidden])) .sd{top:calc(112px + env(safe-area-inset-top))}
+/* Favorilerim, Koleksiyonum and Görselle ara are reached from Hesabım and the search bar, not from the menu */
+.nvl [data-v=fav],.nvl [data-v=col],.nvl [data-v=img],.cats [data-go=fav],.cats [data-go=col],.cats [data-go=img]{display:none!important}
+/* Hesabım: three ways in, settings folded away */
+.acct-hub{margin:0 0 26px;border-top:1px solid #111110}
+.acct-go{display:flex;align-items:center;gap:14px;min-height:76px;padding:12px 2px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.acct-go span{flex:1;min-width:0}.acct-go b{display:block;font:500 24px/1.15 var(--serif)}.acct-go small{display:block;margin-top:3px;font-size:13.5px;line-height:1.35;color:var(--muted)}
+.acct-go i{font-style:normal;font-size:19px}
+.acct-set{margin-top:8px;border-top:1px solid var(--line)}
+.acct-set>summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;cursor:pointer;list-style:none;font:500 20px var(--serif)}
+.acct-set>summary::-webkit-details-marker{display:none}.acct-set>summary::after{content:"+";font:400 22px var(--sans);color:var(--muted)}.acct-set[open]>summary::after{content:"−"}
+:root[data-theme=dark] .acct-hub{border-top-color:var(--ink)}
 </style></head><body>
 <header><div class="hrow"><button type="button" class="iconbtn" id="menuBtn" aria-label="Menü" aria-haspopup="dialog" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
 <div class="logo" id="home" role="link" tabindex="0" aria-label="16/22 art, ana sayfa"><span class="tl" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><span class="tl-art" aria-hidden="true">art</span></div>
 <div class="gs" id="gsWrap" role="search"><button class="iconbtn gsX" id="gsX" aria-label="Aramayı kapat">✕</button><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-<input id="gq" type="search" autocomplete="off" placeholder="Sanatçı veya eser ara" aria-label="Genel arama" aria-controls="sd" aria-expanded="false"><kbd>/</kbd><div class="gs-tags" id="gsTags" aria-label="Hızlı arama"><button type="button" data-img="1" class="gs-img">Görselle ara</button><button type="button">Yağlı boya</button><button type="button">Akrilik</button><button type="button">Suluboya</button><button type="button">Baskı</button><button type="button">Heykel</button><button type="button">Portre</button><button type="button">Peyzaj</button><button type="button">Soyut</button></div><div class="sd" id="sd" role="listbox"></div></div>
+<input id="gq" type="search" autocomplete="off" placeholder="Sanatçı veya eser ara" aria-label="Genel arama" aria-controls="sd" aria-expanded="false"><kbd>/</kbd><div class="gs-sc" id="gsSc" hidden><button type="button" data-sc="p" class="on">Bu sayfada</button><button type="button" data-sc="a">Her yerde</button><small id="gsScH"></small></div><div class="gs-tags" id="gsTags" aria-label="Hızlı arama"><button type="button" data-img="1" class="gs-img">Görselle ara</button><button type="button">Yağlı boya</button><button type="button">Akrilik</button><button type="button">Suluboya</button><button type="button">Baskı</button><button type="button">Heykel</button><button type="button">Portre</button><button type="button">Peyzaj</button><button type="button">Soyut</button></div><div class="sd" id="sd" role="listbox"></div></div>
 <div class="hbtns"><button type="button" class="iconbtn gsBtn" id="gsBtn" aria-label="Ara"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div></div>
 </header>
 <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menü">
@@ -1263,7 +1295,6 @@ button.acct-st{cursor:pointer}
  <div class="cat-head"><span class="tl tl-sq" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><h1>Türkiye’nin <span>sanat adresi.</span></h1><p>Satıştaki eserler, biten müzayedeler, arşiv ve kataloglar tek yerde.</p></div>
  <nav class="cats" aria-label="Bölümler">
   <a class="cat" href="#kesfet" data-go="lots"><span class="cat-t"><b>Müzayedeler</b><small id="catLots">Şu an satıştaki eserler</small></span><i aria-hidden="true">→</i></a>
-  <a class="cat" href="#favorilerim" data-go="fav"><span class="cat-t"><b>Favorilerim</b><small id="catFav">Takip ettiğiniz sanatçılar ve kaydettiğiniz eserler</small></span><i aria-hidden="true">→</i></a>
   <a class="cat" href="#gecmis" data-go="past"><span class="cat-t"><b>Geçmiş Müzayedeler</b><small id="catPast">Biten müzayedelerde satılan eserler</small></span><i aria-hidden="true">→</i></a>
   <a class="cat" href="#arsiv" data-go="lb"><span class="cat-t"><b>Arşiv</b><small>Sanatçılar ve arşiv kayıtları, A’dan Z’ye</small></span><i aria-hidden="true">→</i></a>
   <a class="cat" href="#kitaplar" data-go="books"><span class="cat-t"><b>Kitaplar</b><small id="catBooks">Sergi katalogları, eserleri ve PDF’leri</small></span><i aria-hidden="true">→</i></a>
@@ -1272,6 +1303,7 @@ button.acct-st{cursor:pointer}
   <a class="cat" href="#gorsel" data-go="img"><span class="cat-t"><b>Görselle Ara</b><small>Bir fotoğraf ya da ekran görüntüsüyle eseri bulun</small></span><i aria-hidden="true">→</i></a>
   <a class="cat" href="#koleksiyonum" data-go="col"><span class="cat-t"><b>Koleksiyonum</b><small>Eserleriniz, fotoğrafları ve belgeleriyle; katalog olarak paylaşın</small></span><i aria-hidden="true">→</i></a>
   <a class="cat" href="#satis" data-go="sat"><span class="cat-t"><b>Satış</b><small>Koleksiyonerlerden satılık eserler; eserinizi satışa koyun</small></span><i aria-hidden="true">→</i></a>
+  <a class="cat" href="#favorilerim" data-go="fav"><span class="cat-t"><b>Favorilerim</b><small id="catFav">Takip ettiğiniz sanatçılar ve kaydettiğiniz eserler</small></span><i aria-hidden="true">→</i></a>
  </nav>
 </section>
 <section class="view" id="v-acct"><div class="acct">
@@ -1290,33 +1322,34 @@ button.acct-st{cursor:pointer}
   <div class="acct-stats" id="acctStats"></div>
   <div class="acct-ver" id="acctVer" hidden><b>E-posta adresinizi doğrulayın</b><span>Size bir doğrulama e-postası gönderdik. E-postadaki düğmeye dokunduğunuzda hesabınız tamamlanır.</span><button type="button" class="acct-txt" id="acctResend">Doğrulama e-postasını yeniden gönder</button></div>
   <p class="acct-msg" id="acctMsg2" role="status" aria-live="polite"></p>
-  <section class="acct-sec"><h2>Favorilerim</h2><p id="acctFavSum"></p><p class="acct-sync">Bu hesaba kaydediliyor ve giriş yaptığınız her cihazda görünüyor.</p><div class="acct-row"><button type="button" class="btn pri" data-go="fav">Favorilerime git</button><button type="button" class="btn" id="acctPick">Sanatçıları düzenle</button></div></section>
-  <section class="acct-sec"><h2>Koleksiyonum</h2><p>Eserleriniz, fotoğrafları ve fatura gibi belgeleriyle birlikte; yalnızca size özel.</p><div class="acct-row"><button type="button" class="btn pri" data-go="col">Koleksiyonuma git</button></div></section>
-  <section class="acct-sec"><h2>Satıcı sayfam</h2><p>İlanlarınız, gelen teklifler ve verdiğiniz teklifler.</p><div class="acct-row"><button type="button" class="btn pri" data-go="seller">Satıcı sayfama git</button><button type="button" class="btn adm-only" data-go="seller-adm">Satıcı başvuruları</button></div></section>
+  <nav class="acct-hub" aria-label="Hesabım"><a class="acct-go" href="#koleksiyonum" data-go="col"><span><b>Koleksiyonum</b><small>Eserleriniz, fotoğrafları ve belgeleriyle; yalnızca size özel.</small></span><i aria-hidden="true">→</i></a><a class="acct-go" href="#satici" data-go="seller"><span><b>Satışlarım</b><small>İlanlarınız, gelen teklifler ve sorular, verdiğiniz teklifler.</small></span><i aria-hidden="true">→</i></a><a class="acct-go" href="#favorilerim" data-go="fav"><span><b>Favorilerim</b><small id="acctFavSum"></small></span><i aria-hidden="true">→</i></a></nav>
+  <div class="acct-row" style="margin:-10px 0 22px"><button type="button" class="btn" id="acctPick">★ Sanatçıları düzenle</button><button type="button" class="btn adm-only" data-go="seller-adm">Satıcı başvuruları</button></div>
   <section class="acct-sec" id="pdfSec" hidden><h2>Kataloglarım</h2><p class="acct-msg" id="pdfListMsg" role="status" aria-live="polite"></p><div id="pdfBody"></div></section>
   <section class="acct-sec ig" id="igSec" hidden><h2>Instagram</h2><div id="igBody"><p>Yükleniyor…</p></div></section>
+  <details class="acct-set"><summary>Ayarlar</summary>
   <section class="acct-sec" id="acctPwSec"><h2>Şifre</h2><p>Şifrenizi değiştirmek için önce şu anki şifrenizi yazın.</p><label class="acct-l" for="acctCur">Şu anki şifre</label><input class="fld" id="acctCur" type="password" autocomplete="current-password"><label class="acct-l" for="acctNext">Yeni şifre</label><input class="fld" id="acctNext" type="password" autocomplete="new-password" placeholder="En az 6 karakter"><div class="acct-pw"><button type="button" class="btn" id="acctChange">Şifreyi değiştir</button></div><p class="acct-msg" id="acctMsg4" role="status" aria-live="polite"></p></section>
   <section class="acct-sec" id="acctGSec" hidden><h2>Giriş yöntemi</h2><p>Bu hesaba Google hesabınızla giriş yapıyorsunuz. Şifreniz Google’da yönetilir.</p></section>
   <section class="acct-sec"><h2>Oturum</h2><div class="acct-row"><button type="button" class="btn" id="acctOutBtn">Çıkış yap</button></div></section>
   <section class="acct-sec acct-danger"><h2>Hesabı sil</h2><p>Hesabınız, bu hesaba kayıtlı favorileriniz ve koleksiyonunuz (fotoğraflar ve belgelerle) kalıcı olarak silinir. Bu cihazdaki favoriler kalır.</p><div id="acctDelPw" hidden><label class="acct-l" for="acctDelCur">Onay için şifreniz</label><input class="fld" id="acctDelCur" type="password" autocomplete="current-password"></div><div class="acct-row"><button type="button" class="btn acct-del" id="acctDel">Hesabımı sil</button></div><p class="acct-msg" id="acctMsg5" role="status" aria-live="polite"></p></section>
+  </details>
  </div>
  <div id="acctReset" hidden><h1 class="acct-h">Yeni şifre</h1><p class="acct-lead" id="acctResetFor"></p><label class="acct-l" for="acctNewPw">Yeni şifreniz</label><input class="fld" id="acctNewPw" type="password" autocomplete="new-password" placeholder="En az 6 karakter">
   <div class="acct-pw"><button type="button" class="btn pri" id="acctSetPw">Şifreyi kaydet</button></div><p class="acct-msg" id="acctMsg3" role="status" aria-live="polite"></p></div>
 </div></section>
 <section class="view" id="v-fav">
- <div class="vhead"><div><h1>Favorilerim</h1><p class="muted" id="favSub">Takip ettiğiniz sanatçıların şu an satıştaki eserleri ve kaydettiğiniz eserler.</p></div></div>
+ <div class="vhead"><div><h1>Favorilerim</h1><p class="muted" id="favSub">Takip ettiğiniz sanatçıların şu an satıştaki eserleri ve kaydettiğiniz eserler.</p></div><button type="button" class="iconbtn pmb" data-pm="fav" aria-label="Seçenekler" aria-haspopup="menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
  <div class="bar"><div class="seg" id="favSeg" role="tablist"><button type="button" data-f="art" class="on">Sanatçılarım <span class="sn" id="favArtN"></span></button><button type="button" data-f="saved">Kaydettiklerim <span class="sn" id="favSavedN"></span></button><button type="button" data-f="lb">Arşiv</button></div><button type="button" class="btn" id="pickOpen">★ Sanatçıları düzenle</button><input class="fld grow" id="favQ" type="search" placeholder="Favorilerimde ara: sanatçı, eser, teknik…" autocomplete="off"></div>
  <div id="favBody"><div class="skc skel"></div></div>
 </section>
 <section class="view" id="v-lots">
- <div class="vhead"><div><h1>Müzayedeler</h1><p class="muted"><span id="stats">Yükleniyor…</span> <span class="tip-wrap" id="statsTip"></span></p></div><button type="button" class="fo" data-fo aria-pressed="false" title="Yalnızca favorilerim" aria-label="Yalnızca favorilerim"><span aria-hidden="true">★</span><b>Favorilerim</b></button></div>
+ <div class="vhead"><div><h1>Müzayedeler</h1><p class="muted"><span id="stats">Yükleniyor…</span> <span class="tip-wrap" id="statsTip"></span></p></div><button type="button" class="fo" data-fo aria-pressed="false" title="Yalnızca favorilerim" aria-label="Yalnızca favorilerim"><span aria-hidden="true">★</span><b>Favorilerim</b></button><button type="button" class="iconbtn pmb" data-pm="lots" aria-label="Seçenekler" aria-haspopup="menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
  <div class="bar"><button type="button" class="btn fbtn" id="fOpen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg> Filtrele <span class="badge-n" id="fN"></span></button>
   <label class="sortl">Sırala <select class="fld sm" id="sort"><option value="end">Bitişi en yakın</option><option value="pa">En ucuz</option><option value="pd">En pahalı</option><option value="bids">En çok pey alan</option><option value="artist">Sanatçı (A–Z)</option><option value="ppc">cm² başına en ucuz</option></select></label><input class="fld" id="lq" type="search" autocomplete="off" placeholder="Müzayedelerde ara" aria-label="Müzayedelerde ara"></div>
  <div class="active-f" id="activeF"></div>
  <div class="grid" id="g"></div><div class="more" id="moreWrap"><button class="btn" id="more" style="display:none">Daha fazla yükle</button></div>
 </section>
 <section class="view" id="v-houses">
- <div class="vhead"><div><h1>Müzayede Evleri</h1><p class="muted">Sitedeki evler ve sonradan eklenen bağlantılar. Burada olmayan bir ev, müzayede ya da eser varsa ekleyin.</p></div><button type="button" class="btn pri" id="addOpen2">＋ Bağlantı ekle</button></div>
+ <div class="vhead"><div><h1>Müzayede Evleri</h1><p class="muted">Sitedeki evler ve sonradan eklenen bağlantılar. Burada olmayan bir ev, müzayede ya da eser varsa ekleyin.</p></div><button type="button" class="btn pri" id="addOpen2">＋ Bağlantı ekle</button><button type="button" class="iconbtn pmb" data-pm="houses" aria-label="Seçenekler" aria-haspopup="menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
  <div class="bar"><div class="seg" id="hSeg" role="tablist"><button type="button" data-h="all" class="on">Tüm evler <span class="sn" id="hCount"></span></button><button type="button" data-h="added">Eklenen bağlantılar <span class="sn" id="srcN"></span></button></div></div>
  <div id="hAll"><div class="bar hbar"><input class="fld grow" id="hQ" type="search" placeholder="Ev ara: adı ya da müzayede adı…" aria-label="Müzayede evi ara"><select class="fld sm" id="hSort" aria-label="Sırala"><option value="n">En çok eser</option><option value="az">A–Z</option><option value="new">Son müzayede</option></select></div><p class="muted hnote" id="hNote"></p><div class="alist" id="hList"></div></div>
  <div id="hAdded" hidden>
@@ -1350,6 +1383,7 @@ button.acct-st{cursor:pointer}
  <div class="hs-list" id="bksBody"></div>
 </section>
 <section class="view" id="v-kitap"><div id="kitapPage"></div></section>
+<div class="pm" id="pm" role="menu" hidden></div>
 <div class="bk-menu" id="bkMenu" role="menu" hidden><button type="button" role="menuitem" onclick="bkEdit(BKM)">Düzenle</button><button type="button" role="menuitem" class="bk-del" onclick="bkDel(BKM)">Sil</button></div>
 <div class="bk-ed" id="bkEd" hidden><form class="bk-edc" id="bkEdForm"><h2>Kitabı düzenle</h2><label>Sanatçı<input id="bkEdA" maxlength="120" required></label><label>Kitabın adı<input id="bkEdT" maxlength="200" required></label><label>Yıl<input id="bkEdY" maxlength="40"></label><label>Yayınevi<input id="bkEdP" maxlength="200"></label><p class="acct-msg" id="bkEdMsg" role="status" aria-live="polite"></p><div class="ap-acts"><button type="submit" class="btn pri" id="bkEdGo">Kaydet</button><button type="button" class="btn" onclick="bkEdClose()">Vazgeç</button></div></form></div>
 <section class="view" id="v-img">
@@ -2372,6 +2406,24 @@ function apDraw(s){const g=$('apG-'+s),L=AP.S[s]||[];if(!g||AP.n[s]>=L.length)re
 function apMore(){const p=document.querySelector('#artistPage .lpane.on');if(p)apDraw(p.dataset.pane)}
 async function apFill(name,years){AP.name=name;AP.S={};AP.n={};let d;try{d=await bkData(name)}catch(e){d={live:[],old:[],lb:[]}}if(!$('apG-arsiv')||AP.name!==name)return;const has=x=>!!(x.images&&x.images[0]),ord=L=>[...L.filter(has),...L.filter(x=>!has(x))];AP.S={satis:ord(d.live),gecmis:ord(d.old),arsiv:ord(d.lb.filter(x=>!x.book))};let total=d.lb.filter(x=>x.book).length,first=null;for(const s of ['satis','gecmis','arsiv']){const n=AP.S[s].length,b=document.querySelector(`#artistPage [data-pt="${s}"]`),p=document.querySelector(`#artistPage [data-pane="${s}"]`);total+=n;AP.n[s]=0;if(!n){b&&b.remove();p&&p.remove();continue}$('apG-'+s).innerHTML='';b.insertAdjacentHTML('beforeend',` <span class="sn">${n.toLocaleString('tr-TR')}</span>`);first=first||b;apDraw(s)}if(first&&!document.querySelector('#artistPage [data-pt].on'))first.click();else if(!first){const t=document.querySelector('#artistPage [data-pt]');t&&t.click()}$('apSub').textContent=[years,total?total.toLocaleString('tr-TR')+' eser':''].filter(Boolean).join(' · ')}
 $('artistPage').addEventListener('click',e=>{const b=e.target.closest('[data-aw]');if(!b)return;const[s,n]=b.dataset.aw.split(':'),i=+n;wpStart(AP.S[s],i,AP.S[s][i])});
+/* ⋯ on a page's title line: the few choices that page has */
+const PM={lots:()=>[['h','Sırala'],...[...$('sort').options].map(o=>['s',o.textContent,o.value,F.sort==o.value]),['r'],['a','Filtrele'+(activeList().length?' ('+activeList().length+')':''),()=>openFilters()]],
+ houses:()=>[['h','Sırala'],...[...$('hSort').options].map(o=>['hs',o.textContent,o.value,$('hSort').value==o.value]),['r'],['a','＋ Bağlantı ekle',()=>$('addOpen2').click()]],
+ fav:()=>[['a','★ Sanatçıları düzenle',()=>$('pickOpen').click()]]};
+function pmOpen(b){const m=$('pm'),items=PM[b.dataset.pm]();m._items=items;m._for=b;m.innerHTML=items.map((it,i)=>it[0]=='h'?`<small>${esc(it[1])}</small>`:it[0]=='r'?'<hr>':`<button type="button" role="menuitem" data-pmi="${i}" class="${it[3]?'on':''}">${esc(it[1])}</button>`).join('');m.hidden=false;const r=b.getBoundingClientRect();m.style.top=(r.bottom+6+scrollY)+'px';m.style.right=Math.max(8,document.documentElement.clientWidth-r.right)+'px'}
+document.addEventListener('click',e=>{const m=$('pm'),b=e.target.closest('[data-pm]');if(b){if(m.hidden||m._for!==b)pmOpen(b);else m.hidden=true;return}const it=e.target.closest('[data-pmi]');if(it){const x=m._items[+it.dataset.pmi];m.hidden=true;if(x[0]=='s')setF('sort',x[2]);else if(x[0]=='hs'){$('hSort').value=x[2];buildHouses()}else x[2]();return}if(!m.hidden)m.hidden=true});
+/* the header search looks in the page you are on, or everywhere */
+const GSLOC={lots:v=>setF('q',v),houses:'hQ',fav:'favQ',lb:'lbq',cat:'catQ',books:'bksQ'};let gsScope='p';
+const gsLocal=()=>gsScope=='p'&&!!GSLOC[view];
+function gsSend(v){const t=GSLOC[view];if(!t)return;if(typeof t=='function')t(v);else{const i=$(t);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))}}
+function gsScPaint(){const has=!!GSLOC[view];$('gsSc').hidden=!has;$('gsSc').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.sc==gsScope));$('gsScH').textContent=has&&gsScope=='p'?'Yazıp Enter’a basın':'';$('gq').placeholder=has&&gsScope=='p'?'Bu sayfada ara':'Sanatçı veya eser ara'}
+$('gsWrap').addEventListener('input',e=>{if(e.target.id!='gq'||!gsLocal())return;e.stopPropagation();sdClose();gsSend(e.target.value)},true);
+$('gsWrap').addEventListener('keydown',e=>{if(e.target.id=='gq'&&gsLocal()&&e.key=='Enter'){e.stopPropagation();e.preventDefault();gsSend(e.target.value);dismissSearch();$('gq').blur()}},true);
+$('gsSc').addEventListener('mousedown',e=>e.preventDefault());
+$('gsSc').onclick=e=>{const b=e.target.closest('[data-sc]');if(!b)return;gsScope=b.dataset.sc;gsScPaint();if(gsScope=='a'){gsSend('');$('gq').dispatchEvent(new Event('input',{bubbles:true}))}else{sdClose();gsSend($('gq').value)}$('gq').focus()};
+$('gsBtn').addEventListener('click',()=>{if($('gq').dataset.v!=view){$('gq').value='';$('gq').dataset.v=view}gsScPaint()});$('gq').addEventListener('focus',gsScPaint);
+/* the image search opens from the search bar and starts in the kind of page you came from */
+$('gsTags').addEventListener('click',e=>{if(!e.target.closest('[data-img]'))return;const b=document.querySelector(`#isSeg [data-iss="${['books','kitap','cat'].includes(view)?'bk':'au'}"]`);if(b)setTimeout(()=>b.click(),0)},true);
 /* ===== favourites-only switch, the same on every main page ===== */
 function foPaint(){document.querySelectorAll('[data-fo]').forEach(b=>{b.classList.toggle('on',!!F.fav);b.setAttribute('aria-pressed',F.fav?'true':'false')})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fo]');if(b){if(!F.fav&&!favArt.size){toast('Önce favori sanatçı seçin','★ Sanatçı seç',openPick);return}F.fav=!F.fav;syncFilterUI();foPaint();if(view=='lots')render();else if(view=='past')pvRender();else if(view=='lb'){arAL=60;lbRender()}return}const k=e.target.closest('[data-kitap]');if(k){e.preventDefault();openKitap(k.dataset.kitap)}});
