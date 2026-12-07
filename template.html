@@ -1244,8 +1244,8 @@ button.acct-st{cursor:pointer}
 .gs-sc small{margin-left:12px;font-size:13px;color:var(--muted)}
 .gs.full:has(#gsSc:not([hidden])):has(#gq:placeholder-shown) .gs-tags{top:calc(122px + env(safe-area-inset-top))}
 .gs.full:has(#gsSc:not([hidden])) .sd{top:calc(112px + env(safe-area-inset-top))}
-/* Favorilerim, Koleksiyonum and Görselle ara are reached from Hesabım and the search bar, not from the menu */
-.nvl [data-v=fav],.nvl [data-v=col],.nvl [data-v=img],.cats [data-go=fav],.cats [data-go=col],.cats [data-go=img]{display:none!important}
+/* Favorilerim, Koleksiyonum and Görsel ile ara are reached from Hesabım and the search bar, not from the menu */
+.nvl [data-v=fav],.nvl [data-v=col],.cats [data-go=fav],.cats [data-go=col],.cats [data-go=img]{display:none!important}
 /* Hesabım: three ways in, settings folded away */
 .acct-hub{margin:0 0 26px;border-top:1px solid #111110}
 .acct-go{display:flex;align-items:center;gap:14px;min-height:76px;padding:12px 2px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
@@ -1269,11 +1269,17 @@ button.ib{cursor:pointer}
 .ib small{display:block;font-size:12.5px;color:var(--muted)}.ib b{display:block;margin-top:3px;font:500 20px/1.2 var(--serif)}.ib p{margin:4px 0 0;font-size:14.5px;line-height:1.45;color:var(--ink-2);white-space:pre-wrap}
 #acctInbox{border-top:1px solid #111110;margin-bottom:26px}
 :root[data-theme=dark] #acctInbox{border-top-color:var(--ink)}
+/* ===== Kataloglarım is its own Hesabım tab, so an uploaded book waiting for review is never out of sight; image search has its own mark ===== */
+.acct-tabs button[hidden]{display:none}
+body[data-view=acct][data-at=pdf] .acct-tabs [data-at=pdf]{color:var(--ink);border-bottom-color:var(--ink)}
+body:not([data-at=pdf]) #pdfSec,body[data-at=pdf] #acctInbox,body[data-at=pdf] #acctStats{display:none}
+.gs-tags .gs-img{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nvl button .cam{flex:none;margin-right:-6px}
 </style></head><body>
 <header><div class="hrow"><button type="button" class="iconbtn" id="menuBtn" aria-label="Menü" aria-haspopup="dialog" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
 <div class="logo" id="home" role="link" tabindex="0" aria-label="16/22 art, ana sayfa"><span class="tl" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><span class="tl-art" aria-hidden="true">art</span></div>
 <div class="gs" id="gsWrap" role="search"><button class="iconbtn gsX" id="gsX" aria-label="Aramayı kapat">✕</button><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-<input id="gq" type="search" autocomplete="off" placeholder="Sanatçı veya eser ara" aria-label="Genel arama" aria-controls="sd" aria-expanded="false"><kbd>/</kbd><div class="gs-sc" id="gsSc" hidden><button type="button" data-sc="p" class="on">Bu sayfada</button><button type="button" data-sc="a">Her yerde</button><small id="gsScH"></small></div><div class="gs-tags" id="gsTags" aria-label="Hızlı arama"><button type="button" data-img="1" class="gs-img">Görselle ara</button><button type="button">Yağlı boya</button><button type="button">Akrilik</button><button type="button">Suluboya</button><button type="button">Baskı</button><button type="button">Heykel</button><button type="button">Portre</button><button type="button">Peyzaj</button><button type="button">Soyut</button></div><div class="sd" id="sd" role="listbox"></div></div>
+<input id="gq" type="search" autocomplete="off" placeholder="Sanatçı veya eser ara" aria-label="Genel arama" aria-controls="sd" aria-expanded="false"><kbd>/</kbd><div class="gs-sc" id="gsSc" hidden><button type="button" data-sc="p" class="on">Bu sayfada</button><button type="button" data-sc="a">Her yerde</button><small id="gsScH"></small></div><div class="gs-tags" id="gsTags" aria-label="Hızlı arama"><button type="button" data-img="1" class="gs-img"><svg class="cam" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h4l1.5-2.5h7L17 8h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>Görsel ile ara</button><button type="button">Yağlı boya</button><button type="button">Akrilik</button><button type="button">Suluboya</button><button type="button">Baskı</button><button type="button">Heykel</button><button type="button">Portre</button><button type="button">Peyzaj</button><button type="button">Soyut</button></div><div class="sd" id="sd" role="listbox"></div></div>
 <div class="hbtns"><button type="button" class="iconbtn gsBtn" id="gsBtn" aria-label="Ara"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div></div>
 </header>
 <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menü">
@@ -1285,7 +1291,7 @@ button.ib{cursor:pointer}
   <button type="button" data-v="lb">Arşiv</button>
   <button type="button" data-v="books">Kitaplar</button>
   <button type="button" data-v="houses">Müzayede Evleri</button>
-  <button type="button" data-v="img">Görselle ara</button>
+  <button type="button" data-v="img"><svg class="cam" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h4l1.5-2.5h7L17 8h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>Görsel ile ara</button>
   <button type="button" data-v="col">Koleksiyonum</button>
   <button type="button" data-v="sat">Satış</button>
   <button type="button" data-v="search" id="tSearch" style="display:none">Arama</button>
@@ -1305,7 +1311,7 @@ button.ib{cursor:pointer}
  </div>
 </div>
 <main>
-<nav class="acct-tabs" id="acctTabs" aria-label="Hesabım"><button type="button" data-at="inbox">Gelen kutusu<i id="atN"></i></button><button type="button" data-at="fav">Favorilerim</button><button type="button" data-at="col">Koleksiyonum</button><button type="button" data-at="sell">Satıcı sayfam</button><button type="button" data-at="set">Ayarlar</button></nav>
+<nav class="acct-tabs" id="acctTabs" aria-label="Hesabım"><button type="button" data-at="inbox">Gelen kutusu<i id="atN"></i></button><button type="button" data-at="fav">Favorilerim</button><button type="button" data-at="col">Koleksiyonum</button><button type="button" data-at="sell">Satıcı sayfam</button><button type="button" data-at="pdf" id="atPdf" hidden>Kataloglarım<i id="atPdfN"></i></button><button type="button" data-at="set">Ayarlar</button></nav>
 <section class="view" id="v-home">
  <div class="cat-head"><span class="tl tl-sq" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><h1>Türkiye’nin <span>sanat adresi.</span></h1><p>Satıştaki eserler, biten müzayedeler, arşiv ve kataloglar tek yerde.</p></div>
  <nav class="cats" aria-label="Bölümler">
@@ -1315,7 +1321,7 @@ button.ib{cursor:pointer}
   <a class="cat" href="#kitaplar" data-go="books"><span class="cat-t"><b>Kitaplar</b><small id="catBooks">Sergi katalogları, eserleri ve PDF’leri</small></span><i aria-hidden="true">→</i></a>
   <a class="cat" href="#evler" data-go="houses"><span class="cat-t"><b>Müzayede Evleri</b><small id="catHouses">Takip edilen bütün müzayede evleri</small></span><i aria-hidden="true">→</i></a>
   <a class="cat" href="#hesap" data-go="acct"><span class="cat-t"><b id="catAcctT">Hesabım</b><small id="catAcct">Giriş yapın, favorileriniz her cihazda olsun</small></span><i aria-hidden="true">→</i></a>
-  <a class="cat" href="#gorsel" data-go="img"><span class="cat-t"><b>Görselle Ara</b><small>Bir fotoğraf ya da ekran görüntüsüyle eseri bulun</small></span><i aria-hidden="true">→</i></a>
+  <a class="cat" href="#gorsel" data-go="img"><span class="cat-t"><b>Görsel ile Ara</b><small>Bir fotoğraf ya da ekran görüntüsüyle eseri bulun</small></span><i aria-hidden="true">→</i></a>
   <a class="cat" href="#koleksiyonum" data-go="col"><span class="cat-t"><b>Koleksiyonum</b><small>Eserleriniz, fotoğrafları ve belgeleriyle; katalog olarak paylaşın</small></span><i aria-hidden="true">→</i></a>
   <a class="cat" href="#satis" data-go="sat"><span class="cat-t"><b>Satış</b><small>Koleksiyonerlerden satılık eserler; eserinizi satışa koyun</small></span><i aria-hidden="true">→</i></a>
   <a class="cat" href="#favorilerim" data-go="fav"><span class="cat-t"><b>Favorilerim</b><small id="catFav">Takip ettiğiniz sanatçılar ve kaydettiğiniz eserler</small></span><i aria-hidden="true">→</i></a>
@@ -1339,9 +1345,9 @@ button.ib{cursor:pointer}
   <p class="acct-msg" id="acctMsg2" role="status" aria-live="polite"></p>
   <small id="acctFavSum" hidden></small>
   <div id="acctInbox"></div>
+  <section class="acct-sec" id="pdfSec" hidden><h2>Kataloglarım</h2><p class="acct-msg" id="pdfListMsg" role="status" aria-live="polite"></p><div id="pdfBody"></div></section>
   <div id="acctSetP">
   <div class="acct-row" style="margin:0 0 22px"><button type="button" class="btn" id="acctPick">★ Sanatçıları düzenle</button><button type="button" class="btn adm-only" data-go="seller-adm">Satıcı başvuruları</button></div>
-  <section class="acct-sec" id="pdfSec" hidden><h2>Kataloglarım</h2><p class="acct-msg" id="pdfListMsg" role="status" aria-live="polite"></p><div id="pdfBody"></div></section>
   <section class="acct-sec ig" id="igSec" hidden><h2>Instagram</h2><div id="igBody"><p>Yükleniyor…</p></div></section>
   <section class="acct-sec" id="acctPwSec"><h2>Şifre</h2><p>Şifrenizi değiştirmek için önce şu anki şifrenizi yazın.</p><label class="acct-l" for="acctCur">Şu anki şifre</label><input class="fld" id="acctCur" type="password" autocomplete="current-password"><label class="acct-l" for="acctNext">Yeni şifre</label><input class="fld" id="acctNext" type="password" autocomplete="new-password" placeholder="En az 6 karakter"><div class="acct-pw"><button type="button" class="btn" id="acctChange">Şifreyi değiştir</button></div><p class="acct-msg" id="acctMsg4" role="status" aria-live="polite"></p></section>
   <section class="acct-sec" id="acctGSec" hidden><h2>Giriş yöntemi</h2><p>Bu hesaba Google hesabınızla giriş yapıyorsunuz. Şifreniz Google’da yönetilir.</p></section>
@@ -1403,7 +1409,7 @@ button.ib{cursor:pointer}
 <div class="bk-menu" id="bkMenu" role="menu" hidden><button type="button" role="menuitem" onclick="bkEdit(BKM)">Düzenle</button><button type="button" role="menuitem" class="bk-del" onclick="bkDel(BKM)">Sil</button></div>
 <div class="bk-ed" id="bkEd" hidden><form class="bk-edc" id="bkEdForm"><h2>Kitabı düzenle</h2><label>Sanatçı<input id="bkEdA" maxlength="120" required></label><label>Kitabın adı<input id="bkEdT" maxlength="200" required></label><label>Yıl<input id="bkEdY" maxlength="40"></label><label>Yayınevi<input id="bkEdP" maxlength="200"></label><p class="acct-msg" id="bkEdMsg" role="status" aria-live="polite"></p><div class="ap-acts"><button type="submit" class="btn pri" id="bkEdGo">Kaydet</button><button type="button" class="btn" onclick="bkEdClose()">Vazgeç</button></div></form></div>
 <section class="view" id="v-img">
- <div class="ar-head"><div><h1>Görselle ara</h1></div></div>
+ <div class="ar-head"><div><h1>Görsel ile ara</h1></div></div>
  <div class="is-seg" id="isSeg" role="tablist" aria-label="Nerede aransın"><button type="button" role="tab" data-iss="bk" aria-selected="true">Kitaplarda</button><button type="button" role="tab" data-iss="au" aria-selected="false">Müzayedelerde</button></div>
  <label class="is-drop" id="isDrop"><input type="file" id="isFile" accept="image/*"><img id="isPrev" alt="" hidden><span id="isAsk"><b>Görsel seçin</b><small>Fotoğraf ya da ekran görüntüsü olabilir; eğik, parlayan ya da soluk çekilmiş olsa da olur. Görsel yalnızca arama için gönderilir, saklanmaz.</small></span></label>
  <div id="isRes" aria-live="polite"></div>
@@ -2232,7 +2238,7 @@ let arAS=[];
 let arP=null,ARL=null,arlP=null;
 const arLoad=()=>AX?Promise.resolve(AX):arP||(arP=fetch('data/archive.json'+V).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{d.an=d.A.map(x=>norm(x));d.hn=d.H.map(x=>norm(houseName(x)));d.hs=d.H.map(houseName);AX=d;arBooks(d);return AX}).catch(e=>{arP=null;throw e}));
 /* catalogues uploaded since the archive file was last built (it is rebuilt about once a day) join it here from the live
-   list, and uploaded ones deleted or replaced since leave it, so Görselle ara, Arşiv and the artist pages know them at once */
+   list, and uploaded ones deleted or replaced since leave it, so Görsel ile ara, Arşiv and the artist pages know them at once */
 let AXB=null;const arBooks=d=>AXB||(AXB=bookLive().then(lv=>{if(!BKLOK)return d;const live=new Set(),have=new Set(),R=d.R,up=/-\d{4}-[0-9a-f]{4}$/;for(const s in lv)lv[s].books.forEach(b=>live.add(b.id));
  R.forEach(r=>{const x=String(r[7]);if(!x.startsWith('bk:'))return;const id=x.slice(3).replace(/-p\d+-\d+$/,'');if(up.test(id)&&!live.has(id)){r[5]=-1;r[6]=''}else have.add(x)});
  const ai=n=>{let i=d.A.indexOf(n);if(i<0){i=d.A.push(n)-1;d.an.push(norm(n))}return i},hi=n=>{let i=d.H.indexOf(n);if(i<0){i=d.H.push(n)-1;d.hn.push(norm(houseName(n)));d.hs.push(houseName(n))}return i};
@@ -2424,17 +2430,20 @@ async function apFill(name,years){AP.name=name;AP.S={};AP.n={};let d;try{d=await
 $('artistPage').addEventListener('click',e=>{const b=e.target.closest('[data-aw]');if(!b)return;const[s,n]=b.dataset.aw.split(':'),i=+n;wpStart(AP.S[s],i,AP.S[s][i])});
 /* Hesabım tabs: Gelen kutusu and Ayarlar are panels of the account page; the others are their own pages under the same strip */
 let ACCTTAB='inbox';document.body.dataset.at=ACCTTAB;
-$('acctTabs').onclick=e=>{const b=e.target.closest('[data-at]');if(!b)return;const t=b.dataset.at;b.scrollIntoView({inline:'center',block:'nearest'});if(t=='fav'||t=='col'){show(t);return}if(t=='sell'){show('sat');SATED=null;satGo('satici');return}ACCTTAB=t;document.body.dataset.at=t;if(view!='acct')show('acct');else if(t=='inbox')acctInbox();window.scrollTo({top:0})};
+$('acctTabs').onclick=e=>{const b=e.target.closest('[data-at]');if(!b)return;const t=b.dataset.at;b.scrollIntoView({inline:'center',block:'nearest'});if(t=='fav'||t=='col'){show(t);return}if(t=='sell'){show('sat');SATED=null;satGo('satici');return}acctTab(t)};
 const atDay=t=>t?new Date(t*1000).toLocaleDateString('tr-TR',{day:'numeric',month:'short'}):'';
-async function acctInbox(){const box=$('acctInbox');if(!box||!ACCT||ACCTTAB!='inbox')return;if(!box.dataset.ok)box.innerHTML='<p class="sat-empty">Yükleniyor…</p>';let me;try{me=await satMe(true)}catch(e){box.innerHTML=`<p class="sat-empty">${esc(e.message)}</p>`;return}
+function acctTab(t,quiet){ACCTTAB=t;document.body.dataset.at=t;if(quiet)return;if(view!='acct')show('acct');else if(t=='inbox')acctInbox();window.scrollTo({top:0})}
+async function acctInbox(quiet){const box=$('acctInbox');if(!box||!ACCT)return;if(!box.dataset.ok)box.innerHTML='<p class="sat-empty">Yükleniyor…</p>';let me;try{me=await satMe(!quiet)}catch(e){me={}}
  const T=o=>esc([o.artist,o.title].filter(Boolean).join(' · ')||'Eser'),rows=[];
  (me.questions||[]).forEach(q=>rows.push([q.at,`<div class="ib"><small>Soru · ${atDay(q.at)}</small><b>${T(q)}</b><p>${esc(q.text)}</p><div class="sat-acts"><a class="btn pri" href="mailto:${esc(q.email)}?subject=${encodeURIComponent('16/22 art')}">E-postayla yanıtla</a></div></div>`]));
  (me.offers||[]).forEach(o=>rows.push([o.at,`<button type="button" class="ib" data-ib="o"><small>${o.kind==='buy'?'Satın alma isteği':'Gelen teklif'} · ${atDay(o.at)}</small><b>${T(o)}</b><p>${satTL(o.amount)} · ${esc(satOfSt(o))}</p></button>`]));
  (me.mine||[]).forEach(o=>rows.push([o.at,`<button type="button" class="ib" data-ib="m"><small>Verdiğiniz teklif · ${atDay(o.at)}</small><b>${T(o)}</b><p>${satTL(o.amount)} · ${esc(satOfSt(o))}</p></button>`]));
+ const pj=(typeof PDF!='undefined'&&PDF.on?PDF.jobs:[]).filter(j=>j.status==='review'||j.status==='error');
+ pj.forEach(j=>rows.push([j.at,`<button type="button" class="ib" data-ib="p"><small>Katalog · ${j.status==='review'?'incelemenizi bekliyor':'okunamadı'}</small><b>${esc([j.artist,j.title].filter(Boolean).join(' · '))}</b><p>${j.status==='review'?(j.works?j.works+' eser hazır. ':'')+'İnceleyip yayınladığınızda Kitaplar’a eklenir.':esc(j.error||'Yeniden okutabilirsiniz.')}</p></button>`]));
  rows.sort((a,b)=>(b[0]||0)-(a[0]||0));box.dataset.ok=1;
  box.innerHTML=rows.length?rows.map(r=>r[1]).join(''):'<div class="sat-none"><h2>Gelen kutunuz boş</h2><p>Eserlerinize gelen teklifler ve sorular, verdiğiniz tekliflerin yanıtları burada görünür.</p></div>';
- $('atN').textContent=((me.questions||[]).length+(me.offers||[]).filter(o=>o.status==='pending').length)||''}
-$('acctInbox').addEventListener('click',e=>{const b=e.target.closest('[data-ib]');if(!b)return;if(b.dataset.ib=='o')SATTAB='o';show('sat');SATED=null;satGo('satici')});
+ $('atN').textContent=((me.questions||[]).length+(me.offers||[]).filter(o=>o.status==='pending').length+pj.filter(j=>j.status==='review').length)||''}
+$('acctInbox').addEventListener('click',e=>{const b=e.target.closest('[data-ib]');if(!b)return;if(b.dataset.ib=='p'){acctTab('pdf');return}if(b.dataset.ib=='o')SATTAB='o';show('sat');SATED=null;satGo('satici')});
 /* ⋯ on a page's title line: the few choices that page has */
 const PM={lots:()=>[['h','Sırala'],...[...$('sort').options].map(o=>['s',o.textContent,o.value,F.sort==o.value]),['r'],['a','Filtrele'+(activeList().length?' ('+activeList().length+')':''),()=>openFilters()]],
  houses:()=>[['h','Sırala'],...[...$('hSort').options].map(o=>['hs',o.textContent,o.value,$('hSort').value==o.value]),['r'],['a','＋ Bağlantı ekle',()=>$('addOpen2').click()]],
@@ -2944,7 +2953,7 @@ async function visSearch(file){const[img]=await Promise.all([aiJpeg(file),arLoad
  for(let i=0;i<3;i++){const body=IS_SCOPE==='bk'?{img,keys:bk.filter(k=>!gone.has(k))}:{img,exclude:[...bk,...gone]};const r=await fetch(VIS_API+'/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);d=await r.json();
   const same=(d.hits||[]).filter(h=>h.same);if(!same.length||same.some(h=>visRows([h.k]).length))break;same.forEach(h=>gone.add(h.k))}
  return d}
-/* Görselle ara looks either in the books or in the auctions, never both at once */
+/* Görsel ile ara looks either in the books or in the auctions, never both at once */
 let IS_SCOPE=LS.get('mr_iss','bk')==='au'?'au':'bk',ISBK=null;
 const inScope=n=>String(AX.R[n][7]).startsWith('bk:')===(IS_SCOPE==='bk');
 const isBookKeys=()=>{if(ISBK&&ISBK.src===AX)return ISBK.k;const k=new Set();AX.R.forEach(r=>{if(r[6]&&String(r[7]).startsWith('bk:'))k.add(r[6].slice(0,16))});ISBK={src:AX,k:[...k]};return ISBK.k};
@@ -3362,7 +3371,7 @@ $('igBody').addEventListener('keydown',e=>{if(e.target.id==='igName'&&e.key==='E
 const PDF={on:false,jobs:[],msg:'',err:false,pct:-1,poll:0};
 const PDF_ST={uploading:'Yükleniyor',queued:'Sırada',processing:'İşleniyor',review:'İncelemede',published:'Yayında',error:'Hata'};
 const pdfMsg=(m,err)=>{PDF.msg=m||'';PDF.err=!!err;pdfPaint()};
-async function pdfLoad(){try{PDF.jobs=(await igFetch('/pdf/jobs')).jobs}catch(e){PDF.msg=e.message;PDF.err=true}pdfPaint();
+async function pdfLoad(){try{PDF.jobs=(await igFetch('/pdf/jobs')).jobs}catch(e){PDF.msg=e.message;PDF.err=true}pdfPaint();acctInbox(1);
  clearTimeout(PDF.poll);if(view==='acct'&&PDF.jobs.some(j=>j.status==='queued'||j.status==='processing'))PDF.poll=setTimeout(pdfLoad,8000)}
 function pdfPaint(){acctStats();const b=$('pdfBody');if(!b)return;
  const prog=j=>{const m=/(\d+)\s*\/\s*(\d+)/.exec(j.progress||'');return m?`<div class="pdf-prog"><i style="width:${Math.round(m[1]/m[2]*100)}%"></i></div>`:''};
@@ -3374,7 +3383,9 @@ function pdfPaint(){acctStats();const b=$('pdfBody');if(!b)return;
  /* the upload form sits in the Ekle dialog; Hesabım only lists the catalogues, and only once there is one */
  const inAdd=!$('addPdf').hidden,m=$(inAdd?'pdfMsgBox':'pdfListMsg');m.textContent=PDF.msg;m.classList.toggle('err',PDF.err);$(inAdd?'pdfListMsg':'pdfMsgBox').textContent='';
  const up=PDF.pct>=0,bar=$('pdfBar'),bt=$('pdfUp');bar.hidden=!up;bar.firstChild.style.width=(up?PDF.pct:0)+'%';bt.disabled=up;bt.textContent=up?'Yükleniyor… %'+PDF.pct:'Yükle';
- $('pdfSec').hidden=!PDF.on||!PDF.jobs.length;b.innerHTML=PDF.jobs.length?`<div class="pdf-list">${PDF.jobs.map(row).join('')}</div>`:''}
+ const abc=[...PDF.jobs].sort((x,y)=>AR_ABC.compare(x.artist||'',y.artist||'')||String(x.year||'').localeCompare(String(y.year||''))||AR_ABC.compare(x.title||'',y.title||''));
+ $('pdfSec').hidden=!PDF.on;$('atPdf').hidden=!PDF.on;$('atPdfN').textContent=PDF.jobs.filter(j=>j.status==='review').length||'';if(!PDF.on&&ACCTTAB==='pdf')acctTab('inbox',1);
+ b.innerHTML=abc.length?`<div class="pdf-list">${abc.map(row).join('')}</div>`:'<p class="sat-empty">Henüz katalog yüklemediniz.</p>'}
 function pdfPut(url,file){return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('Content-Type','application/pdf');
  x.upload.onprogress=e=>{if(e.lengthComputable){PDF.pct=Math.round(e.loaded/e.total*100);pdfPaint()}};
  x.onload=()=>x.status<300?ok():no(new Error('Yükleme tamamlanamadı ('+x.status+').'));x.onerror=()=>no(new Error('Bağlantı kesildi; yeniden deneyin.'));x.send(file)})}
@@ -3390,11 +3401,13 @@ $('pdfUp').onclick=async()=>{try{const file=$('pdfFile').files[0],v=k=>$(k).valu
    if(!v('pdfArtist')||!v('pdfTitle'))return pdfMsg('Sanatçı ve kitap adını yazın.',true);if(!file)return pdfMsg('Bir PDF dosyası seçin.',true);
    if(!/pdf$/i.test(file.type||file.name))return pdfMsg('Yalnızca PDF yüklenebilir.',true);if(file.size>300*1048576)return pdfMsg('Dosya 300 MB’tan büyük.',true);
    if(!$('pdfRights').checked)return pdfMsg('Yayın izni olduğunu onaylayın.',true);
+   const dup=PDF.jobs.find(j=>j.status!=='error'&&akey(j.artist)===akey(v('pdfArtist'))&&norm(j.title)===norm(v('pdfTitle'))&&String(j.year||'')===v('pdfYear'));
+   if(dup&&!confirm('“'+dup.title+'” zaten yüklenmiş ('+(PDF_ST[dup.status]||dup.status)+'). '+(dup.status==='review'?'Kitaplar’da görünmesi için Hesabım → Kataloglarım’da inceleyip yayınlamanız gerekir. ':'')+'Yine de bir kez daha yüklensin mi?'))return;
    const ttl=v('pdfTitle'),r=await igFetch('/pdf/new',{method:'POST',body:JSON.stringify({artist:v('pdfArtist'),title:v('pdfTitle'),year:v('pdfYear'),publisher:v('pdfPub'),pdfPublic:$('pdfPublic').checked,rights:true})});
    PDF.pct=0;PDF.msg='';pdfPaint();try{await pdfPut(r.uploadUrl,file)}finally{PDF.pct=-1;pdfPaint()}
    ['pdfArtist','pdfTitle','pdfYear','pdfPub'].forEach(k=>$(k).value='');$('pdfFile').value='';$('pdfRights').checked=false;
    const d=await igFetch('/pdf/'+r.id+'/done',{method:'POST'});PDF.msg='';pdfLoad();
-   addDone('“'+ttl+'” eklendi',d.started?'Katalog işleniyor; birkaç dakika içinde eserler incelemenize hazır olur. Yayınladığınızda Kitaplar’a eklenir.':'İşleme birazdan başlayacak; eserler hazır olunca incelemenize sunulur.','#hesap','Hesabım → Kataloglarım’da gör',()=>{acctOpen();setTimeout(()=>$('pdfSec').scrollIntoView({behavior:'smooth',block:'start'}),300)})}
+   addDone('“'+ttl+'” eklendi',d.started?'Katalog işleniyor; birkaç dakika içinde eserler incelemenize hazır olur. Yayınladığınızda Kitaplar’a eklenir.':'İşleme birazdan başlayacak; eserler hazır olunca incelemenize sunulur.','#hesap','Hesabım → Kataloglarım’da gör',()=>acctTab('pdf'))}
  catch(err){PDF.pct=-1;pdfMsg(err.message,true)}};
 /* ===== catalogue review: a full-screen sheet with every cut-out artwork, what Claude read from its caption, and the
    ones it was unsure of marked "kontrol edin". Edits save when a field is left; "Doğru" confirms a marked work. ===== */
