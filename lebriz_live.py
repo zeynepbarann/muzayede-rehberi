@@ -52,8 +52,13 @@ def fetch(op, url, data=None):
             with op.open(urllib.request.Request(url, data=body, headers={"User-Agent": UA}), timeout=90) as r:
                 final, b = r.geturl(), r.read()
             h = b.decode("utf8", "replace")
-            if "artist.aspx" not in final or "bhawkTest" in h or len(b) < 6000:
+            if "artist.aspx" not in final or "bhawkTest" in h:
                 raise Stopped("the site answered with something other than the catalogue page (%s, %d bytes)" % (final[:80], len(b)))
+            if len(b) < 6000:            # a short page that is not the browser check: the server hiccuped; wait and ask again
+                short = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h)).strip()[:200]
+                if i == 2: raise Stopped("the site kept answering with a short page instead of the catalogue (%d bytes: %s)" % (len(b), short))
+                print("  short answer (%d bytes: %s); waiting" % (len(b), short), flush=True)
+                time.sleep(60 * (i + 1)); continue
             return h
         except urllib.error.HTTPError as e:
             if e.code in (401, 403, 429, 503): raise Stopped("the site refused the request (HTTP %d)" % e.code)
@@ -120,7 +125,11 @@ def save(aid, rec):
     os.makedirs(OUT, exist_ok=True)
     p = os.path.join(OUT, "%d.json" % aid); tmp = p + ".tmp"
     with open(tmp, "w", encoding="utf8") as f: json.dump(rec, f, ensure_ascii=False, separators=(",", ":"))
-    os.replace(tmp, p)
+    for i in range(6):                   # OneDrive can hold the file for a moment while it syncs
+        try: os.replace(tmp, p); break
+        except PermissionError:
+            if i == 5: raise
+            time.sleep(2 * (i + 1))
 
 
 def load(aid):
