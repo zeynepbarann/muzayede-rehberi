@@ -52,6 +52,14 @@ def size_of(d):
     return 0 if a <= 0 or a > 4e6 else 1 if a < 1600 else 2 if a < 6400 else 3
 
 
+def size_text(n):
+    """The size as written, for a tile: "50×70 cm" (from normalised text; empty when there is none)."""
+    m = SIZE_RX.search(n or "")
+    if not m or not size_of(n):
+        return ""
+    return "%s×%s cm" % (m.group(1).replace(",", "."), m.group(2).replace(",", "."))
+
+
 def ym(s):
     m = re.match(r"(\d{4})-(\d{2})", s or "")
     return int(m.group(1)) * 100 + int(m.group(2)) if m else 0
@@ -111,7 +119,7 @@ def write_past_houses(H, rows):
             continue
         if e > i["e"]:
             i.update(e=e, a=x.get("auction") or "")
-    for row, _ in rows:
+    for row, n in rows:
         if row[5] != 0:
             continue
         site = H[row[1]]
@@ -121,7 +129,7 @@ def write_past_houses(H, rows):
         h["n"] += 1
         if row[6] and len(h["t"]) < 8 and row[0] not in h["_seen"]:
             h["_seen"].add(row[0])
-            h["t"].append([row[0], row[6], row[3], row[7]])
+            h["t"].append([row[0], row[6], row[3], row[7], TECHS[row[4] // 4 - 1][1] if row[4] // 4 else "", size_text(n)])
     out = sorted(per.values(), key=lambda h: h["e"], reverse=True)
     for h in out:
         del h["_seen"]
@@ -252,7 +260,7 @@ def build():
     write_artists(A, rows, meta)
     houses = write_past_houses(H, rows)
     for h in houses:
-        h["t"] = [[A[t[0]], t[1], t[2], t[3]] for t in h["t"]]
+        h["t"] = [[A[t[0]]] + t[1:] for t in h["t"]]
     tmp = os.path.join(DATA, "past_houses.json.tmp")
     with open(tmp, "w", encoding="utf8") as f:
         json.dump(houses, f, ensure_ascii=False, separators=(",", ":"))

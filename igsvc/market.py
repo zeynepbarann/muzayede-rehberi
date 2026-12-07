@@ -101,6 +101,7 @@ def register(app, member, db, bucket):
     sellers = lambda: db().collection("market_sellers")
     listings = lambda: db().collection("market_listings")
     offers = lambda: db().collection("market_offers")
+    questions = lambda: db().collection("market_questions")
 
     def who():
         """(uid, is admin) of the signed-in member, or None for a visitor."""
@@ -197,9 +198,12 @@ def register(app, member, db, bucket):
             o = x.to_dict()
             made.append({k: o.get(k) for k in ("lid", "kind", "amount", "status", "at", "title", "artist")} | {"id": x.id})
         made.sort(key=lambda r: r.get("at", 0), reverse=True)
+        asked = [{k: x.to_dict().get(k) for k in ("lid", "text", "email", "at", "title", "artist")} | {"id": x.id}
+                 for x in questions().where("seller", "==", uid).stream()]
+        asked.sort(key=lambda r: r.get("at") or 0, reverse=True)
         plan = PLANS.get(s.get("plan") or "free", PLANS["free"])
         return jsonify(seller=s or None, plan=dict(plan, id=s.get("plan") or "free"), plans=PLANS, listings=mine_l,
-                       offers=got, mine=made, email=request.environ.get("member_email", ""))
+                       offers=got, mine=made, questions=asked, email=request.environ.get("member_email", ""))
 
     def for_seller(oid, o):
         """An offer as its seller sees it: full contact details only once they have accepted it."""
@@ -482,6 +486,42 @@ def register(app, member, db, bucket):
                     x.reference.update({"status": "withdrawn", "updated": int(time.time())})
         return jsonify(seller=dict(ref.get().to_dict(), uid=uid))
 
+    # ---------- questions to the seller
+    @app.post("/market/l/<lid>/ask")
+    def market_ask(lid):
+        """A signed-in member asks the seller about a work. The seller sees the question with the asker's verified
+        e-mail address (the form says so) and answers by e-mail."""
+        uid = member(None)
+        ref, cur = listing(lid)
+        if cur.get("uid") == uid:
+            raise Bad("Kendi eseriniz için soru gönderemezsiniz.")
+        if cur.get("status") not in ("active", "reserved"):
+            raise Bad("Bu eser şu an satışta değil.")
+        text = _txt((request.get_json(silent=True) or {}).get("text"), 1000)
+        if len(text) < 5:
+            raise Bad("Sorunuzu yazın.")
+        email = request.environ.get("member_email", "")
+        if not email:
+            raise Bad("Hesabınızda doğrulanmış bir e-posta adresi yok.")
+        since = int(time.time()) - 86400
+        recent = [x for x in questions().where("asker", "==", uid).stream() if (x.to_dict().get("at") or 0) > since]
+        if len(recent) >= 20:
+            raise Bad("Bir günde en fazla 20 soru gönderebilirsiniz.")
+        qid = secrets.token_hex(8)
+        questions().document(qid).set({"lid": lid, "seller": cur["uid"], "asker": uid, "email": email, "text": text,
+                                       "at": int(time.time()), "title": cur.get("title", ""), "artist": cur.get("artist", "")})
+        return jsonify(ok=True, id=qid)
+
+    @app.post("/market/q/<qid>/delete")
+    def market_question_delete(qid):
+        uid = member(None)
+        ref = questions().document(qid)
+        q = ref.get().to_dict()
+        if not q or q.get("seller") != uid:
+            raise Gone("Soru bulunamadı.")
+        ref.delete()
+        return jsonify(ok=True)
+
     @app.delete("/market/me")
     def market_wipe():
         """Account deletion: the person's listings (with photos), their seller record, and the offers they made."""
@@ -498,5 +538,8 @@ def register(app, member, db, bucket):
                 except Gone:
                     pass
             x.reference.delete()
+        for field in ("asker", "seller"):       # the questions they asked, and the ones they received
+            for x in questions().where(field, "==", uid).stream():
+                x.reference.delete()
         sellers().document(uid).delete()
         return jsonify(ok=True)

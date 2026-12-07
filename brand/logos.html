@@ -7,8 +7,8 @@ canvas{display:block;max-width:100%;height:auto}.c canvas{width:220px;border-rad
 <h2>Logo</h2><div class="row" id="L"></div><h2>Instagram (daire)</h2><div class="row" id="C"></div>
 <script>
 const F='"Space Grotesk",Arial,sans-serif',INK='#111110',IVORY='#FDFCFA';
-const LIGHT={bg:['#EDE3C8','#C9A24A','#4A4743','#111110'],fg:['#111110','#111110','#fff','#fff'],slash:'#111110',art:'#111110'};
-const DARK={bg:['#E6D29A','#C9A24A','#8C6A1F','#2B2A27'],fg:['#111110','#111110','#fff','#C9A24A'],slash:'#F6F1E7',art:'#F6F1E7',edge:'#6B665C'};
+const LIGHT={bg:['#C9A24A','#C9A24A','#4A4743','#4A4743'],fg:['#111110','#111110','#fff','#fff'],slash:'#111110',art:'#111110'};
+const DARK={bg:['#C9A24A','#C9A24A','#5A5651','#5A5651'],fg:['#111110','#111110','#fff','#fff'],slash:'#F6F1E7',art:'#F6F1E7'};
 function mid(c,ch,cx,cy,font,fill){c.font=font;c.fillStyle=fill;c.textAlign='left';c.textBaseline='alphabetic';const m=c.measureText(ch);
  c.fillText(ch,cx-(m.actualBoundingBoxRight-m.actualBoundingBoxLeft)/2+m.actualBoundingBoxLeft*0-(m.actualBoundingBoxLeft>0?-m.actualBoundingBoxLeft:0)-0,cy+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)}
 function ctr(c,ch,cx,cy,font,fill){c.font=font;c.fillStyle=fill;c.textBaseline='alphabetic';c.textAlign='left';const m=c.measureText(ch),w=m.actualBoundingBoxLeft+m.actualBoundingBoxRight;
@@ -39,9 +39,9 @@ async function go(){await Promise.all(['400','700'].map(w=>document.fonts.load(`
  const u=160,rx=540-rowW(u)/2;
  add(C,circ('instagram-1-fildisi',c=>{c.fillStyle=IVORY;c.fillRect(0,0,1080,1080);row(c,rx,540-u/2-50,u,LIGHT);art(c,540,540+u/2+95,120,INK)}),'1 · fildişi, kareler','c');
  add(C,circ('instagram-2-siyah',c=>{c.fillStyle=INK;c.fillRect(0,0,1080,1080);row(c,rx,540-u/2-50,u,DARK);art(c,540,540+u/2+95,120,'#F6F1E7')}),'2 · siyah, kareler','c');
- add(C,circ('instagram-3-bolunmus',c=>{c.fillStyle='#EDE3C8';c.fillRect(0,0,1080,1080);c.fillStyle=INK;c.beginPath();c.moveTo(1080,-80);c.lineTo(1080,1080);c.lineTo(0,1080);c.lineTo(0,1160);c.closePath();c.beginPath();c.moveTo(735,0);c.lineTo(1080,0);c.lineTo(1080,1080);c.lineTo(345,1080);c.closePath();c.fill();
-   c.fillStyle='#C9A24A';c.beginPath();c.moveTo(735-22,0);c.lineTo(735+22,0);c.lineTo(345+22,1080);c.lineTo(345-22,1080);c.closePath();c.fill();
-   ctr(c,'16',330,470,`700 300px ${F}`,INK);ctr(c,'22',752,610,`700 300px ${F}`,'#F6F1E7')}),'3 · eğik çizgiyle ikiye bölünmüş','c');
+ add(C,circ('instagram-3-bolunmus',c=>{c.fillStyle='#C9A24A';c.fillRect(0,0,1080,1080);c.fillStyle='#4A4743';c.beginPath();c.moveTo(735,0);c.lineTo(1080,0);c.lineTo(1080,1080);c.lineTo(345,1080);c.closePath();c.fill();
+   c.fillStyle=IVORY;c.beginPath();c.moveTo(735-22,0);c.lineTo(735+22,0);c.lineTo(345+22,1080);c.lineTo(345-22,1080);c.closePath();c.fill();
+   ctr(c,'16',330,470,`700 300px ${F}`,INK);ctr(c,'22',752,610,`700 300px ${F}`,'#fff')}),'3 · eğik çizgiyle ikiye bölünmüş','c');
  add(C,circ('instagram-4-altin',c=>{c.fillStyle='#C9A24A';c.fillRect(0,0,1080,1080);type(c,500,270,INK,INK,INK);art(c,540,760,120,INK)}),'4 · altın, yalnız yazı','c');
  add(C,circ('instagram-5-siyah-yazi',c=>{c.fillStyle=INK;c.fillRect(0,0,1080,1080);type(c,500,270,'#F6F1E7','#C9A24A','#F6F1E7');art(c,540,760,120,'#C9A24A')}),'5 · siyah, altın çizgi','c');
  add(C,circ('instagram-6-dort-renk',c=>{const q=[['#EDE3C8',0,0],['#C9A24A',540,0],['#4A4743',0,540],['#111110',540,540]];q.forEach(([col,x,y])=>{c.fillStyle=col;c.fillRect(x,y,540,540)});
