@@ -55,7 +55,9 @@ def mapp_auction_lots(page, url, site, base, aname, end, cur="TL"):
             if not imgs: imgs = list(dict.fromkeys(re.findall(r'data-src="([^"]+)"', blk)))
             lots.append(dict(site=site, lot_id=pid, lot_no=g("data-lotno"), title=(artist + " - " + desc).strip(" -"),
                 artist=artist, description=desc, category=cat, start_price=num(g("data-price")),
-                estimate=num(g("data-estimated-price")), current_bid=num(g("data-offer-price")),
+                # the current price ("Güncel Fiyat") is data-sale-price; data-offer-price is the visitor's own bid ("Peyiniz"),
+                # always 0 for us, so reading it left every MüzayedeApp house without a current price
+                estimate=num(g("data-estimated-price")), current_bid=num(g("data-sale-price")) if int(g("data-offer-count") or 0) else None,
                 bid_count=int(g("data-offer-count") or 0), currency=cur, auction=aname, auction_type="auction",
                 end_date=end, images=json.dumps(imgs), url=urljoin(base + "/", href)))
         if new == 0 or f"/sayfa/{n+1}" not in page: break

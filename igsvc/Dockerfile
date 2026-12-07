@@ -5,5 +5,5 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY fonts.py .
 RUN python fonts.py   # the site's typefaces for the collection catalogue PDF
-COPY main.py books.py ai_image.py collection.py ./
+COPY main.py books.py ai_image.py collection.py market.py ./
 CMD exec gunicorn --bind :$PORT --workers 1 --threads 8 --timeout 300 main:app

@@ -412,6 +412,9 @@ ai_image.register(app, member, db, CLAUDE, bucket)
 import collection  # Koleksiyonum: each person's own works, photos and documents, and their catalogue PDF
 collection.register(app, member, db, bucket)
 
+import market  # Satış: works for sale by approved sellers, buy now or make an offer
+market.register(app, member, db, bucket)
+
 
 @app.get("/")
 def health():

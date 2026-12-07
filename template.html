@@ -951,6 +951,112 @@ a.hs-h,a.hs-more,a.hs-t{display:block;text-decoration:none}a.hs-h{display:flex}a
 @media(min-width:640px) and (min-aspect-ratio:4/5),(min-width:640px) and (max-height:520px){.wp{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,.85fr);grid-template-rows:auto 1fr;grid-template-areas:"top sheet" "stage sheet"}.wp-top{grid-area:top;position:sticky;top:0}.wp-stage{grid-area:stage;position:sticky;top:calc(64px + env(safe-area-inset-top));height:calc(100dvh - 64px - env(safe-area-inset-top));align-self:start}.wp-sheet{grid-area:sheet;min-height:100dvh;padding:26px 28px calc(20px + env(safe-area-inset-bottom))}}
 @media(horizontal-viewport-segments:2){.wp{grid-template-columns:env(viewport-segment-width 0 0) env(viewport-segment-width 1 0);column-gap:calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0))}}
 @media(vertical-viewport-segments:2){.wp{display:block}.wp-stage{height:calc(env(viewport-segment-bottom 0 0) - 64px - env(safe-area-inset-top))}.wp-sheet{margin-top:calc(env(viewport-segment-top 0 1) - env(viewport-segment-bottom 0 0))}}
+/* Satış */
+.adm-only{display:none!important}.is-adm .adm-only{display:inline-flex!important}
+.sat{max-width:1180px;margin:0 auto}
+.sat-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.sat-hb{display:flex;gap:8px;flex-wrap:wrap}
+.sat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:34px 22px;margin-top:8px}
+.sat-card{display:flex;flex-direction:column;gap:3px;color:inherit;text-decoration:none;cursor:pointer;background:none;border:0;padding:0;text-align:left;font:inherit}
+.sat-ph{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:4/5;margin-bottom:10px;background:var(--surface-2);border-radius:var(--r-sm);overflow:hidden}
+.sat-ph img{width:100%;height:100%;object-fit:contain;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.sat-card:hover .sat-ph img{transform:scale(1.025)}
+.sat-card b{font-family:var(--serif);font-weight:500;font-size:19px;line-height:1.2}
+.sat-card i{color:var(--muted);font-family:var(--serif);font-size:15px}
+.sat-pr{display:flex;align-items:baseline;gap:8px;margin-top:6px;font-size:14px;font-weight:600;letter-spacing:.01em}
+.sat-pr small{font-weight:400;color:var(--muted)}
+.sat-tag{position:absolute;top:10px;left:10px;padding:4px 10px;border-radius:999px;background:var(--ink);color:var(--bg);font-style:normal;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.sat-tag.dr{background:var(--surface);color:var(--muted);border:1px solid var(--line)}
+.sat-none{max-width:520px;margin:48px auto;text-align:center}
+.sat-none h2{font-family:var(--serif);font-weight:500;font-size:28px;margin-bottom:8px}
+.sat-none p{color:var(--muted);margin-bottom:18px}
+.sat-empty,.sat-fine{color:var(--muted);font-size:13px;line-height:1.5}
+.sat-back{margin-bottom:14px}
+.sat-one{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:44px;align-items:start}
+.sat-gal{display:flex;flex-direction:column;gap:10px}
+.sat-main{display:flex;align-items:center;justify-content:center;background:var(--surface-2);border-radius:var(--r-sm);min-height:300px;max-height:78vh;overflow:hidden}
+.sat-main img{max-width:100%;max-height:78vh;object-fit:contain}
+.sat-th{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.sat-th button{flex:0 0 64px;height:64px;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);cursor:pointer;overflow:hidden;opacity:.7}
+.sat-th button.on{opacity:1;border-color:var(--ink)}
+.sat-th img{width:100%;height:100%;object-fit:cover}
+.sat-info h2{font-family:var(--serif);font-weight:500;font-size:34px;line-height:1.1}
+.sat-info .sat-t{font-family:var(--serif);font-style:italic;font-size:21px;color:var(--muted);margin:4px 0 18px}
+.sat-dl{display:grid;grid-template-columns:auto 1fr;gap:7px 18px;font-size:14px;margin:0 0 18px}
+.sat-dl dt{color:var(--muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding-top:2px}
+.sat-desc{white-space:pre-line;font-size:14px;line-height:1.65;margin-bottom:20px}
+.sat-box{border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;display:flex;flex-direction:column;gap:12px;background:var(--surface)}
+.sat-box .sat-big{font-family:var(--serif);font-size:32px;line-height:1}
+.sat-box small{color:var(--muted)}
+.sat-box .btn{height:46px;font-size:15px;width:100%}
+.sat-seller{font-size:13px;color:var(--muted);margin-top:4px}
+.sat-md{position:fixed;inset:0;z-index:72;display:flex;align-items:flex-start;justify-content:center;padding:24px 14px;overflow:auto;background:rgba(0,0,0,.45)}
+.sat-md[hidden]{display:none}
+.sat-mdc{display:flex;flex-direction:column;gap:8px;width:min(520px,100%);padding:26px;background:var(--sheet);border-radius:var(--r-lg);margin:auto 0}
+.sat-mdh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:6px}
+.sat-mdh small{color:var(--muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.sat-mdh h2{font-family:var(--serif);font-weight:500;font-size:25px;line-height:1.15}
+.sat-x{border:0;background:none;font-size:28px;line-height:1;cursor:pointer;color:var(--muted);padding:0 4px}
+.sat-mdc .fld{width:100%;height:42px;font-size:16px}
+.sat-ta{height:auto!important;padding:10px!important;resize:vertical;font:inherit;font-size:15px;line-height:1.5}
+.sat-amt{font-family:var(--serif);font-size:24px!important;height:52px!important}
+.sat-buy{font-family:var(--serif);font-size:26px}
+.sat-fs{border:0;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:6px}
+.sat-fs legend{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.sat-chk{display:flex;align-items:center;gap:10px}
+.sat-chk span{font-size:12px;white-space:nowrap}
+.sat-chk .y{color:#2f7a4a}.sat-chk .n{color:#b3402f}
+.sat-mail{display:flex;gap:10px;align-items:center;font-size:15px}
+.sat-mail em{font-style:normal;font-size:12px;color:#2f7a4a}
+.sat-ok{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5;margin-top:8px;cursor:pointer}
+.sat-ok input{margin-top:3px;flex:none;width:18px;height:18px}
+.sat-mda{display:flex;gap:8px;margin-top:6px}
+.sat-mda .btn{flex:1;height:46px}
+.sat-panel{border:1px solid var(--line);border-radius:var(--r-lg);padding:24px;margin-bottom:22px;background:var(--surface)}
+.sat-panel h2{font-family:var(--serif);font-weight:500;font-size:24px;margin-bottom:6px}
+.sat-panel>p{color:var(--muted);font-size:14px;line-height:1.55;margin-bottom:14px}
+.sat-form{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
+.sat-form .w{grid-column:1/-1}
+.sat-form .fld{width:100%;height:42px}
+.sat-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:6px 0 18px;counter-reset:s}
+.sat-steps div{counter-increment:s;font-size:13px;line-height:1.5;color:var(--muted)}
+.sat-steps div::before{content:counter(s,decimal-leading-zero);display:block;font-family:var(--serif);font-size:22px;color:var(--ink);margin-bottom:4px}
+.sat-st{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line)}
+.sat-st.ok{background:#e9f3ec;color:#2f6e45;border-color:transparent}
+.sat-st.wait{background:#f6efdc;color:#7a5c12;border-color:transparent}
+.sat-st.no{background:#f7e6e2;color:#9a3a2a;border-color:transparent}
+.sat-plan{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.sat-plan b{font-family:var(--serif);font-weight:500;font-size:22px}
+.sat-meter{height:4px;border-radius:4px;background:var(--surface-2);overflow:hidden;margin-top:8px;width:220px;max-width:100%}
+.sat-meter i{display:block;height:100%;background:var(--ink)}
+.sat-tabs{margin:6px 0 18px}
+.sat-of{display:grid;grid-template-columns:72px 1fr auto;gap:16px;align-items:start;padding:16px 0;border-top:1px solid var(--line)}
+.sat-of:first-child{border-top:0}
+.sat-of .sat-ph{aspect-ratio:1;margin:0}
+.sat-of h3{font-family:var(--serif);font-weight:500;font-size:18px}
+.sat-of .amt{font-family:var(--serif);font-size:22px;white-space:nowrap;text-align:right}
+.sat-of .amt small{display:block;font-family:var(--sans);font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.sat-who{font-size:13px;line-height:1.6;margin-top:6px}
+.sat-who span{color:var(--muted)}
+.sat-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sat-badges i{font-style:normal;font-size:11px;padding:3px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.sat-badges i.y{background:#e9f3ec;color:#2f6e45}
+.sat-acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.sat-acts .btn{height:34px;font-size:13px}
+.sat-ed{max-width:860px}
+.sat-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:8px 0}
+.sat-photos div{position:relative;aspect-ratio:1;background:var(--surface-2);border-radius:6px;overflow:hidden}
+.sat-photos img{width:100%;height:100%;object-fit:cover}
+.sat-photos button{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;font-size:15px;line-height:1}
+.sat-add{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border:1px dashed var(--line);border-radius:6px;cursor:pointer;color:var(--muted);font-size:13px;text-align:center;padding:8px}
+.sat-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.sat-adm{display:grid;grid-template-columns:1fr auto;gap:12px 20px;padding:18px 0;border-top:1px solid var(--line)}
+.sat-adm:first-of-type{border-top:0}
+.sat-adm h3{font-family:var(--serif);font-weight:500;font-size:20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sat-adm p{font-size:13px;color:var(--muted);line-height:1.6}
+.sat-adm select{height:34px;border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:0 12px}
+@media (max-width:760px){.sat-one{grid-template-columns:1fr;gap:22px}.sat-grid{grid-template-columns:1fr 1fr;gap:26px 12px}.sat-card b{font-size:16px}.sat-form{grid-template-columns:1fr}.sat-steps{grid-template-columns:1fr}.sat-of{grid-template-columns:56px 1fr}.sat-of .amt{grid-column:2;text-align:left}.sat-adm{grid-template-columns:1fr}.sat-info h2{font-size:28px}}
+body.noscroll{overflow:hidden}
 </style></head><body>
 <header><div class="hrow"><button type="button" class="iconbtn" id="menuBtn" aria-label="Menü" aria-haspopup="dialog" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
 <div class="logo" id="home" role="link" tabindex="0" aria-label="16/22 Müzayede Rehberi, ana sayfa"><span class="num">16/22</span></div>
@@ -969,6 +1075,7 @@ a.hs-h,a.hs-more,a.hs-t{display:block;text-decoration:none}a.hs-h{display:flex}a
   <button type="button" data-v="houses">Müzayede Evleri</button>
   <button type="button" data-v="img">Görselle ara</button>
   <button type="button" data-v="col">Koleksiyonum</button>
+  <button type="button" data-v="sat">Satış</button>
   <button type="button" data-v="search" id="tSearch" style="display:none">Arama</button>
  </nav>
  <div class="nv-sub">
@@ -998,6 +1105,7 @@ a.hs-h,a.hs-more,a.hs-t{display:block;text-decoration:none}a.hs-h{display:flex}a
   <a class="cat" href="#hesap" data-go="acct"><span class="cat-t"><b id="catAcctT">Hesabım</b><small id="catAcct">Giriş yapın, favorileriniz her cihazda olsun</small></span><i aria-hidden="true">→</i></a>
   <a class="cat" href="#gorsel" data-go="img"><span class="cat-t"><b>Görselle Ara</b><small>Bir fotoğraf ya da ekran görüntüsüyle eseri bulun</small></span><i aria-hidden="true">→</i></a>
   <a class="cat" href="#koleksiyonum" data-go="col"><span class="cat-t"><b>Koleksiyonum</b><small>Eserleriniz, fotoğrafları ve belgeleriyle; katalog olarak paylaşın</small></span><i aria-hidden="true">→</i></a>
+  <a class="cat" href="#satis" data-go="sat"><span class="cat-t"><b>Satış</b><small>Koleksiyonerlerden satılık eserler; eserinizi satışa koyun</small></span><i aria-hidden="true">→</i></a>
  </nav>
 </section>
 <section class="view" id="v-acct"><div class="acct">
@@ -1140,6 +1248,28 @@ a.hs-h,a.hs-more,a.hs-t{display:block;text-decoration:none}a.hs-h{display:flex}a
   <div class="acct-row col-end"><button type="button" class="btn" id="colOne">Bu eseri PDF olarak paylaş</button><button type="button" class="btn acct-del" id="colDel">Eseri sil</button></div>
  </div>
 </div></section>
+<section class="view" id="v-sat"><div class="sat">
+ <div class="ar-head sat-head"><div><h1 id="satH">Satış</h1><p id="satSub">Onaylı satıcılardan doğrudan satılık eserler</p></div>
+  <div class="sat-hb"><button type="button" class="btn" id="satMine" data-sat-go="satici">Satıcı sayfam</button><button type="button" class="btn adm-only" data-sat-go="satis-yonetim">Başvurular</button></div></div>
+ <div id="satBody"></div>
+</div></section>
+<div class="sat-md" id="satOf" hidden><form class="sat-mdc" id="satOfForm" novalidate>
+ <div class="sat-mdh"><div><small id="satOfKind">Teklif ver</small><h2 id="satOfT">Eser</h2></div><button type="button" class="sat-x" id="satOfX" aria-label="Kapat">×</button></div>
+ <div id="satOfAmt"><label class="acct-l" for="satOfA">Teklifiniz (TL)</label><input class="fld sat-amt" id="satOfA" inputmode="numeric" autocomplete="off" placeholder="0"><p class="sat-fine" id="satOfMin"></p></div>
+ <p class="sat-buy" id="satOfBuy" hidden></p>
+ <fieldset class="sat-fs"><legend>Bilgileriniz</legend>
+  <label class="acct-l" for="satOfN">Ad soyad</label><input class="fld" id="satOfN" autocomplete="name" maxlength="120">
+  <label class="acct-l" for="satOfTc">T.C. Kimlik No</label><div class="sat-chk"><input class="fld" id="satOfTc" inputmode="numeric" maxlength="11" autocomplete="off"><span id="satOfTcOk" aria-live="polite"></span></div>
+  <label class="acct-l" for="satOfP">Cep telefonu</label><input class="fld" id="satOfP" type="tel" autocomplete="tel" placeholder="05XX XXX XX XX">
+  <label class="acct-l" for="satOfC">Şehir</label><input class="fld" id="satOfC" autocomplete="address-level1" maxlength="60">
+  <label class="acct-l" for="satOfAd">Açık adres</label><textarea class="fld sat-ta" id="satOfAd" rows="3" autocomplete="street-address" maxlength="500"></textarea>
+  <label class="acct-l">E-posta</label><p class="sat-mail"><span id="satOfE"></span><em>✓ Doğrulandı</em></p>
+ </fieldset>
+ <label class="sat-ok"><input type="checkbox" id="satOfOk"><span>Bilgilerimin yalnızca bu eserin satıcısıyla paylaşılmasını kabul ediyorum. Satıcı teklifimi kabul edene kadar yalnızca adımı ve şehrimi görür; kabul ettiğinde satışı tamamlamak için adresimi, telefonumu ve T.C. kimlik numaramı görür.</span></label>
+ <p class="acct-msg" id="satOfMsg" role="status" aria-live="polite"></p>
+ <div class="sat-mda"><button type="submit" class="btn pri" id="satOfGo">Teklifi gönder</button><button type="button" class="btn" id="satOfNo">Vazgeç</button></div>
+ <p class="sat-fine">Ödeme ve teslimat satıcıyla doğrudan konuşulur; 16/22 ödeme almaz.</p>
+</form></div>
 <section class="view" id="v-artist"><div id="artistPage"></div></section>
 <section class="view" id="v-house"><div id="housePage"></div></section>
 <section class="view" id="v-search"><div id="sres"></div></section>
@@ -1319,7 +1449,7 @@ const tip=t=>`<details class="tip"><summary aria-label="Açıklama" title="Açı
 const startView=()=>SET.start?'fav':'home';
 /* ===== history: back closes what is open, then walks back through pages ===== */
 let curRoute='',navQuiet=false;try{history.scrollRestoration='manual'}catch(e){}
-const TABHASH={acct:'hesap',fav:'favorilerim',lots:'kesfet',houses:'evler',lb:'arsiv',past:'gecmis',books:'kitaplar',home:'ana',img:'gorsel',col:'koleksiyonum'},HASHTAB={koleksiyonum:'col',hesap:'acct',gorsel:'img',gecmis:'past',kitaplar:'books',kataloglar:'lb',ana:'home',favorilerim:'fav',kesfet:'lots',evler:'houses',arsiv:'lb',lebriz:'lb'};
+const TABHASH={acct:'hesap',fav:'favorilerim',lots:'kesfet',houses:'evler',lb:'arsiv',past:'gecmis',books:'kitaplar',home:'ana',img:'gorsel',col:'koleksiyonum',sat:'satis'},HASHTAB={satis:'sat',satici:'sat','satis-yonetim':'sat',koleksiyonum:'col',hesap:'acct',gorsel:'img',gecmis:'past',kitaplar:'books',kataloglar:'lb',ana:'home',favorilerim:'fav',kesfet:'lots',evler:'houses',arsiv:'lb',lebriz:'lb'};
 const dec=x=>{try{return decodeURIComponent(x||'')}catch(e){return x||''}};
 const urlFor=h=>location.pathname+location.search+(h?'#'+h:'');
 let spot=null;
@@ -1613,7 +1743,7 @@ $('fOpen').onclick=openFilters;$('fab').onclick=openFilters;$('fClose').onclick=
 let favDirty=false;
 function show(v,quiet,keep){if(!navQuiet){g3Close();bkClose()}const prev=view;if(!quiet&&!keep&&TABHASH[v]&&v!==prev)takeSpot();view=v;document.body.dataset.view=v;document.querySelectorAll('.nvl button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id=='v-'+v));
- if(v=='lots'&&!(keep&&$('g').childElementCount&&!$('g').querySelector('.skc')))ready.then(render);if(v=='fav'&&!(keep&&!favDirty&&$('favBody').childElementCount&&!$('favBody').querySelector('.skc')))ready.then(renderFav);foPaint();if(v=='lb')lbOpenTab();if(v=='past')ready.then(pvRender);if(v=='books')booksRender();if(v=='home')ready.then(renderHome);if(v=='acct')acctView();if(v=='col'&&!curRoute.startsWith('koleksiyon='))colView();if(v=='houses')ready.then(()=>{buildHouses();buildSources()});
+ if(v=='lots'&&!(keep&&$('g').childElementCount&&!$('g').querySelector('.skc')))ready.then(render);if(v=='fav'&&!(keep&&!favDirty&&$('favBody').childElementCount&&!$('favBody').querySelector('.skc')))ready.then(renderFav);foPaint();if(v=='lb')lbOpenTab();if(v=='past')ready.then(pvRender);if(v=='books')booksRender();if(v=='home')ready.then(renderHome);if(v=='acct')acctView();if(v=='col'&&!curRoute.startsWith('koleksiyon='))colView();if(v=='houses')ready.then(()=>{buildHouses();buildSources()});if(v=='sat')queueMicrotask(satView);
  if(TABHASH[v]&&!quiet&&v!==prev)pushNav(TABHASH[v]);if(!keep)window.scrollTo({top:0})}
 document.querySelector('.nvl').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v){menuLeave();show(b.dataset.v)}};$('home').onclick=()=>{resetF(true);show(startView())};
 function filterLots(k,v,quiet){resetF(true);F[k]=v;syncFilterUI();if(view=='lots'&&!quiet)pushNav(TABHASH.lots);show('lots',quiet)}
@@ -2213,6 +2343,7 @@ function route(h,boot,keep){h=dec(h);curRoute=h;
  if(!h){show(startView(),true,keep);return ready}
  if(HASHTAB[h]){show(HASHTAB[h],true,keep);return ready}
  if(h.startsWith('koleksiyon=')){show('col',true,keep);colView(h.slice(11));return}
+ if(h.startsWith('satis=')){show('sat',true,keep);return}
  if(h.startsWith('artist=')){const v=h.slice(7);return v.startsWith('lb:')?openArtist(null,v.slice(3),true):openArtist(v,null,true)}
  if(h.startsWith('lba=')){return openArtist(null,h.slice(4),true)}
  if(h.startsWith('site=')){showSite(h.slice(5),true);return}
@@ -2616,7 +2747,7 @@ async function acctAction(){const q=new URLSearchParams(location.search),mode=q.
  const clean=location.pathname+location.hash;history.replaceState(history.state,'',clean);const{u,auth}=await fbLoad();
  if(mode==='verifyEmail'){try{await u.applyActionCode(auth,code);if(auth.currentUser){await auth.currentUser.reload();ACCT=auth.currentUser;acctPaint()}toast('E-posta adresiniz doğrulandı. Hoş geldiniz.')}catch(e){toast(acctErr(e))}}
  else if(mode==='resetPassword'){try{const em=await u.verifyPasswordResetCode(auth,code);acctOob=code;$('acctResetFor').textContent=`${em} hesabı için yeni bir şifre belirleyin.`;acctOpen()}catch(e){toast(acctErr(e))}}}
-async function acctBoot(){const{u,auth}=await fbLoad();u.onAuthStateChanged(auth,async user=>{const was=ACCT&&ACCT.uid;ACCT=user||null;if(was!==(user&&user.uid))colReset();adminCheck().then(()=>document.documentElement.classList.toggle('is-adm',!!(ACCT&&PDF.on)));LS.set('mr_acct',!!user);acctPaint();if(view==='acct')igCheck();if(user){try{await acctPull(user)}catch(e){}acctPaint()}})}
+async function acctBoot(){const{u,auth}=await fbLoad();u.onAuthStateChanged(auth,async user=>{const was=ACCT&&ACCT.uid;ACCT=user||null;if(was!==(user&&user.uid)){colReset();SATME=null;SATED=null;if(view==='sat')satView()}adminCheck().then(()=>document.documentElement.classList.toggle('is-adm',!!(ACCT&&PDF.on)));LS.set('mr_acct',!!user);acctPaint();if(view==='acct')igCheck();if(user){try{await acctPull(user)}catch(e){}acctPaint()}})}
 $('mAcct').onclick=()=>{menuLeave();acctOpen()};$('acctPick').onclick=()=>openPick();
 const acctEmail=()=>$('acctEmail').value.trim();
 $('acctGoogle').onclick=async()=>{acctSay('');try{const{u,auth}=await fbLoad();await u.signInWithPopup(auth,new u.GoogleAuthProvider());acctClose();toast('Giriş yapıldı')}catch(e){const m=acctErr(e);if(m)acctSay(m,true)}};
@@ -2750,7 +2881,135 @@ $('colEd').addEventListener('click',async e=>{const t=e.target.closest('button')
 $('colDel').onclick=async()=>{const it=COLED;if(!it||!it.id)return;if(!confirm('Bu eser, fotoğrafları ve belgeleriyle birlikte kalıcı olarak silinsin mi?'))return;try{await colApi('/col/item/'+it.id,{method:'DELETE'});COL.items=COL.items.filter(x=>x!==it);COLED=null;if(COLNAV){COLNAV=false;history.back()}else{pushNav('koleksiyonum');colListPaint()}}catch(e){$('colSaved').textContent=e.message}};
 $('colIn').onclick=()=>show('acct');
 function colReset(){COL=null;COLED=null;COLSEL=null;COLTAB='own';COLIMG.forEach(p=>p.then(u=>URL.revokeObjectURL(u)).catch(()=>{}));COLIMG.clear();if(view==='col')colView()}
-$('acctDel').onclick=async()=>{const me=ACCT;if(!me)return;const pw=acctPass(me);if(pw&&$('acctDelPw').hidden){$('acctDelPw').hidden=false;acctSay('Onaylamak için şifrenizi yazıp yeniden “Hesabımı sil”e dokunun.',false,'acctMsg5');$('acctDelCur').focus();return}if(!confirm('Hesabınız, favorileriniz ve koleksiyonunuz (fotoğraflar ve belgelerle) kalıcı olarak silinecek. Emin misiniz?'))return;try{const{f,db}=await fbLoad(),who=await acctProve(pw?$('acctDelCur').value:'');await colApi('/col',{method:'DELETE'});await f.deleteDoc(f.doc(db,'users',who.uid));await who.delete();LS.set('mr_acct_uid','');ACCT=null;$('acctDelPw').hidden=true;$('acctDelCur').value='';acctSay('',0,'acctMsg5');acctClose();toast('Hesabınız silindi')}catch(e){acctSay(acctErr(e),true,'acctMsg5')}};
+$('acctDel').onclick=async()=>{const me=ACCT;if(!me)return;const pw=acctPass(me);if(pw&&$('acctDelPw').hidden){$('acctDelPw').hidden=false;acctSay('Onaylamak için şifrenizi yazıp yeniden “Hesabımı sil”e dokunun.',false,'acctMsg5');$('acctDelCur').focus();return}if(!confirm('Hesabınız, favorileriniz ve koleksiyonunuz (fotoğraflar ve belgelerle) kalıcı olarak silinecek. Emin misiniz?'))return;try{const{f,db}=await fbLoad(),who=await acctProve(pw?$('acctDelCur').value:'');await colApi('/market/me',{method:'DELETE'});await colApi('/col',{method:'DELETE'});await f.deleteDoc(f.doc(db,'users',who.uid));await who.delete();LS.set('mr_acct_uid','');ACCT=null;$('acctDelPw').hidden=true;$('acctDelCur').value='';acctSay('',0,'acctMsg5');acctClose();toast('Hesabınız silindi')}catch(e){acctSay(acctErr(e),true,'acctMsg5')}};
+/* ---------- Satış (igsvc/market.py): works for sale by sellers an admin has approved. "Hemen Al" reserves the work and
+   "Teklif ver" sends an offer to the seller's page; the buyer gives name, T.C. Kimlik No, address and phone, and their
+   verified sign-in e-mail. A framework: no payment on the site, plans are only recorded. Routes: #satis (works on sale),
+   #satis=<id> (one work), #satici (seller page, offers made), #satis-yonetim (admins: seller applications) */
+let SAT=null,SATME=null,SATED=null,SATTAB='l',SATCUR=null;const SATBLOB=new Map();
+const satTL=n=>n?Number(n).toLocaleString('tr-TR')+' TL':'';
+const satSrc=(lid,fid,small)=>IG_API+`/market/img/${lid}/${fid}${small?'?s=t':''}`;
+const satTc=t=>{if(!/^[1-9]\d{10}$/.test(t))return false;const d=[...t].map(Number),o=d[0]+d[2]+d[4]+d[6]+d[8],e=d[1]+d[3]+d[5]+d[7];return(o*7-e)%10===d[9]&&d.slice(0,10).reduce((a,b)=>a+b,0)%10===d[10]};
+const satGet=async p=>{if(ACCT)return colApi(p);const r=await fetch(IG_API+p);if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||'Bağlantı kurulamadı.')}return r.json()};
+const SATST={draft:['Taslak','dr'],active:['Satışta',''],reserved:['Ayrıldı',''],sold:['Satıldı',''],withdrawn:['Yayında değil','dr']};
+/* a photo: published works load straight from the service; a seller's drafts need their sign-in */
+function satPic(el){const{sl,sf,ss,sp}=el.dataset;if(sp=='1'){el.src=satSrc(sl,sf,ss=='1');return}const k=sl+'/'+sf+ss;let p=SATBLOB.get(k);if(!p){p=colApi(`/market/img/${sl}/${sf}${ss=='1'?'?s=t':''}`,{},true).then(b=>URL.createObjectURL(b));p.catch(()=>SATBLOB.delete(k));SATBLOB.set(k,p)}p.then(u=>{if(el.isConnected)el.src=u}).catch(()=>{})}
+const satImg=(x,p,small,alt)=>p?`<img alt="${esc(alt||'')}" loading="lazy" data-sl="${x.id}" data-sf="${p.id}" data-ss="${small?1:0}" data-sp="${['active','reserved','sold'].includes(x.status)?1:0}">`:'';
+const satPaintPics=root=>root.querySelectorAll('img[data-sl]').forEach(satPic);
+function satView(){const r=curRoute||'';$('satMine').hidden=r==='satici';if(r==='satici')return satSeller();if(r==='satis-yonetim')return satAdmin();if(r.startsWith('satis='))return satOpen(r.slice(6));satList()}
+function satGo(h){pushNav(h);satView();window.scrollTo({top:0})}
+const satHead=(h,s)=>{$('satH').textContent=h;$('satSub').textContent=s};
+const satSkel=()=>'<div class="sat-grid">'+'<div class="skc skel"></div>'.repeat(4)+'</div>';
+const satCard=x=>{const st=x.status!=='active'&&SATST[x.status];return `<a class="sat-card" href="#satis=${x.id}" data-sat-open="${x.id}"><span class="sat-ph">${satImg(x,(x.photos||[])[0],1,x.artist)}${st?`<em class="sat-tag ${st[1]}">${st[0]}</em>`:''}</span><b>${esc(x.artist||'Sanatçı belirtilmemiş')}</b><i>${esc(x.title||'')}</i><span class="sat-pr">${x.buy_price?satTL(x.buy_price):''}${x.offers?`<small>${x.buy_price?'ya da teklif':'Teklife açık'}</small>`:''}</span></a>`};
+async function satList(){satHead('Satış','Onaylı satıcılardan doğrudan satılık eserler');const box=$('satBody');box.innerHTML=satSkel();
+ try{SAT=(await satGet('/market')).items}catch(e){box.innerHTML=`<p class="sat-empty">${esc(e.message)}</p>`;return}
+ box.innerHTML=SAT.length?`<div class="sat-grid">${SAT.map(satCard).join('')}</div>`:`<div class="sat-none"><h2>Henüz satışta eser yok</h2><p>Onaylı satıcıların eserleri burada görünecek. Eserinizi satmak için satıcı olarak başvurun.</p><button type="button" class="btn pri" data-sat-go="satici">Satıcı olun</button></div>`;satPaintPics(box)}
+async function satOpen(lid){const box=$('satBody');let x=(SAT||[]).find(y=>y.id===lid);if(!x)box.innerHTML=satSkel();
+ try{x=(await satGet('/market/l/'+lid)).item}catch(e){if(!x){box.innerHTML=`<button type="button" class="acct-txt sat-back" data-sat-go="satis">← Satış</button><p class="sat-empty">${esc(e.message)}</p>`;return}}
+ SATCUR=x;satHead(x.artist||'Satış',x.title||'');const ph=x.photos||[],own=SATME&&SATME.listings&&SATME.listings.some(y=>y.id===x.id),live=x.status==='active';
+ const facts=[['Tarih',x.year],['Teknik',x.technique],['Ölçü',x.size],['İmza',x.signature],['Baskı',x.edition],['Durumu',x.condition]].filter(f=>f[1]);
+ box.innerHTML=`<button type="button" class="acct-txt sat-back" data-sat-go="satis">← Satıştaki eserler</button><div class="sat-one"><div class="sat-gal"><div class="sat-main">${satImg(x,ph[0],0,x.artist)}</div>${ph.length>1?`<div class="sat-th">${ph.map((p,i)=>`<button type="button" class="${i?'':'on'}" data-sat-ph="${i}">${satImg(x,p,1)}</button>`).join('')}</div>`:''}</div>
+ <div class="sat-info"><h2>${esc(x.artist||'Sanatçı belirtilmemiş')}</h2><p class="sat-t">${esc(x.title||'')}</p>${facts.length?`<dl class="sat-dl">${facts.map(f=>`<dt>${f[0]}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>`:''}${x.description?`<p class="sat-desc">${esc(x.description)}</p>`:''}
+ <div class="sat-box">${!live?`<span class="sat-st ${x.status==='sold'?'no':'wait'}">${(SATST[x.status]||['Satışta değil'])[0]}</span>`:''}${x.buy_price?`<div><small>Hemen Al</small><div class="sat-big">${satTL(x.buy_price)}</div></div>`:''}${x.offers?`<small>${x.min_offer?`Teklife açık · en düşük ${satTL(x.min_offer)}`:'Teklife açık'}</small>`:''}
+ ${live&&!own?`${x.buy_price?`<button type="button" class="btn pri" data-sat-buy="buy">Hemen Al</button>`:''}${x.offers?`<button type="button" class="btn${x.buy_price?'':' pri'}" data-sat-buy="offer">Teklif ver</button>`:''}`:''}${own?'<button type="button" class="btn" data-sat-go="satici">Satıcı sayfamda düzenle</button>':''}
+ <p class="sat-seller">Satıcı: ${esc(x.seller_name||'')}${x.city?' · '+esc(x.city):''}</p><p class="sat-fine">Ödeme ve teslimat satıcıyla doğrudan konuşulur.</p></div></div></div>`;satPaintPics(box)}
+/* the offer form */
+function satOffer(kind){const x=SATCUR;if(!x)return;if(!ACCT){toast('Teklif vermek için giriş yapın','Giriş yap',()=>show('acct'));return}
+ const f=$('satOf'),saved=LS.get('mr_buyer',{})||{};$('satOfKind').textContent=kind==='buy'?'Hemen Al':'Teklif ver';$('satOfT').textContent=[x.artist,x.title].filter(Boolean).join(' · ');
+ $('satOfAmt').hidden=kind==='buy';$('satOfBuy').hidden=kind!=='buy';$('satOfBuy').textContent=satTL(x.buy_price);$('satOfMin').textContent=[x.min_offer?'En düşük teklif '+satTL(x.min_offer):'',x.buy_price?satTL(x.buy_price)+' ve üzeri için Hemen Al’ı kullanın':''].filter(Boolean).join(' · ');
+ $('satOfGo').textContent=kind==='buy'?'Satın alma isteği gönder':'Teklifi gönder';f.dataset.kind=kind;
+ $('satOfN').value=saved.name||ACCT.displayName||'';$('satOfP').value=saved.phone||'';$('satOfC').value=saved.city||'';$('satOfAd').value=saved.address||'';$('satOfTc').value='';$('satOfTcOk').textContent='';$('satOfA').value='';$('satOfOk').checked=false;$('satOfE').textContent=ACCT.email||'';$('satOfMsg').textContent='';
+ f.hidden=false;document.body.classList.add('noscroll');setTimeout(()=>(kind==='buy'?$('satOfN'):$('satOfA')).focus(),30)}
+function satOfClose(){$('satOf').hidden=true;document.body.classList.remove('noscroll')}
+$('satOfX').onclick=$('satOfNo').onclick=satOfClose;$('satOf').addEventListener('click',e=>{if(e.target===$('satOf'))satOfClose()});
+$('satOfTc').addEventListener('input',e=>{const v=e.target.value.replace(/\D/g,'').slice(0,11);e.target.value=v;const o=$('satOfTcOk');o.className='';o.textContent=v.length<11?'':satTc(v)?'✓ Geçerli':'Geçersiz numara';if(v.length==11)o.className=satTc(v)?'y':'n'});
+$('satOfA').addEventListener('input',e=>{const v=e.target.value.replace(/\D/g,'');e.target.value=v?Number(v).toLocaleString('tr-TR'):''});
+$('satOfForm').onsubmit=async e=>{e.preventDefault();const x=SATCUR,kind=$('satOf').dataset.kind,say=t=>{$('satOfMsg').textContent=t;$('satOfMsg').classList.add('err')};
+ const o={kind,amount:$('satOfA').value.replace(/\D/g,''),name:$('satOfN').value.trim(),tc:$('satOfTc').value,phone:$('satOfP').value.trim(),city:$('satOfC').value.trim(),address:$('satOfAd').value.trim(),consent:$('satOfOk').checked};
+ if(kind==='offer'&&!o.amount)return say('Teklif tutarını yazın.');if(o.name.split(/\s+/).length<2)return say('Adınızı ve soyadınızı yazın.');if(!satTc(o.tc))return say('T.C. Kimlik numarası geçerli değil.');if(!o.phone)return say('Cep telefonu numaranızı yazın.');if(!o.city||o.address.length<10)return say('Şehrinizi ve açık adresinizi yazın.');if(!o.consent)return say('Bilgilerinizin satıcıyla paylaşılmasını onaylayın.');
+ $('satOfGo').disabled=true;$('satOfMsg').classList.remove('err');$('satOfMsg').textContent='Gönderiliyor…';
+ try{await colApi(`/market/l/${x.id}/offer`,{body:JSON.stringify(o)});LS.set('mr_buyer',{name:o.name,phone:o.phone,city:o.city,address:o.address});SATME=null;satOfClose();toast(kind==='buy'?'Satın alma isteğiniz satıcıya iletildi':'Teklifiniz satıcıya iletildi','Tekliflerim',()=>satGo('satici'));if(kind==='buy')satOpen(x.id)}
+ catch(err){say(err.message)}finally{$('satOfGo').disabled=false}};
+/* the seller page: apply, then listings and the offers received; for everyone, the offers they made */
+async function satMe(force){if(!SATME||force)SATME=await colApi('/market/me');return SATME}
+async function satSeller(){satHead('Satıcı sayfam','İlanlarınız, gelen teklifler ve verdiğiniz teklifler');const box=$('satBody');
+ if(!ACCT){box.innerHTML=`<div class="sat-none"><h2>Giriş yapın</h2><p>Eser satmak ya da tekliflerinizi görmek için hesabınızla giriş yapın.</p><button type="button" class="btn pri" data-go="acct">Giriş yap</button></div>`;return}
+ if(SATED)return satEdit(SATED);box.innerHTML=satSkel();let me;try{me=await satMe()}catch(e){box.innerHTML=`<p class="sat-empty">${esc(e.message)}</p>`;return}
+ const s=me.seller,st=s&&s.status,out=[`<button type="button" class="acct-txt sat-back" data-sat-go="satis">← Satıştaki eserler</button>`];
+ if(st!=='verified'){
+  if(st==='pending')out.push(`<section class="sat-panel"><span class="sat-st wait">İnceleniyor</span><h2 style="margin-top:12px">Başvurunuz alındı</h2><p>Hesabınız onaylandığında eserlerinizi satışa koyabileceksiniz. Başvurunuz: ${esc(s.name)} · ${esc(s.phone)}${s.city?' · '+esc(s.city):''}</p></section>`);
+  else if(st==='suspended')out.push(`<section class="sat-panel"><span class="sat-st no">Askıda</span><h2 style="margin-top:12px">Satıcı hesabınız askıya alındı</h2><p>${esc(s.note||'Ayrıntı için bizimle iletişime geçin.')}</p></section>`);
+  else out.push(`<section class="sat-panel">${st==='rejected'?`<span class="sat-st no">Onaylanmadı</span><p style="margin-top:10px">${esc(s.note||'Başvurunuz onaylanmadı. Bilgilerinizi güncelleyip yeniden başvurabilirsiniz.')}</p>`:''}<h2>Satıcı olun</h2><p>Eserlerinizi koleksiyonerlere doğrudan satın. Her satıcı hesabı yöneticilerimiz tarafından onaylanır.</p>
+   <div class="sat-steps"><div>Başvurun; bilgilerinizi inceleyip hesabınızı onaylarız.</div><div>Eserinizi fotoğraflarıyla ekleyin; “Hemen Al” fiyatı verin ya da teklife açın.</div><div>Teklifler bu sayfaya gelir; kabul ettiğinizde alıcının iletişim bilgilerini görürsünüz.</div></div>
+   <form class="sat-form" id="satApply"><div><label class="acct-l" for="satApN">Ad soyad ya da galeri adı</label><input class="fld" id="satApN" maxlength="120" value="${esc((s&&s.name)||ACCT.displayName||'')}"></div><div><label class="acct-l" for="satApP">Cep telefonu</label><input class="fld" id="satApP" type="tel" placeholder="05XX XXX XX XX" value="${esc((s&&s.phone)||'')}"></div>
+   <div><label class="acct-l" for="satApC">Şehir</label><input class="fld" id="satApC" maxlength="60" value="${esc((s&&s.city)||'')}"></div><div><label class="acct-l">E-posta</label><p class="sat-mail">${esc(me.email)}<em>✓ Doğrulandı</em></p></div>
+   <div class="w"><label class="acct-l" for="satApA">Kendinizden kısaca söz edin (isteğe bağlı)</label><textarea class="fld sat-ta" id="satApA" rows="3" maxlength="1000">${esc((s&&s.about)||'')}</textarea></div>
+   <div class="w sat-row"><button type="submit" class="btn pri">Başvur</button><span class="acct-msg" id="satApMsg" role="status" aria-live="polite"></span></div></form></section>`)}
+ else{const live=me.listings.filter(l=>['active','reserved'].includes(l.status)).length,lim=me.plan.listings,wait=me.offers.filter(o=>o.status==='pending').length;
+  out.push(`<section class="sat-panel sat-plan"><div><span class="sat-st ok">✓ Onaylı satıcı</span><p style="margin-top:10px"><b>${esc(me.plan.name)}</b> planı · aynı anda ${lim} eser</p><div class="sat-meter"><i style="width:${Math.min(100,live/lim*100)}%"></i></div><p class="sat-fine">${live} / ${lim} eser satışta</p></div><div><p class="sat-fine">Abonelik seçenekleri yakında.<br>Daha fazla eser için bizimle iletişime geçin.</p></div></section>`);
+  out.push(`<div class="sat-row" style="justify-content:space-between;margin:0 0 6px"><div class="seg sat-tabs" role="tablist"><button type="button" data-sat-tab="l" class="${SATTAB=='l'?'on':''}">İlanlarım <span class="sn">${me.listings.length||''}</span></button><button type="button" data-sat-tab="o" class="${SATTAB=='o'?'on':''}">Gelen teklifler <span class="sn">${wait||''}</span></button></div>${SATTAB=='l'?'<button type="button" class="btn pri" id="satNew">+ Yeni ilan</button>':''}</div>`);
+  if(SATTAB=='l')out.push(me.listings.length?`<div class="sat-grid">${me.listings.map(l=>satCard(l).replace(`data-sat-open="${l.id}"`,`data-sat-edit="${l.id}"`).replace(`href="#satis=${l.id}"`,'href="#satici"')).join('')}</div>`:`<div class="sat-none"><h2>İlk eserinizi ekleyin</h2><p>Fotoğraflarını yükleyin, bilgilerini yazın ve satışa koyun.</p></div>`);
+  else out.push(me.offers.length?`<section class="sat-panel">${me.offers.map(satOfferRow).join('')}</section>`:`<p class="sat-empty">Henüz teklif gelmedi.</p>`)}
+ if(me.mine.length)out.push(`<section class="sat-panel" style="margin-top:28px"><h2>Verdiğim teklifler</h2>${me.mine.map(o=>`<div class="sat-of" style="grid-template-columns:1fr auto"><div><h3><a href="#satis=${o.lid}" data-sat-open="${o.lid}">${esc([o.artist,o.title].filter(Boolean).join(' · ')||'Eser')}</a></h3><div class="sat-acts"><span class="sat-st ${o.status=='accepted'?'ok':o.status=='pending'?'wait':'no'}">${satOfSt(o)}</span>${o.status==='pending'?`<button type="button" class="btn" data-sat-wd="${o.id}">Geri çek</button>`:''}</div>${o.status==='accepted'?'<p class="sat-fine" style="margin-top:8px">Satıcı sizinle iletişime geçecek.</p>':''}</div><div class="amt"><small>${o.kind==='buy'?'Hemen Al':'Teklif'}</small>${satTL(o.amount)}</div></div>`).join('')}</section>`);
+ box.innerHTML=out.join('');satPaintPics(box)}
+const satOfSt=o=>({pending:'Yanıt bekliyor',accepted:'Kabul edildi',declined:'Kabul edilmedi',withdrawn:'Geri çekildi',expired:'İlan kaldırıldı'})[o.status]||o.status;
+function satOfferRow(o){const l=SATME.listings.find(x=>x.id===o.lid),c=o.contact||{},k=o.checks||{};
+ return `<div class="sat-of"><span class="sat-ph">${l?satImg(l,(l.photos||[])[0],1):''}</span><div><h3>${esc([o.artist,o.title].filter(Boolean).join(' · ')||'Eser')}</h3>
+ <div class="sat-who"><b>${esc(c.name||'')}</b>${c.city?` <span>· ${esc(c.city)}</span>`:''}<br>${o.full?`${esc(c.phone)} · ${esc(c.email)}<br>T.C. ${esc(c.tc)}<br>${esc(c.address)}`:`<span><span style="white-space:nowrap">T.C. ${esc(c.tc)}</span> · <span style="white-space:nowrap">Tel ${esc(c.phone)}</span></span><br><span>Tam bilgiler teklifi kabul edince görünür.</span>`}</div>
+ <div class="sat-badges"><i class="${k.tc_digits?'y':''}">${k.tc_digits?'✓':'○'} Kimlik no geçerli</i><i class="${k.email?'y':''}">${k.email?'✓':'○'} E-posta doğrulandı</i><i class="${k.phone_sms?'y':''}">${k.phone_sms?'✓':'○'} Telefon doğrulandı</i><i class="${k.identity?'y':''}">${k.identity?'✓':'○'} Kimlik (NVİ)</i></div>
+ <div class="sat-acts"><span class="sat-st ${o.status=='accepted'?'ok':o.status=='pending'?'wait':'no'}">${satOfSt(o)}</span>${o.status==='pending'?`<button type="button" class="btn pri" data-sat-dec="${o.id}" data-yes="1">Kabul et</button><button type="button" class="btn" data-sat-dec="${o.id}">Reddet</button>`:''}</div></div>
+ <div class="amt"><small>${o.kind==='buy'?'Hemen Al':'Teklif'}</small>${satTL(o.amount)}</div></div>`}
+/* a listing: details, photos, price; saved on every change, published from here */
+async function satEdit(it){SATED=it;satHead(it.id?'İlanı düzenle':'Yeni ilan','Değişiklikler kendiliğinden kaydedilir');const st=SATST[it.status]||['Taslak','dr'];
+ const f=(k,l,ph,w)=>`<div class="${w?'w':''}"><label class="acct-l" for="satE_${k}">${l}</label><input class="fld" id="satE_${k}" data-k="${k}" maxlength="200" value="${esc(it[k]||'')}" placeholder="${esc(ph||'')}"></div>`;
+ $('satBody').innerHTML=`<div class="sat-ed"><div class="sat-row" style="justify-content:space-between;margin:0 0 16px"><button type="button" class="acct-txt" id="satEdBack">← Satıcı sayfam</button><span class="col-saved" id="satEdMsg" role="status" aria-live="polite"></span></div>
+ <section class="sat-panel"><div class="sat-row" style="margin:0 0 12px;justify-content:space-between"><h2>Fotoğraflar</h2><span class="sat-st ${st[1]=='dr'?'':'ok'}">${st[0]}</span></div><p>İlk fotoğraf kapaktır. Önü, arkası, imzası ve etiketleri ekleyin.</p><div class="sat-photos" id="satEdPh"></div><input type="file" id="satEdIn" accept="image/*" multiple class="col-fin"></section>
+ <section class="sat-panel"><h2>Eser</h2><form class="sat-form" id="satEdF" onsubmit="return false">${f('artist','Sanatçı')}${f('title','Eserin adı')}${f('year','Tarih','1987')}${f('technique','Teknik','Tuval üzerine yağlıboya')}${f('size','Ölçü','100 x 80 cm')}${f('signature','İmza','Sağ alt imzalı')}${f('edition','Baskı','Varsa, ör. 12/50')}${f('city','Bulunduğu şehir')}${f('condition','Durumu','Ör. çok iyi, restorasyon yok',1)}
+ <div class="w"><label class="acct-l" for="satE_description">Açıklama</label><textarea class="fld sat-ta" id="satE_description" data-k="description" rows="5" maxlength="4000">${esc(it.description||'')}</textarea></div></form></section>
+ <section class="sat-panel"><h2>Fiyat</h2><form class="sat-form" onsubmit="return false"><div><label class="acct-l" for="satE_buy_price">“Hemen Al” fiyatı (TL)</label><input class="fld" id="satE_buy_price" data-k="buy_price" inputmode="numeric" value="${it.buy_price?Number(it.buy_price).toLocaleString('tr-TR'):''}" placeholder="Boş bırakırsanız yalnızca teklif alınır"></div>
+ <div><label class="acct-l" for="satE_min_offer">En düşük teklif (TL, isteğe bağlı)</label><input class="fld" id="satE_min_offer" data-k="min_offer" inputmode="numeric" value="${it.min_offer?Number(it.min_offer).toLocaleString('tr-TR'):''}"></div>
+ <label class="tgl w"><span><b>Teklife açık</b><small>Alıcılar fiyat önerebilir; teklifler sayfanıza gelir</small></span><input type="checkbox" id="satE_offers" data-k="offers" ${it.offers!==false?'checked':''}><i aria-hidden="true"></i></label></form></section>
+ <div class="sat-row">${it.status==='active'?'<button type="button" class="btn" data-sat-st="withdrawn">Yayından kaldır</button><button type="button" class="btn" data-sat-st="sold">Satıldı olarak işaretle</button>':it.status==='reserved'?'<button type="button" class="btn pri" data-sat-st="sold">Satıldı olarak işaretle</button><button type="button" class="btn" data-sat-st="active">Yeniden satışa koy</button>':it.status==='sold'?'':'<button type="button" class="btn pri" data-sat-st="active">Yayınla</button>'}${it.id&&['active','reserved','sold'].includes(it.status)?`<a class="btn" href="#satis=${it.id}" data-sat-open="${it.id}" style="display:inline-flex;align-items:center;text-decoration:none">İlanı gör</a>`:''}<button type="button" class="btn acct-del" id="satEdDel" style="margin-left:auto">İlanı sil</button></div></div>`;
+ satEdPhotos()}
+function satEdPhotos(){const it=SATED,b=$('satEdPh');if(!b)return;b.innerHTML=(it.photos||[]).map(p=>`<div>${satImg(it,p,1)}<button type="button" data-sat-unph="${p.id}" aria-label="Fotoğrafı sil">×</button></div>`).join('')+`<label class="sat-add" for="satEdIn">+ Fotoğraf ekle</label>`;satPaintPics(b)}
+let satQ=Promise.resolve();
+function satSave(){const p=satQ.then(satSave1);satQ=p.catch(()=>{});return p}
+async function satSave1(){const it=SATED,o={};if(!it||!$('satEdMsg'))return;document.querySelectorAll('#satBody [data-k]').forEach(el=>{o[el.dataset.k]=el.type==='checkbox'?el.checked:el.value.trim()});
+ o.buy_price=(o.buy_price||'').replace(/\D/g,'');o.min_offer=(o.min_offer||'').replace(/\D/g,'');if(it.id)o.id=it.id;$('satEdMsg').textContent='Kaydediliyor…';
+ try{const d=await colApi('/market/listing',{body:JSON.stringify(o)});const was=!it.id;Object.assign(it,d.item);if(was&&SATME)SATME.listings.unshift(it);$('satEdMsg').textContent='Kaydedildi'}catch(e){$('satEdMsg').textContent=e.message;throw e}}
+let satSaveT=null;
+$('satBody').addEventListener('input',e=>{if(!SATED||!e.target.dataset.k)return;if(/price|offer/.test(e.target.dataset.k)&&e.target.type!=='checkbox'){const v=e.target.value.replace(/\D/g,'');e.target.value=v?Number(v).toLocaleString('tr-TR'):''}clearTimeout(satSaveT);satSaveT=setTimeout(()=>satSave().catch(()=>{}),700)});
+$('satBody').addEventListener('change',async e=>{if(e.target.id==='satEdIn'){const fs=[...e.target.files];e.target.value='';if(!fs.length)return;try{if(!SATED.id)await satSave()}catch(_){return}
+  for(const f of fs){$('satEdMsg').textContent=`${f.name} yükleniyor…`;try{const body=await colJpeg(f),d=await colApi(`/market/listing/${SATED.id}/photo`,{body,type:body.type||'image/jpeg'});Object.assign(SATED,d.item);satEdPhotos()}catch(err){$('satEdMsg').textContent=err.message;return}}$('satEdMsg').textContent='Kaydedildi';return}
+ if(e.target.id==='satE_offers'){clearTimeout(satSaveT);satSave().catch(()=>{})}
+ if(e.target.id==='satApply')return});
+$('satBody').addEventListener('submit',async e=>{if(e.target.id!=='satApply')return;e.preventDefault();const m=$('satApMsg');m.textContent='Gönderiliyor…';
+ try{await colApi('/market/apply',{body:JSON.stringify({name:$('satApN').value,phone:$('satApP').value,city:$('satApC').value,about:$('satApA').value})});SATME=null;satSeller()}catch(err){m.textContent=err.message}});
+$('satBody').addEventListener('click',async e=>{const t=e.target.closest('[data-sat-open],[data-sat-edit],[data-sat-go],[data-sat-buy],[data-sat-ph],[data-sat-tab],[data-sat-dec],[data-sat-wd],[data-sat-unph],[data-sat-st],#satNew,#satEdBack,#satEdDel,[data-adm-st],[data-adm-plan]');if(!t)return;const d=t.dataset;
+ if(d.satOpen){e.preventDefault();SATED=null;return satGo('satis='+d.satOpen)}
+ if(d.satEdit){e.preventDefault();const it=SATME.listings.find(x=>x.id===d.satEdit);if(it){satEdit(it);window.scrollTo({top:0})}return}
+ if(d.satBuy)return satOffer(d.satBuy);
+ if(d.satPh){const x=SATCUR,p=x.photos[+d.satPh];document.querySelectorAll('.sat-th button').forEach((b,i)=>b.classList.toggle('on',i==d.satPh));const m=document.querySelector('.sat-main');m.innerHTML=satImg(x,p,0,x.artist);satPaintPics(m);return}
+ if(d.satTab){SATTAB=d.satTab;return satSeller()}
+ if(t.id==='satNew'){satEdit({status:'draft',offers:true,photos:[]});window.scrollTo({top:0});return}
+ if(t.id==='satEdBack'){clearTimeout(satSaveT);if(SATED&&SATED.id)await satSave().catch(()=>{});SATED=null;SATME=null;return satSeller()}
+ try{
+  if(d.satDec){if(d.yes&&!confirm('Teklif kabul edilsin mi? Eser bu alıcıya ayrılır, bekleyen diğer teklifler reddedilir ve alıcının iletişim bilgilerini görürsünüz.'))return;await colApi(`/market/offer/${d.satDec}/decide`,{body:JSON.stringify({decision:d.yes?'accept':'decline'})});await satMe(true);return satSeller()}
+  if(d.satWd){if(!confirm('Teklifiniz geri çekilsin mi?'))return;await colApi(`/market/offer/${d.satWd}/withdraw`,{method:'POST'});await satMe(true);return satSeller()}
+  if(d.satUnph){if(!confirm('Bu fotoğraf silinsin mi?'))return;const r=await colApi(`/market/listing/${SATED.id}/photo/${d.satUnph}`,{method:'DELETE'});Object.assign(SATED,r.item);return satEdPhotos()}
+  if(d.satSt){clearTimeout(satSaveT);await satSave();if(d.satSt==='sold'&&!confirm('Eser satıldı olarak işaretlensin mi? Satıştan kalkar.'))return;const r=await colApi(`/market/listing/${SATED.id}/status`,{body:JSON.stringify({status:d.satSt})});Object.assign(SATED,r.item);toast(d.satSt==='active'?'İlan yayında':d.satSt==='sold'?'Satıldı olarak işaretlendi':'İlan yayından kaldırıldı');return satEdit(SATED)}
+  if(t.id==='satEdDel'){if(!SATED.id){SATED=null;return satSeller()}if(!confirm('İlan fotoğraflarıyla birlikte kalıcı olarak silinsin mi?'))return;await colApi('/market/listing/'+SATED.id,{method:'DELETE'});SATED=null;SATME=null;toast('İlan silindi');return satSeller()}
+  if(d.admSt){const note=d.admSt==='verified'?'':prompt('Satıcıya gösterilecek not (isteğe bağlı):')||'';await colApi('/market/admin/seller/'+d.uid,{body:JSON.stringify({status:d.admSt,note})});return satAdmin()}
+ }catch(err){toast(err.message)}});
+$('satBody').addEventListener('change',async e=>{const s=e.target.closest('[data-adm-plan]');if(!s)return;try{await colApi('/market/admin/seller/'+s.dataset.admPlan,{body:JSON.stringify({plan:s.value})});toast('Plan kaydedildi')}catch(err){toast(err.message)}});
+document.querySelector('.sat-hb').addEventListener('click',e=>{const t=e.target.closest('[data-sat-go]');if(t){SATED=null;satGo(t.dataset.satGo)}});
+$('satBody').addEventListener('click',e=>{const t=e.target.closest('[data-sat-go]');if(t){e.preventDefault();SATED=null;satGo(t.dataset.satGo)}});
+/* admins: seller applications and accounts */
+async function satAdmin(){satHead('Satıcı başvuruları','Onaylayın, reddedin ya da planını değiştirin');const box=$('satBody');box.innerHTML=satSkel();let d;
+ try{d=await colApi('/market/admin')}catch(e){box.innerHTML=`<p class="sat-empty">${esc(e.message)}</p>`;return}
+ const lab={pending:['Bekliyor','wait'],verified:['Onaylı','ok'],rejected:['Reddedildi','no'],suspended:['Askıda','no']},day=t=>t?new Date(t*1000).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}):'';
+ box.innerHTML=`<button type="button" class="acct-txt sat-back" data-sat-go="satici">← Satıcı sayfam</button>`+(d.sellers.length?`<section class="sat-panel">${d.sellers.map(s=>`<div class="sat-adm"><div><h3>${esc(s.name||'')} <span class="sat-st ${(lab[s.status]||['',''])[1]}">${(lab[s.status]||[s.status])[0]}</span></h3><p>${esc(s.email||'')} · ${esc(s.phone||'')}${s.city?' · '+esc(s.city):''}<br>Başvuru: ${day(s.applied)}${s.decided?` · Son karar: ${day(s.decided)}${s.decided_by?' ('+esc(s.decided_by)+')':''}`:''}</p>${s.about?`<p style="color:var(--ink);margin-top:6px">${esc(s.about)}</p>`:''}${s.note?`<p>Not: ${esc(s.note)}</p>`:''}</div>
+ <div class="sat-acts" style="align-items:center">${s.status!=='verified'?`<button type="button" class="btn pri" data-adm-st="verified" data-uid="${s.uid}">Onayla</button>`:''}${s.status==='pending'?`<button type="button" class="btn" data-adm-st="rejected" data-uid="${s.uid}">Reddet</button>`:''}${s.status==='verified'?`<button type="button" class="btn" data-adm-st="suspended" data-uid="${s.uid}">Askıya al</button>`:''}<select data-adm-plan="${s.uid}" aria-label="Plan">${Object.entries(d.plans).map(([k,p])=>`<option value="${k}"${(s.plan||'free')===k?' selected':''}>${esc(p.name)} · ${p.listings} eser</option>`).join('')}</select></div></div>`).join('')}</section>`:'<p class="sat-empty">Henüz başvuru yok.</p>')}
 if(LS.get('mr_acct',false)){acctBooted=true;ready.then(()=>acctBoot()).catch(()=>{})}
 if(/[?&]oobCode=/.test(location.search))ready.then(()=>acctAction()).catch(()=>{});
 

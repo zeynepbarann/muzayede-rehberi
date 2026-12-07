@@ -1,0 +1,502 @@
+"""Satış: works offered for sale by verified sellers, with "Hemen Al" (buy now) and "Teklif ver" (make an offer).
+
+A FRAMEWORK, to be settled later: no money moves through the site, and plans (subscriptions) are only recorded. The flow:
+
+  1. A signed-in member applies to sell (POST /market/apply); an admin (custom claim "admin") approves or rejects them
+     and sets their plan (POST /market/admin/seller/<uid>). Only approved sellers can publish.
+  2. The seller adds a listing with photos, a buy-now price and/or "open to offers" (with an optional minimum), and
+     publishes it. A plan limits how many listings may be on sale at once (PLANS).
+  3. A signed-in visitor buys or makes an offer. They give their name, Turkish ID number (T.C. Kimlik No, checked with
+     its check digits), address, mobile number and e-mail; the e-mail is their verified sign-in address. Phone (SMS) and
+     an official identity check (NVİ) are marked as not done yet: they need a provider and a decision.
+  4. The offer reaches the seller's page. Until the seller accepts, they see the buyer's name and city only, with the ID
+     number and phone masked; on acceptance the full contact details are shown so they can arrange the sale. Buy-now
+     reserves the work until the seller answers.
+
+Privacy: everything lives in Firestore collections browsers cannot read (firestore.rules) and in the private bucket
+under market/; this service decides what each person sees. A buyer's contact details go only to that one seller, and
+only in full after acceptance. DELETE /market/me removes a person's listings, photos and offers (account deletion).
+
+  GET    /market                         public: works on sale (newest first)
+  GET    /market/l/<lid>                 public: one work (also reserved or sold ones, for shared links)
+  GET    /market/img/<lid>/<fid>?s=t     public for a published work; else its seller or an admin
+  GET    /market/me                      the member: seller record, plans, own listings, offers received and made
+  POST   /market/apply                   {name, phone, city, about}
+  POST   /market/listing                 {id?, artist, title, …, buy_price, offers, min_offer} → the listing (a draft at first)
+  POST   /market/listing/<lid>/photo     body: a picture
+  DELETE /market/listing/<lid>/photo/<fid>
+  POST   /market/listing/<lid>/status    {status: active | withdrawn | sold}
+  DELETE /market/listing/<lid>
+  POST   /market/l/<lid>/offer           {kind: buy | offer, amount?, name, tc, address, city, phone, consent: true}
+  POST   /market/offer/<oid>/decide      {decision: accept | decline}   (the seller)
+  POST   /market/offer/<oid>/withdraw    (the buyer, while it waits)
+  GET    /market/admin                   sellers by status (admins)
+  POST   /market/admin/seller/<uid>      {status?, plan?, note?} (admins)
+  DELETE /market/me
+"""
+import datetime, io, re, secrets, time
+
+from flask import Response, jsonify, request
+
+ID = re.compile(r"^[0-9a-f]{16}$")
+UID = re.compile(r"^[A-Za-z0-9]{10,128}$")
+MAX_PHOTOS, MAX_BYTES = 20, 25 * 1024 * 1024
+# plans: how many works a seller may have on sale at once. Prices and payment are to be decided; an admin sets the plan.
+PLANS = {"free": {"name": "Başlangıç", "listings": 3}, "pro": {"name": "Profesyonel", "listings": 50}}
+TEXT = {"artist": 120, "title": 200, "year": 40, "technique": 160, "size": 120, "signature": 160, "edition": 80,
+        "condition": 300, "description": 4000, "city": 60}
+PUBLIC = ("artist", "title", "year", "technique", "size", "signature", "edition", "condition", "description", "city",
+          "photos", "buy_price", "offers", "min_offer", "currency", "status", "seller_name", "published")
+SELLER_STATES = ("pending", "verified", "rejected", "suspended")
+
+
+class Gone(Exception):
+    pass
+
+
+class Bad(Exception):
+    pass
+
+
+def _txt(v, n):
+    return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", str(v or "")).strip()[:n]
+
+
+def _money(v):
+    """A positive whole amount in TL from "125.000", "125000", 125000 …; None when empty or not a number."""
+    if v in (None, ""):
+        return None
+    s = re.sub(r"[^\d]", "", str(v).split(",")[0])
+    return int(s) if s and 0 < int(s) < 10 ** 12 else None
+
+
+def tc_ok(tc):
+    """T.C. Kimlik No check digits: 11 digits, not starting with 0; digit 10 = (7 × sum of odd places − sum of even
+    places) mod 10, digit 11 = sum of the first ten mod 10. Catches typos; it does not prove the number is the person's."""
+    if not re.fullmatch(r"[1-9]\d{10}", tc or ""):
+        return False
+    d = [int(c) for c in tc]
+    return (sum(d[0:9:2]) * 7 - sum(d[1:8:2])) % 10 == d[9] and sum(d[:10]) % 10 == d[10]
+
+
+def phone_tr(p):
+    """A Turkish mobile number as +905XXXXXXXXX, or None."""
+    s = re.sub(r"[^\d]", "", p or "")
+    s = s[2:] if s.startswith("90") and len(s) == 12 else s[1:] if s.startswith("0") and len(s) == 11 else s
+    return "+90" + s if re.fullmatch(r"5\d{9}", s) else None
+
+
+def _mask(s, keep=4):
+    return "•" * max(0, len(s) - keep) + s[-keep:] if s else ""
+
+
+def _photo(data):
+    from collection import _photo as p
+    return p(data)
+
+
+def register(app, member, db, bucket):
+    from google.cloud import firestore
+
+    sellers = lambda: db().collection("market_sellers")
+    listings = lambda: db().collection("market_listings")
+    offers = lambda: db().collection("market_offers")
+
+    def who():
+        """(uid, is admin) of the signed-in member, or None for a visitor."""
+        if not request.headers.get("Authorization", "").startswith("Bearer "):
+            return None, False
+        uid = member(None)
+        return uid, _is_admin()
+
+    def _is_admin():
+        try:
+            member("admin")
+            return True
+        except Exception:
+            return False
+
+    def seller_of(uid):
+        return sellers().document(uid).get().to_dict() or {}
+
+    def listing(lid):
+        if not ID.match(lid or ""):
+            raise Gone
+        ref = listings().document(lid)
+        snap = ref.get()
+        if not snap.exists:
+            raise Gone
+        return ref, snap.to_dict()
+
+    def own_listing(uid, lid):
+        ref, d = listing(lid)
+        if d.get("uid") != uid:
+            raise Gone
+        return ref, d
+
+    def public(lid, d):
+        return dict({k: d[k] for k in PUBLIC if k in d}, id=lid)
+
+    def mine(lid, d):
+        return dict(d, id=lid)
+
+    @app.errorhandler(Gone)
+    def gone(e):
+        return jsonify(error="Bu kayıt bulunamadı."), 404
+
+    @app.errorhandler(Bad)
+    def bad(e):
+        return jsonify(error=str(e)), 400
+
+    # ---------- public
+    @app.get("/market")
+    def market_list():
+        rows = [public(s.id, s.to_dict()) for s in listings().where("status", "==", "active").stream()]
+        rows.sort(key=lambda r: r.get("published", 0), reverse=True)
+        return jsonify(items=rows, plans=PLANS)
+
+    @app.get("/market/l/<lid>")
+    def market_one(lid):
+        _, d = listing(lid)
+        if d.get("status") not in ("active", "reserved", "sold"):
+            uid, adm = who()
+            if d.get("uid") != uid and not adm:
+                raise Gone
+        return jsonify(item=public(lid, d))
+
+    @app.get("/market/img/<lid>/<fid>")
+    def market_img(lid, fid):
+        _, d = listing(lid)
+        if not any(p["id"] == fid for p in d.get("photos", [])):
+            raise Gone
+        open_ = d.get("status") in ("active", "reserved", "sold")
+        if not open_:
+            uid, adm = who()
+            if d.get("uid") != uid and not adm:
+                raise Gone
+        small = request.args.get("s") == "t"
+        data = bucket().blob(f"market/{lid}/{fid}" + (".t.jpg" if small else ".jpg")).download_as_bytes()
+        r = Response(data, mimetype="image/jpeg")
+        r.headers["Cache-Control"] = ("public, max-age=86400" if open_ else "private, max-age=600")
+        return r
+
+    # ---------- the member's own page
+    @app.get("/market/me")
+    def market_me():
+        uid = member(None)
+        s = seller_of(uid)
+        mine_l = [mine(x.id, x.to_dict()) for x in listings().where("uid", "==", uid).stream()]
+        mine_l.sort(key=lambda r: r.get("updated", 0), reverse=True)
+        got = []
+        for x in offers().where("seller", "==", uid).stream():
+            o = x.to_dict()
+            got.append(for_seller(x.id, o))
+        got.sort(key=lambda r: r.get("at", 0), reverse=True)
+        made = []
+        for x in offers().where("buyer", "==", uid).stream():
+            o = x.to_dict()
+            made.append({k: o.get(k) for k in ("lid", "kind", "amount", "status", "at", "title", "artist")} | {"id": x.id})
+        made.sort(key=lambda r: r.get("at", 0), reverse=True)
+        plan = PLANS.get(s.get("plan") or "free", PLANS["free"])
+        return jsonify(seller=s or None, plan=dict(plan, id=s.get("plan") or "free"), plans=PLANS, listings=mine_l,
+                       offers=got, mine=made, email=request.environ.get("member_email", ""))
+
+    def for_seller(oid, o):
+        """An offer as its seller sees it: full contact details only once they have accepted it."""
+        c = o.get("contact") or {}
+        full = o.get("status") == "accepted"
+        contact = dict(c) if full else {"name": c.get("name", ""), "city": c.get("city", ""),
+                                         "tc": _mask(c.get("tc", "")), "phone": _mask(c.get("phone", ""))}
+        return {"id": oid, "lid": o.get("lid"), "kind": o.get("kind"), "amount": o.get("amount"), "status": o.get("status"),
+                "at": o.get("at"), "title": o.get("title"), "artist": o.get("artist"), "contact": contact,
+                "checks": o.get("checks", {}), "full": full}
+
+    @app.post("/market/apply")
+    def market_apply():
+        uid = member(None)
+        d = request.get_json(silent=True) or {}
+        cur = seller_of(uid)
+        if cur.get("status") in ("verified", "suspended"):
+            raise Bad("Satıcı kaydınız zaten var.")
+        name, city, about = _txt(d.get("name"), 120), _txt(d.get("city"), 60), _txt(d.get("about"), 1000)
+        phone = phone_tr(d.get("phone"))
+        if not name:
+            raise Bad("Adınızı ya da galerinizin adını yazın.")
+        if not phone:
+            raise Bad("Cep telefonu numaranızı 05XX XXX XX XX biçiminde yazın.")
+        sellers().document(uid).set({"status": "pending", "name": name, "phone": phone, "city": city, "about": about,
+                                     "email": request.environ.get("member_email", ""), "plan": cur.get("plan") or "free",
+                                     "applied": int(time.time())}, merge=True)
+        return jsonify(seller=seller_of(uid))
+
+    # ---------- listings
+    def verified(uid):
+        s = seller_of(uid)
+        if s.get("status") != "verified":
+            raise Bad("Satış yapabilmek için hesabınızın onaylanması gerekiyor.")
+        return s
+
+    @app.post("/market/listing")
+    def market_save():
+        uid = member(None)
+        s = verified(uid)
+        d = request.get_json(silent=True) or {}
+        upd = {k: _txt(d.get(k), n) for k, n in TEXT.items() if k in d}
+        if "buy_price" in d:
+            upd["buy_price"] = _money(d.get("buy_price"))
+        if "offers" in d:
+            upd["offers"] = bool(d.get("offers"))
+        if "min_offer" in d:
+            upd["min_offer"] = _money(d.get("min_offer"))
+        upd.update(updated=int(time.time()), seller_name=s.get("name", ""), currency="TL")
+        lid = d.get("id")
+        if lid:
+            ref, cur = own_listing(uid, lid)
+            if cur.get("status") == "sold":
+                raise Bad("Satılmış bir eser değiştirilemez.")
+            ref.update(upd)
+            cur.update(upd)
+            return jsonify(item=mine(lid, cur))
+        lid = secrets.token_hex(8)
+        doc = dict(upd, uid=uid, status="draft", photos=[], created=int(time.time()))
+        listings().document(lid).set(doc)
+        return jsonify(item=mine(lid, doc))
+
+    @app.post("/market/listing/<lid>/photo")
+    def market_photo(lid):
+        uid = member(None)
+        verified(uid)
+        ref, cur = own_listing(uid, lid)
+        if len(cur.get("photos", [])) >= MAX_PHOTOS:
+            raise Bad(f"Bir esere en fazla {MAX_PHOTOS} fotoğraf eklenebilir.")
+        data = request.get_data(cache=False)
+        if not data or len(data) > MAX_BYTES:
+            raise Bad("Fotoğraf en fazla 25 MB olabilir.")
+        full, small, w, h = _photo(data)
+        if not full:
+            raise Bad("Fotoğraf okunamadı. JPEG ya da PNG deneyin.")
+        fid = secrets.token_hex(8)
+        bucket().blob(f"market/{lid}/{fid}.jpg").upload_from_string(full, content_type="image/jpeg")
+        bucket().blob(f"market/{lid}/{fid}.t.jpg").upload_from_string(small, content_type="image/jpeg")
+        entry = {"id": fid, "w": w, "h": h}
+        ref.update({"photos": firestore.ArrayUnion([entry]), "updated": int(time.time())})
+        cur["photos"] = cur.get("photos", []) + [entry]
+        return jsonify(item=mine(lid, cur))
+
+    @app.delete("/market/listing/<lid>/photo/<fid>")
+    def market_unphoto(lid, fid):
+        uid = member(None)
+        ref, cur = own_listing(uid, lid)
+        for n in (f"{fid}.jpg", f"{fid}.t.jpg"):
+            b = bucket().blob(f"market/{lid}/{n}")
+            if b.exists():
+                b.delete()
+        cur["photos"] = [p for p in cur.get("photos", []) if p["id"] != fid]
+        ref.update({"photos": cur["photos"]})
+        return jsonify(item=mine(lid, cur))
+
+    @app.post("/market/listing/<lid>/status")
+    def market_status(lid):
+        uid = member(None)
+        ref, cur = own_listing(uid, lid)
+        want = (request.get_json(silent=True) or {}).get("status")
+        if want not in ("active", "withdrawn", "sold"):
+            raise Bad("Geçersiz durum.")
+        upd = {"status": want, "updated": int(time.time())}
+        if want == "active":
+            s = verified(uid)
+            if not cur.get("photos"):
+                raise Bad("Yayınlamadan önce en az bir fotoğraf ekleyin.")
+            if not cur.get("artist") and not cur.get("title"):
+                raise Bad("Sanatçıyı ya da eserin adını yazın.")
+            if not cur.get("buy_price") and not cur.get("offers"):
+                raise Bad("Bir “Hemen Al” fiyatı girin ya da teklife açın.")
+            limit = PLANS.get(s.get("plan") or "free", PLANS["free"])["listings"]
+            live = sum(1 for x in listings().where("uid", "==", uid).stream()
+                       if x.id != lid and x.to_dict().get("status") in ("active", "reserved"))
+            if live >= limit:
+                raise Bad(f"Planınızla aynı anda en fazla {limit} eser satışta olabilir.")
+            if cur.get("status") != "active":
+                upd["published"] = int(time.time())
+        ref.update(upd)
+        cur.update(upd)
+        return jsonify(item=mine(lid, cur))
+
+    @app.delete("/market/listing/<lid>")
+    def market_delete(lid):
+        uid = member(None)
+        ref, cur = own_listing(uid, lid)
+        drop_listing(lid, cur, ref)
+        return jsonify(ok=True)
+
+    def drop_listing(lid, cur, ref):
+        for p in cur.get("photos", []):
+            for n in (f"{p['id']}.jpg", f"{p['id']}.t.jpg"):
+                b = bucket().blob(f"market/{lid}/{n}")
+                if b.exists():
+                    b.delete()
+        for x in offers().where("lid", "==", lid).stream():
+            if x.to_dict().get("status") == "pending":
+                x.reference.update({"status": "expired", "decided": int(time.time())})
+        ref.delete()
+
+    # ---------- buying and offers
+    @app.post("/market/l/<lid>/offer")
+    def market_offer(lid):
+        uid = member(None)
+        ref, cur = listing(lid)
+        if cur.get("uid") == uid:
+            raise Bad("Kendi eserinize teklif veremezsiniz.")
+        if cur.get("status") != "active":
+            raise Bad("Bu eser şu an satışta değil.")
+        d = request.get_json(silent=True) or {}
+        kind = d.get("kind")
+        if kind == "buy":
+            if not cur.get("buy_price"):
+                raise Bad("Bu eserin “Hemen Al” fiyatı yok.")
+            amount = cur["buy_price"]
+        elif kind == "offer":
+            if not cur.get("offers"):
+                raise Bad("Bu eser teklife açık değil.")
+            amount = _money(d.get("amount"))
+            if not amount:
+                raise Bad("Teklif tutarını yazın.")
+            if cur.get("min_offer") and amount < cur["min_offer"]:
+                raise Bad(f"En düşük teklif {cur['min_offer']:,} TL.".replace(",", "."))
+            if cur.get("buy_price") and amount >= cur["buy_price"]:
+                raise Bad("Bu tutarla “Hemen Al” seçeneğini kullanın.")
+        else:
+            raise Bad("Teklif türü anlaşılamadı.")
+        name, address, city = _txt(d.get("name"), 120), _txt(d.get("address"), 500), _txt(d.get("city"), 60)
+        tc, phone = re.sub(r"\D", "", str(d.get("tc") or "")), phone_tr(d.get("phone"))
+        email = request.environ.get("member_email", "")
+        if len(name.split()) < 2:
+            raise Bad("Adınızı ve soyadınızı yazın.")
+        if not tc_ok(tc):
+            raise Bad("T.C. Kimlik numarası geçerli değil.")
+        if len(address) < 10 or not city:
+            raise Bad("Açık adresinizi ve şehrinizi yazın.")
+        if not phone:
+            raise Bad("Cep telefonu numaranızı 05XX XXX XX XX biçiminde yazın.")
+        if not email:
+            raise Bad("Hesabınızda doğrulanmış bir e-posta adresi yok.")
+        if d.get("consent") is not True:
+            raise Bad("Bilgilerinizin satıcıyla paylaşılmasını onaylayın.")
+        waiting = [x for x in offers().where("buyer", "==", uid).stream() if x.to_dict().get("status") == "pending"]
+        if any(x.to_dict().get("lid") == lid for x in waiting):
+            raise Bad("Bu eser için yanıt bekleyen bir teklifiniz var.")
+        if len(waiting) >= 10:
+            raise Bad("Yanıt bekleyen en fazla 10 teklifiniz olabilir.")
+        oid = secrets.token_hex(8)
+        offers().document(oid).set({
+            "lid": lid, "seller": cur["uid"], "buyer": uid, "kind": kind, "amount": amount, "status": "pending",
+            "at": int(time.time()), "title": cur.get("title", ""), "artist": cur.get("artist", ""),
+            "contact": {"name": name, "tc": tc, "address": address, "city": city, "phone": phone, "email": email},
+            # what has been checked: the ID number's check digits and the verified sign-in e-mail. SMS and the official
+            # identity check (NVİ, name + birth year + ID number) are to be decided.
+            "checks": {"tc_digits": True, "email": True, "phone_sms": False, "identity": False},
+        })
+        if kind == "buy":   # reserved for this buyer until the seller answers
+            ref.update({"status": "reserved", "updated": int(time.time())})
+        return jsonify(ok=True, id=oid)
+
+    def offer_of(oid):
+        if not ID.match(oid or ""):
+            raise Gone
+        ref = offers().document(oid)
+        snap = ref.get()
+        if not snap.exists:
+            raise Gone
+        return ref, snap.to_dict()
+
+    @app.post("/market/offer/<oid>/decide")
+    def market_decide(oid):
+        uid = member(None)
+        ref, o = offer_of(oid)
+        if o.get("seller") != uid:
+            raise Gone
+        if o.get("status") != "pending":
+            raise Bad("Bu teklif artık yanıt beklemiyor.")
+        yes = (request.get_json(silent=True) or {}).get("decision") == "accept"
+        ref.update({"status": "accepted" if yes else "declined", "decided": int(time.time())})
+        try:
+            lref, l = listing(o["lid"])
+            if yes:   # the work is kept for this buyer; the seller marks it sold once the sale is done
+                lref.update({"status": "reserved", "updated": int(time.time())})
+                for x in offers().where("lid", "==", o["lid"]).stream():
+                    if x.id != oid and x.to_dict().get("status") == "pending":
+                        x.reference.update({"status": "declined", "decided": int(time.time())})
+            elif o.get("kind") == "buy" and l.get("status") == "reserved":
+                lref.update({"status": "active", "updated": int(time.time())})
+        except Gone:
+            pass
+        o.update(status="accepted" if yes else "declined")
+        return jsonify(offer=for_seller(oid, o))
+
+    @app.post("/market/offer/<oid>/withdraw")
+    def market_withdraw(oid):
+        uid = member(None)
+        ref, o = offer_of(oid)
+        if o.get("buyer") != uid:
+            raise Gone
+        if o.get("status") != "pending":
+            raise Bad("Bu teklif artık geri çekilemez.")
+        ref.update({"status": "withdrawn", "decided": int(time.time())})
+        if o.get("kind") == "buy":
+            try:
+                lref, l = listing(o["lid"])
+                if l.get("status") == "reserved":
+                    lref.update({"status": "active", "updated": int(time.time())})
+            except Gone:
+                pass
+        return jsonify(ok=True)
+
+    # ---------- admins
+    @app.get("/market/admin")
+    def market_admin():
+        member("admin")
+        rows = [dict(x.to_dict(), uid=x.id) for x in sellers().stream()]
+        rows.sort(key=lambda r: (r.get("status") != "pending", -(r.get("applied") or 0)))
+        return jsonify(sellers=rows, plans=PLANS)
+
+    @app.post("/market/admin/seller/<uid>")
+    def market_admin_set(uid):
+        member("admin")
+        if not UID.match(uid or ""):
+            raise Gone
+        d = request.get_json(silent=True) or {}
+        ref = sellers().document(uid)
+        if not ref.get().exists:
+            raise Gone
+        upd = {"decided": int(time.time()), "decided_by": request.environ.get("member_email", "")}
+        if d.get("status") in SELLER_STATES:
+            upd["status"] = d["status"]
+        if d.get("plan") in PLANS:
+            upd["plan"] = d["plan"]
+        if "note" in d:
+            upd["note"] = _txt(d.get("note"), 500)
+        ref.update(upd)
+        if upd.get("status") in ("rejected", "suspended"):   # their works leave the sale
+            for x in listings().where("uid", "==", uid).stream():
+                if x.to_dict().get("status") in ("active", "reserved"):
+                    x.reference.update({"status": "withdrawn", "updated": int(time.time())})
+        return jsonify(seller=dict(ref.get().to_dict(), uid=uid))
+
+    @app.delete("/market/me")
+    def market_wipe():
+        """Account deletion: the person's listings (with photos), their seller record, and the offers they made."""
+        uid = member(None)
+        for x in listings().where("uid", "==", uid).stream():
+            drop_listing(x.id, x.to_dict(), x.reference)
+        for x in offers().where("buyer", "==", uid).stream():
+            o = x.to_dict()
+            if o.get("status") == "pending" and o.get("kind") == "buy":
+                try:
+                    lref, l = listing(o["lid"])
+                    if l.get("status") == "reserved":
+                        lref.update({"status": "active"})
+                except Gone:
+                    pass
+            x.reference.delete()
+        sellers().document(uid).delete()
+        return jsonify(ok=True)
