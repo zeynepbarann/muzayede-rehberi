@@ -9,7 +9,7 @@ MUZAYEDEAPP = ["www.nefsmuzayede.com","www.dedemuzayede.com","www.anatoliamuzaye
                "www.kalamismuzayede.com","www.aysilmuzayede.com","www.nisartgallery.com"]
 
 LAST_URL = [""]
-import fees
+import fees, keep
 FEE_H, FEE_A, FEE_CUR = {}, {}, {}   # commission per house and per auction, read from pages fetched anyway (fees.py)
 
 def get(url, data=None, tries=3):
@@ -320,6 +320,7 @@ def main():
     CREATE VIRTUAL TABLE lots_fts USING fts5(title,artist,description,auction,site, content='lots');
     CREATE TABLE IF NOT EXISTS runs(at,site,status,lots,detail);
     CREATE TABLE IF NOT EXISTS price_history(at,site,lot_id,artist,title,description,start_price REAL,estimate REAL,current_bid REAL,bid_count INT,auction,end_date,url,image, PRIMARY KEY(at,site,lot_id));""")
+    keep.ensure(db)
     now = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
     jobs = [(h.replace("www.", ""), lambda h=h: scrape_muzayedeapp(h)) for h in MUZAYEDEAPP]
     jobs += [("artvela.com", scrape_artvela), ("sanatsalmuzayede.com", scrape_sanatsal), ("artam.com", scrape_artam)]
@@ -333,6 +334,7 @@ def main():
                 l["scraped_at"] = now
                 db.execute("INSERT OR REPLACE INTO price_history VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (now,l["site"],l["lot_id"],l["artist"],l["title"],l["description"],l["start_price"],l["estimate"],l["current_bid"],l["bid_count"],l["auction"],l["end_date"],l["url"],(json.loads(l["images"]) or [None])[0]))
                 db.execute(f"INSERT OR REPLACE INTO lots({','.join(l)}) VALUES({','.join('?'*len(l))})", list(l.values()))
+                keep.remember(db, l, now)   # the full record, kept for good
             detail = "; ".join(f"{a[2]} [{a[3]} lots]" for a in aucs) or "no auction links on homepage"
             db.execute("INSERT INTO runs VALUES(?,?,?,?,?)", (now, site, "ok", len(lots), detail))
             print(f"{site:28} OK   {len(lots):5} lots | {detail}")
@@ -350,6 +352,7 @@ def main():
                 l["scraped_at"] = now
                 db.execute("INSERT OR REPLACE INTO price_history VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (now,l["site"],l["lot_id"],l["artist"],l["title"],l["description"],l["start_price"],l["estimate"],l["current_bid"],l["bid_count"],l["auction"],l["end_date"],l["url"],(json.loads(l["images"]) or [None])[0]))
                 db.execute(f"INSERT OR REPLACE INTO lots({','.join(l)}) VALUES({','.join('?'*len(l))})", list(l.values()))
+                keep.remember(db, l, now)   # the full record, kept for good
             detail = "; ".join(f"{a[2]} [{a[3]} lots]" for a in aucs)
             db.execute("INSERT INTO runs VALUES(?,?,?,?,?)", (now, site, "ok", len(lots), detail))
             print(f"{site:28} OK   {len(lots):5} lots | {detail}")

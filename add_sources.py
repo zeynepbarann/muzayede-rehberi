@@ -30,7 +30,7 @@ REPO = "zeynepbarann/muzayede-rehberi"
 GH = shutil.which("gh") or "/usr/local/bin/gh"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129 Safari/537.36"
 
-import scrape
+import scrape, keep
 
 def load_sources():
     if not os.path.exists(SRC):
@@ -211,6 +211,7 @@ def upsert_lots(lots, site, replace=True):
       bid_count INT,currency,auction,auction_type,end_date,images,url,scraped_at, PRIMARY KEY(site,lot_id));
     CREATE TABLE IF NOT EXISTS runs(at,site,status,lots,detail);
     CREATE TABLE IF NOT EXISTS price_history(at,site,lot_id,artist,title,description,start_price REAL,estimate REAL,current_bid REAL,bid_count INT,auction,end_date,url,image, PRIMARY KEY(at,site,lot_id));""")
+    keep.ensure(db)
     if replace:
         db.execute("DELETE FROM lots WHERE site=?", (site,))
     for l in lots:
@@ -220,6 +221,7 @@ def upsert_lots(lots, site, replace=True):
                     l["estimate"], l["current_bid"], l["bid_count"], l["auction"], l["end_date"], l["url"],
                     (json.loads(l["images"]) or [None])[0]))
         db.execute(f"INSERT OR REPLACE INTO lots({','.join(l)}) VALUES({','.join('?'*len(l))})", list(l.values()))
+        keep.remember(db, l, now)   # the full record, kept for good
     db.commit(); db.close()
     return now
 
