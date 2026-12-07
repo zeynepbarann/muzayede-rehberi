@@ -5,6 +5,7 @@
   2. POST /pdf/<id>/done     checks it really is a PDF under the size limit, then starts the pdf-1622 job (pdfjob/)
   3. the job cuts out the artworks and, with Claude, reads their captions; status becomes "review"
   4. GET/POST /pdf/<id>...   the admin corrects details or removes wrong cut-outs
+  Every admin sees and changes only the catalogues they uploaded (job "by" = their uid); another admin's answer 404.
   5. POST /pdf/<id>/publish  status "published"; the PDF is copied to books/<book id>.pdf for the image door's /b/ route
   6. POST /books/<book id>/edit|delete   the ⋯ menu on a published book (admins)
   7. GET /books/<book id>/pdf   a 30-minute direct link to books/<id>.pdf, for PDFs over Cloud Run's 32 MB answer limit
@@ -58,6 +59,11 @@ def register(app, member, db, bucket):
         snap = ref.get()
         return (ref, snap.to_dict()) if snap.exists else (ref, None)
 
+    def mine(job_id, uid):
+        """The job only if this admin uploaded it; anyone else's is treated as missing, so its existence is not revealed."""
+        ref, d = get(job_id)
+        return (ref, d) if d and d.get("by") == uid else (ref, None)
+
     def summary(i, d):
         return {"id": i, "artist": d.get("artist", ""), "title": d.get("title", ""), "year": d.get("year", ""),
                 "status": d.get("status", ""), "error": d.get("error", ""), "at": d.get("at", 0), "byEmail": d.get("byEmail", ""),
@@ -87,8 +93,8 @@ def register(app, member, db, bucket):
 
     @app.post("/pdf/<job_id>/done")
     def pdf_done(job_id):
-        member("admin")
-        ref, d = get(job_id)
+        uid = member("admin")
+        ref, d = mine(job_id, uid)
         if not d or d.get("status") != "uploading":
             return jsonify(error="Yükleme bulunamadı."), 404
         blob = bucket().get_blob(f"uploads/{job_id}.pdf")
@@ -113,23 +119,23 @@ def register(app, member, db, bucket):
 
     @app.get("/pdf/jobs")
     def pdf_jobs():
-        member("admin")
-        out = [summary(s.id, s.to_dict()) for s in jobs().stream()]
+        uid = member("admin")
+        out = [summary(s.id, s.to_dict()) for s in jobs().where("by", "==", uid).stream()]
         out.sort(key=lambda x: x["at"], reverse=True)
         return jsonify(jobs=out[:200])
 
     @app.get("/pdf/<job_id>")
     def pdf_one(job_id):
-        member("admin")
-        _, d = get(job_id)
+        uid = member("admin")
+        _, d = mine(job_id, uid)
         if not d:
             return jsonify(error="Katalog bulunamadı."), 404
         return jsonify(job={**summary(job_id, d), "book": d.get("book") or {}, "works": d.get("works") or [], "pub": d.get("pub", ""), "pdf": d.get("pdf", True)})
 
     @app.post("/pdf/<job_id>/edit")
     def pdf_edit(job_id):
-        member("admin")
-        ref, d = get(job_id)
+        uid = member("admin")
+        ref, d = mine(job_id, uid)
         if not d or d.get("status") not in ("review", "published"):
             return jsonify(error="Bu katalog şu an düzenlenemez."), 400
         b = request.get_json(silent=True) or {}
@@ -164,8 +170,8 @@ def register(app, member, db, bucket):
 
     @app.post("/pdf/<job_id>/publish")
     def pdf_publish(job_id):
-        member("admin")
-        ref, d = get(job_id)
+        uid = member("admin")
+        ref, d = mine(job_id, uid)
         if not d or d.get("status") != "review":
             return jsonify(error="Yalnızca incelenen kataloglar yayınlanabilir."), 400
         book = d.get("book") or {}
@@ -179,8 +185,8 @@ def register(app, member, db, bucket):
 
     @app.post("/pdf/<job_id>/unpublish")
     def pdf_unpublish(job_id):
-        member("admin")
-        ref, d = get(job_id)
+        uid = member("admin")
+        ref, d = mine(job_id, uid)
         if not d:
             return jsonify(error="Katalog bulunamadı."), 404
         if d.get("status") == "published":
@@ -189,8 +195,8 @@ def register(app, member, db, bucket):
 
     @app.post("/pdf/<job_id>/retry")
     def pdf_retry(job_id):
-        member("admin")
-        ref, d = get(job_id)
+        uid = member("admin")
+        ref, d = mine(job_id, uid)
         if not d or d.get("status") not in ("error", "review", "queued"):
             return jsonify(error="Bu katalog yeniden işlenemez."), 400
         if not bucket().get_blob(f"uploads/{job_id}.pdf"):
@@ -200,8 +206,8 @@ def register(app, member, db, bucket):
 
     @app.post("/pdf/<job_id>/delete")
     def pdf_delete(job_id):
-        member("admin")
-        ref, d = get(job_id)
+        uid = member("admin")
+        ref, d = mine(job_id, uid)
         if not d:
             return jsonify(error="Katalog bulunamadı."), 404
         if d.get("status") == "published":
@@ -214,17 +220,18 @@ def register(app, member, db, bucket):
         return jsonify(ok=True)
 
     # the ⋯ menu on a book in Kitaplar: the same book found by its public id, so the admin can fix it where they see it
-    def by_book(book_id):
+    def by_book(book_id, uid):
         if not re.fullmatch(r"[a-z0-9-]{3,80}", book_id or ""):
             return None, None
         for s in jobs().where("book.id", "==", book_id).limit(1).stream():
-            return s.reference, s.to_dict()
+            d = s.to_dict()
+            return (s.reference, d) if d.get("by") == uid else (None, None)
         return None, None
 
     @app.post("/books/<book_id>/edit")
     def book_edit(book_id):
-        member("admin")
-        ref, d = by_book(book_id)
+        uid = member("admin")
+        ref, d = by_book(book_id, uid)
         if not d:
             return jsonify(error="Bu kitap buradan düzenlenemez."), 404
         b = request.get_json(silent=True) or {}
@@ -250,8 +257,8 @@ def register(app, member, db, bucket):
     @app.post("/books/<book_id>/delete")
     def book_delete(book_id):
         """Removes the book for good: its record, the uploaded PDF and the public copy. The site drops it at the next sync."""
-        member("admin")
-        ref, d = by_book(book_id)
+        uid = member("admin")
+        ref, d = by_book(book_id, uid)
         if not d:
             return jsonify(error="Bu kitap buradan silinemez."), 404
         for name in (f"uploads/{ref.id}.pdf", f"books/{book_id}.pdf"):
