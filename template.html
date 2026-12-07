@@ -1113,6 +1113,39 @@ footer b{font-family:var(--serif);font-weight:700;letter-spacing:-.03em}
 .nvl button:nth-of-type(4n+2)::before{background:var(--t2);color:#111110}
 .nvl button:nth-of-type(4n+3)::before{background:var(--t3);color:#111110}
 .nvl button:nth-of-type(4n+4)::before{background:var(--t4);color:#fff}
+
+/* ===== Gold, black, charcoal, ivory + landing B: square logo, slogan, four blocks, quiet list ===== */
+:root{--t1:#111110;--t2:#C9A24A;--t3:#4A4743;--t4:#EDE3C8;--n1:#fff;--n2:#111110;--n3:#fff;--n4:#111110;--tacc:#8F6B1B}
+:root[data-theme=dark]{--t1:#C9A24A;--t2:#E6D29A;--t3:#8C6A1F;--t4:#2B2A27;--n1:#111110;--n2:#111110;--n3:#fff;--n4:#C9A24A;--tacc:#C9A24A}
+.tl i:nth-child(1){color:var(--n1)}.tl i:nth-child(2){color:var(--n2)}.tl i:nth-child(3){color:var(--n3)}.tl i:nth-child(4){color:var(--n4)}
+#m.wpm,.bk{--wp-gold:#8F6B1B}
+:root[data-theme=dark] #m.wpm,:root[data-theme=dark] .bk{--wp-gold:#C9A24A}
+.cat-head h1 span,.fo span{color:var(--tacc)!important}
+.card:nth-child(4n+1) .lotno{color:var(--n1)!important}.card:nth-child(4n+2) .lotno{color:var(--n2)!important}.card:nth-child(4n+3) .lotno{color:var(--n3)!important}.card:nth-child(4n+4) .lotno{color:var(--n4)!important}
+.cat-head{display:flex;flex-direction:column;align-items:center;text-align:center;margin:10px 0 24px}
+.cat-head h1{font-size:clamp(28px,7.4vw,44px)}
+.cat-head h1 span{display:inline}
+.cat-head p{margin-inline:auto;font-size:15px}
+.tl.tl-sq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:112px;height:112px;margin:0 0 18px;gap:0}
+.tl.tl-sq i{width:auto;height:auto;display:flex;align-items:center;justify-content:center;font:700 42px/1 var(--serif);font-style:normal;letter-spacing:-.04em}
+.cats{gap:8px}
+.cat:nth-child(-n+4){min-height:128px}
+.cat:nth-child(4n+1)::before{color:var(--n1)}.cat:nth-child(4n+2)::before{color:var(--n2)}.cat:nth-child(4n+3)::before{color:var(--n3)}.cat:nth-child(4n+4)::before{color:var(--n4)}
+.cat:nth-child(n+5){grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;min-height:52px;padding:0 2px;border:0;border-bottom:1px solid var(--line);background:transparent}
+.cat:nth-child(5){margin-top:10px;border-top:1px solid #111110}
+.cat:nth-child(n+5)::before{width:26px;height:auto;border:0;background:none;color:var(--muted);justify-content:flex-start;font-size:12px}
+.cat:nth-child(n+5) .cat-t{flex:1;width:auto}
+.cat:nth-child(n+5) b{font-weight:500;font-size:18px;letter-spacing:-.02em}
+.cat:nth-child(n+5) small{display:none}
+.cat:nth-child(n+5) i{position:static;font-size:17px}
+@media(min-width:700px){.cats{grid-template-columns:repeat(4,minmax(0,1fr))}.cat:nth-child(-n+4){min-height:150px}}
+:root[data-theme=dark] .cat:nth-child(5){border-top-color:var(--ink)}
+:root[data-theme=dark] .cat:nth-child(n+5)::before{color:var(--muted)}
+.nvl button:nth-of-type(4n+1)::before{color:var(--n1)}.nvl button:nth-of-type(4n+2)::before{color:var(--n2)}.nvl button:nth-of-type(4n+3)::before{color:var(--n3)}.nvl button:nth-of-type(4n+4)::before{color:var(--n4)}
+.nvl button:nth-of-type(n+5){font-weight:500;font-size:clamp(18px,4.8vw,21px);letter-spacing:-.02em;min-height:0;padding-block:11px;border-bottom-color:var(--line)}
+.nvl button:nth-of-type(n+5)::before{width:38px;height:auto;border:0;background:none;color:var(--muted);justify-content:flex-start;font-size:12px}
+.nvl button:nth-of-type(4){border-bottom-color:#111110}
+:root[data-theme=dark] .nvl button:nth-of-type(4){border-bottom-color:var(--ink)}
 </style></head><body>
 <header><div class="hrow"><button type="button" class="iconbtn" id="menuBtn" aria-label="Menü" aria-haspopup="dialog" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
 <div class="logo" id="home" role="link" tabindex="0" aria-label="1622 art, ana sayfa"><span class="tl" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><span class="tl-art" aria-hidden="true">art</span></div>
@@ -1150,7 +1183,7 @@ footer b{font-family:var(--serif);font-weight:700;letter-spacing:-.03em}
 </div>
 <main>
 <section class="view" id="v-home">
- <div class="cat-head"><h1>Türkiye’nin <span>sanat adresi.</span></h1><p>Satıştaki eserler, biten müzayedeler, arşiv ve kataloglar tek yerde.</p></div>
+ <div class="cat-head"><span class="tl tl-sq" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><h1>Türkiye’nin <span>sanat adresi.</span></h1><p>Satıştaki eserler, biten müzayedeler, arşiv ve kataloglar tek yerde.</p></div>
  <nav class="cats" aria-label="Bölümler">
   <a class="cat" href="#kesfet" data-go="lots"><span class="cat-t"><b>Müzayedeler</b><small id="catLots">Şu an satıştaki eserler</small></span><i aria-hidden="true">→</i></a>
   <a class="cat" href="#favorilerim" data-go="fav"><span class="cat-t"><b>Favorilerim</b><small id="catFav">Takip ettiğiniz sanatçılar ve kaydettiğiniz eserler</small></span><i aria-hidden="true">→</i></a>
