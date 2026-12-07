@@ -1255,6 +1255,20 @@ button.acct-st{cursor:pointer}
 .acct-set>summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;cursor:pointer;list-style:none;font:500 20px var(--serif)}
 .acct-set>summary::-webkit-details-marker{display:none}.acct-set>summary::after{content:"+";font:400 22px var(--sans);color:var(--muted)}.acct-set[open]>summary::after{content:"−"}
 :root[data-theme=dark] .acct-hub{border-top-color:var(--ink)}
+/* ===== Hesabım is one place with tabs; the same strip sits above Favorilerim, Koleksiyonum and the seller page ===== */
+.acct-tabs{display:none;gap:22px;margin:0 0 18px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.acct-tabs::-webkit-scrollbar{display:none}
+body[data-view=acct] .acct-tabs,body[data-view=fav] .acct-tabs,body[data-view=col] .acct-tabs,body[data-view=sat][data-sat=satici] .acct-tabs,body[data-view=sat][data-sat=satis-yonetim] .acct-tabs{display:flex}
+.acct-tabs button{flex:none;display:inline-flex;align-items:center;gap:6px;height:48px;padding:0;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:500 15px var(--sans);cursor:pointer;white-space:nowrap}
+body[data-view=acct][data-at=inbox] .acct-tabs [data-at=inbox],body[data-view=acct][data-at=set] .acct-tabs [data-at=set],body[data-view=fav] .acct-tabs [data-at=fav],body[data-view=col] .acct-tabs [data-at=col],body[data-view=sat] .acct-tabs [data-at=sell]{color:var(--ink);border-bottom-color:var(--ink)}
+.acct-tabs i{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;background:#111110;color:#fff;font:600 11px var(--sans);font-style:normal}.acct-tabs i:empty{display:none}
+body:not([data-at=set]) #acctSetP,body[data-at=set] #acctInbox,body[data-at=set] #acctStats{display:none}
+.acct-set-h{display:none}
+.ib{display:block;width:100%;padding:14px 2px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left}
+button.ib{cursor:pointer}
+.ib small{display:block;font-size:12.5px;color:var(--muted)}.ib b{display:block;margin-top:3px;font:500 20px/1.2 var(--serif)}.ib p{margin:4px 0 0;font-size:14.5px;line-height:1.45;color:var(--ink-2);white-space:pre-wrap}
+#acctInbox{border-top:1px solid #111110;margin-bottom:26px}
+:root[data-theme=dark] #acctInbox{border-top-color:var(--ink)}
 </style></head><body>
 <header><div class="hrow"><button type="button" class="iconbtn" id="menuBtn" aria-label="Menü" aria-haspopup="dialog" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
 <div class="logo" id="home" role="link" tabindex="0" aria-label="16/22 art, ana sayfa"><span class="tl" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><span class="tl-art" aria-hidden="true">art</span></div>
@@ -1291,6 +1305,7 @@ button.acct-st{cursor:pointer}
  </div>
 </div>
 <main>
+<nav class="acct-tabs" id="acctTabs" aria-label="Hesabım"><button type="button" data-at="inbox">Gelen kutusu<i id="atN"></i></button><button type="button" data-at="fav">Favorilerim</button><button type="button" data-at="col">Koleksiyonum</button><button type="button" data-at="sell">Satıcı sayfam</button><button type="button" data-at="set">Ayarlar</button></nav>
 <section class="view" id="v-home">
  <div class="cat-head"><span class="tl tl-sq" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><h1>Türkiye’nin <span>sanat adresi.</span></h1><p>Satıştaki eserler, biten müzayedeler, arşiv ve kataloglar tek yerde.</p></div>
  <nav class="cats" aria-label="Bölümler">
@@ -1322,16 +1337,17 @@ button.acct-st{cursor:pointer}
   <div class="acct-stats" id="acctStats"></div>
   <div class="acct-ver" id="acctVer" hidden><b>E-posta adresinizi doğrulayın</b><span>Size bir doğrulama e-postası gönderdik. E-postadaki düğmeye dokunduğunuzda hesabınız tamamlanır.</span><button type="button" class="acct-txt" id="acctResend">Doğrulama e-postasını yeniden gönder</button></div>
   <p class="acct-msg" id="acctMsg2" role="status" aria-live="polite"></p>
-  <nav class="acct-hub" aria-label="Hesabım"><a class="acct-go" href="#koleksiyonum" data-go="col"><span><b>Koleksiyonum</b><small>Eserleriniz, fotoğrafları ve belgeleriyle; yalnızca size özel.</small></span><i aria-hidden="true">→</i></a><a class="acct-go" href="#satici" data-go="seller"><span><b>Satışlarım</b><small>İlanlarınız, gelen teklifler ve sorular, verdiğiniz teklifler.</small></span><i aria-hidden="true">→</i></a><a class="acct-go" href="#favorilerim" data-go="fav"><span><b>Favorilerim</b><small id="acctFavSum"></small></span><i aria-hidden="true">→</i></a></nav>
-  <div class="acct-row" style="margin:-10px 0 22px"><button type="button" class="btn" id="acctPick">★ Sanatçıları düzenle</button><button type="button" class="btn adm-only" data-go="seller-adm">Satıcı başvuruları</button></div>
+  <small id="acctFavSum" hidden></small>
+  <div id="acctInbox"></div>
+  <div id="acctSetP">
+  <div class="acct-row" style="margin:0 0 22px"><button type="button" class="btn" id="acctPick">★ Sanatçıları düzenle</button><button type="button" class="btn adm-only" data-go="seller-adm">Satıcı başvuruları</button></div>
   <section class="acct-sec" id="pdfSec" hidden><h2>Kataloglarım</h2><p class="acct-msg" id="pdfListMsg" role="status" aria-live="polite"></p><div id="pdfBody"></div></section>
   <section class="acct-sec ig" id="igSec" hidden><h2>Instagram</h2><div id="igBody"><p>Yükleniyor…</p></div></section>
-  <details class="acct-set"><summary>Ayarlar</summary>
   <section class="acct-sec" id="acctPwSec"><h2>Şifre</h2><p>Şifrenizi değiştirmek için önce şu anki şifrenizi yazın.</p><label class="acct-l" for="acctCur">Şu anki şifre</label><input class="fld" id="acctCur" type="password" autocomplete="current-password"><label class="acct-l" for="acctNext">Yeni şifre</label><input class="fld" id="acctNext" type="password" autocomplete="new-password" placeholder="En az 6 karakter"><div class="acct-pw"><button type="button" class="btn" id="acctChange">Şifreyi değiştir</button></div><p class="acct-msg" id="acctMsg4" role="status" aria-live="polite"></p></section>
   <section class="acct-sec" id="acctGSec" hidden><h2>Giriş yöntemi</h2><p>Bu hesaba Google hesabınızla giriş yapıyorsunuz. Şifreniz Google’da yönetilir.</p></section>
   <section class="acct-sec"><h2>Oturum</h2><div class="acct-row"><button type="button" class="btn" id="acctOutBtn">Çıkış yap</button></div></section>
   <section class="acct-sec acct-danger"><h2>Hesabı sil</h2><p>Hesabınız, bu hesaba kayıtlı favorileriniz ve koleksiyonunuz (fotoğraflar ve belgelerle) kalıcı olarak silinir. Bu cihazdaki favoriler kalır.</p><div id="acctDelPw" hidden><label class="acct-l" for="acctDelCur">Onay için şifreniz</label><input class="fld" id="acctDelCur" type="password" autocomplete="current-password"></div><div class="acct-row"><button type="button" class="btn acct-del" id="acctDel">Hesabımı sil</button></div><p class="acct-msg" id="acctMsg5" role="status" aria-live="polite"></p></section>
-  </details>
+  </div>
  </div>
  <div id="acctReset" hidden><h1 class="acct-h">Yeni şifre</h1><p class="acct-lead" id="acctResetFor"></p><label class="acct-l" for="acctNewPw">Yeni şifreniz</label><input class="fld" id="acctNewPw" type="password" autocomplete="new-password" placeholder="En az 6 karakter">
   <div class="acct-pw"><button type="button" class="btn pri" id="acctSetPw">Şifreyi kaydet</button></div><p class="acct-msg" id="acctMsg3" role="status" aria-live="polite"></p></div>
@@ -1950,7 +1966,7 @@ $('fOpen').onclick=openFilters;$('fab').onclick=openFilters;$('fClose').onclick=
 let favDirty=false;
 function show(v,quiet,keep){if(!navQuiet){g3Close();bkClose()}const prev=view;if(!quiet&&!keep&&TABHASH[v]&&v!==prev)takeSpot();view=v;document.body.dataset.view=v;document.querySelectorAll('.nvl button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id=='v-'+v));
- if(v=='lots'&&!(keep&&$('g').childElementCount&&!$('g').querySelector('.skc')))ready.then(render);if(v=='fav'&&!(keep&&!favDirty&&$('favBody').childElementCount&&!$('favBody').querySelector('.skc')))ready.then(renderFav);foPaint();if(v=='lb')lbOpenTab();if(v=='past')ready.then(pvRender);if(v=='books')booksRender();if(v=='home')ready.then(renderHome);if(v=='acct')acctView();if(v=='col'&&!curRoute.startsWith('koleksiyon='))colView();if(v=='houses')ready.then(()=>{buildHouses();buildSources()});if(v=='sat')queueMicrotask(satView);
+ if(v=='lots'&&!(keep&&$('g').childElementCount&&!$('g').querySelector('.skc')))ready.then(render);if(v=='fav'&&!(keep&&!favDirty&&$('favBody').childElementCount&&!$('favBody').querySelector('.skc')))ready.then(renderFav);foPaint();if(v=='lb')lbOpenTab();if(v=='past')ready.then(pvRender);if(v=='books')booksRender();if(v=='home')ready.then(renderHome);if(v=='acct'){acctView();acctInbox()}if(v=='col'&&!curRoute.startsWith('koleksiyon='))colView();if(v=='houses')ready.then(()=>{buildHouses();buildSources()});if(v=='sat')queueMicrotask(satView);
  if(TABHASH[v]&&!quiet&&v!==prev)pushNav(TABHASH[v]);if(!keep)window.scrollTo({top:0})}
 document.querySelector('.nvl').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v){menuLeave();show(b.dataset.v)}};$('home').onclick=()=>{resetF(true);show(startView())};
 function filterLots(k,v,quiet){resetF(true);F[k]=v;syncFilterUI();if(view=='lots'&&!quiet)pushNav(TABHASH.lots);show('lots',quiet)}
@@ -2406,6 +2422,19 @@ function apDraw(s){const g=$('apG-'+s),L=AP.S[s]||[];if(!g||AP.n[s]>=L.length)re
 function apMore(){const p=document.querySelector('#artistPage .lpane.on');if(p)apDraw(p.dataset.pane)}
 async function apFill(name,years){AP.name=name;AP.S={};AP.n={};let d;try{d=await bkData(name)}catch(e){d={live:[],old:[],lb:[]}}if(!$('apG-arsiv')||AP.name!==name)return;const has=x=>!!(x.images&&x.images[0]),ord=L=>[...L.filter(has),...L.filter(x=>!has(x))];AP.S={satis:ord(d.live),gecmis:ord(d.old),arsiv:ord(d.lb.filter(x=>!x.book))};let total=d.lb.filter(x=>x.book).length,first=null;for(const s of ['satis','gecmis','arsiv']){const n=AP.S[s].length,b=document.querySelector(`#artistPage [data-pt="${s}"]`),p=document.querySelector(`#artistPage [data-pane="${s}"]`);total+=n;AP.n[s]=0;if(!n){b&&b.remove();p&&p.remove();continue}$('apG-'+s).innerHTML='';b.insertAdjacentHTML('beforeend',` <span class="sn">${n.toLocaleString('tr-TR')}</span>`);first=first||b;apDraw(s)}if(first&&!document.querySelector('#artistPage [data-pt].on'))first.click();else if(!first){const t=document.querySelector('#artistPage [data-pt]');t&&t.click()}$('apSub').textContent=[years,total?total.toLocaleString('tr-TR')+' eser':''].filter(Boolean).join(' · ')}
 $('artistPage').addEventListener('click',e=>{const b=e.target.closest('[data-aw]');if(!b)return;const[s,n]=b.dataset.aw.split(':'),i=+n;wpStart(AP.S[s],i,AP.S[s][i])});
+/* Hesabım tabs: Gelen kutusu and Ayarlar are panels of the account page; the others are their own pages under the same strip */
+let ACCTTAB='inbox';document.body.dataset.at=ACCTTAB;
+$('acctTabs').onclick=e=>{const b=e.target.closest('[data-at]');if(!b)return;const t=b.dataset.at;b.scrollIntoView({inline:'center',block:'nearest'});if(t=='fav'||t=='col'){show(t);return}if(t=='sell'){show('sat');SATED=null;satGo('satici');return}ACCTTAB=t;document.body.dataset.at=t;if(view!='acct')show('acct');else if(t=='inbox')acctInbox();window.scrollTo({top:0})};
+const atDay=t=>t?new Date(t*1000).toLocaleDateString('tr-TR',{day:'numeric',month:'short'}):'';
+async function acctInbox(){const box=$('acctInbox');if(!box||!ACCT||ACCTTAB!='inbox')return;if(!box.dataset.ok)box.innerHTML='<p class="sat-empty">Yükleniyor…</p>';let me;try{me=await satMe(true)}catch(e){box.innerHTML=`<p class="sat-empty">${esc(e.message)}</p>`;return}
+ const T=o=>esc([o.artist,o.title].filter(Boolean).join(' · ')||'Eser'),rows=[];
+ (me.questions||[]).forEach(q=>rows.push([q.at,`<div class="ib"><small>Soru · ${atDay(q.at)}</small><b>${T(q)}</b><p>${esc(q.text)}</p><div class="sat-acts"><a class="btn pri" href="mailto:${esc(q.email)}?subject=${encodeURIComponent('16/22 art')}">E-postayla yanıtla</a></div></div>`]));
+ (me.offers||[]).forEach(o=>rows.push([o.at,`<button type="button" class="ib" data-ib="o"><small>${o.kind==='buy'?'Satın alma isteği':'Gelen teklif'} · ${atDay(o.at)}</small><b>${T(o)}</b><p>${satTL(o.amount)} · ${esc(satOfSt(o))}</p></button>`]));
+ (me.mine||[]).forEach(o=>rows.push([o.at,`<button type="button" class="ib" data-ib="m"><small>Verdiğiniz teklif · ${atDay(o.at)}</small><b>${T(o)}</b><p>${satTL(o.amount)} · ${esc(satOfSt(o))}</p></button>`]));
+ rows.sort((a,b)=>(b[0]||0)-(a[0]||0));box.dataset.ok=1;
+ box.innerHTML=rows.length?rows.map(r=>r[1]).join(''):'<div class="sat-none"><h2>Gelen kutunuz boş</h2><p>Eserlerinize gelen teklifler ve sorular, verdiğiniz tekliflerin yanıtları burada görünür.</p></div>';
+ $('atN').textContent=((me.questions||[]).length+(me.offers||[]).filter(o=>o.status==='pending').length)||''}
+$('acctInbox').addEventListener('click',e=>{const b=e.target.closest('[data-ib]');if(!b)return;if(b.dataset.ib=='o')SATTAB='o';show('sat');SATED=null;satGo('satici')});
 /* ⋯ on a page's title line: the few choices that page has */
 const PM={lots:()=>[['h','Sırala'],...[...$('sort').options].map(o=>['s',o.textContent,o.value,F.sort==o.value]),['r'],['a','Filtrele'+(activeList().length?' ('+activeList().length+')':''),()=>openFilters()]],
  houses:()=>[['h','Sırala'],...[...$('hSort').options].map(o=>['hs',o.textContent,o.value,$('hSort').value==o.value]),['r'],['a','＋ Bağlantı ekle',()=>$('addOpen2').click()]],
@@ -3148,7 +3177,7 @@ const SATST={draft:['Taslak','dr'],active:['Satışta',''],reserved:['Ayrıldı'
 function satPic(el){const{sl,sf,ss,sp}=el.dataset;if(sp=='1'){el.src=satSrc(sl,sf,ss=='1');return}const k=sl+'/'+sf+ss;let p=SATBLOB.get(k);if(!p){p=colApi(`/market/img/${sl}/${sf}${ss=='1'?'?s=t':''}`,{},true).then(b=>URL.createObjectURL(b));p.catch(()=>SATBLOB.delete(k));SATBLOB.set(k,p)}p.then(u=>{if(el.isConnected)el.src=u}).catch(()=>{})}
 const satImg=(x,p,small,alt)=>p?`<img alt="${esc(alt||'')}" loading="lazy" data-sl="${x.id}" data-sf="${p.id}" data-ss="${small?1:0}" data-sp="${['active','reserved','sold'].includes(x.status)?1:0}">`:'';
 const satPaintPics=root=>root.querySelectorAll('img[data-sl]').forEach(satPic);
-function satView(){const r=curRoute||'';$('satMine').hidden=true;document.querySelector('.sat-hb').hidden=r!=='satici';if(r==='satici')return satSeller();if(r==='satis-yonetim')return satAdmin();if(r.startsWith('satis='))return satOpen(r.slice(6));satList()}
+function satView(){const r=curRoute||'';document.body.dataset.sat=r.startsWith('satis=')?'one':(r||'satis');$('satMine').hidden=true;document.querySelector('.sat-hb').hidden=r!=='satici';if(r==='satici')return satSeller();if(r==='satis-yonetim')return satAdmin();if(r.startsWith('satis='))return satOpen(r.slice(6));satList()}
 function satGo(h){pushNav(h);satView();window.scrollTo({top:0})}
 const satHead=(h,s)=>{$('satH').textContent=h;$('satSub').textContent=s};
 const satSkel=()=>'<div class="sat-grid">'+'<div class="skc skel"></div>'.repeat(4)+'</div>';
