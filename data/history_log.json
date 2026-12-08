@@ -1,5 +1,5 @@
 {
- "run": "2026-12-07 06:27",
+ "run": "2026-12-08 06:25",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -339,8 +339,8 @@
   },
   "uxmuzayede.com": {
    "auctions_found": 53,
-   "read": 1,
-   "lots": 230,
+   "read": 0,
+   "lots": 0,
    "tried": [
     [
      "https://www.uxmuzayede.com/gecmis-muzayedeler",
@@ -884,7 +884,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
+   "current_auctions": 2,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/art-i-muzayede-433"
    ],
@@ -1018,10 +1018,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/cinnah-64-441"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Craft Pen": {
@@ -1052,7 +1050,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 13,
+   "current_auctions": 14,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/dunun-dunyasi-369"
    ],
@@ -1146,10 +1144,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/fetva-osmanli-281"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Fine-art Müzayede": {
@@ -1230,6 +1226,16 @@
    "lots": 0,
    "current_auctions": 0,
    "house_pages": [],
+   "note": "house page not found (no current auction on the portal?)"
+  },
+  "muzayedeapp: Hattusha ART": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/hattusha-art-232"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Havza Sanat": {
@@ -1552,10 +1558,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/tempus-antik-400"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Tepe Müzayede": {
@@ -1702,6 +1706,6 @@
   }
  },
  "skip": [],
- "added": 230,
+ "added": 0,
  "total": 53126
 }
