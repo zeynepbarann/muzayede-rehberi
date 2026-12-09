@@ -7,15 +7,17 @@
     "sync": "cap sync",
     "android": "cap open android",
     "ios": "cap open ios",
-    "icons": "capacitor-assets generate --iconBackgroundColor #0c0b09 --splashBackgroundColor #ffffff"
+    "icons": "capacitor-assets generate --iconBackgroundColor #C9A24A --iconBackgroundColorDark #C9A24A --splashBackgroundColorDark #111110 --splashBackgroundColor #ffffff"
   },
   "dependencies": {
+    "@capacitor-firebase/authentication": "^6.3.1",
     "@capacitor/android": "^6.2.0",
     "@capacitor/app": "^6.0.2",
     "@capacitor/core": "^6.2.0",
     "@capacitor/ios": "^6.2.0",
     "@capacitor/splash-screen": "^6.0.3",
-    "@capacitor/status-bar": "^6.0.2"
+    "@capacitor/status-bar": "^6.0.2",
+    "firebase": "^11.10.0"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",

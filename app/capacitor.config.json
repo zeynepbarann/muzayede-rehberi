@@ -1,6 +1,6 @@
 {
   "appId": "com.art1622.app",
-  "appName": "1622 art",
+  "appName": "16/22 art",
   "webDir": "www",
   "server": {
     "url": "https://1622art.com/?app=1",
@@ -16,9 +16,29 @@
   },
   "backgroundColor": "#ffffff",
   "plugins": {
-    "SplashScreen": { "launchShowDuration": 600, "backgroundColor": "#ffffff", "showSpinner": false },
-    "StatusBar": { "style": "LIGHT", "backgroundColor": "#ffffff", "overlaysWebView": false }
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "backgroundColor": "#ffffff",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#ffffff",
+      "overlaysWebView": false
+    },
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com",
+        "apple.com"
+      ]
+    }
   },
-  "ios": { "contentInset": "always", "limitsNavigationsToAppBoundDomains": false },
-  "android": { "allowMixedContent": false }
+  "ios": {
+    "contentInset": "always",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
 }

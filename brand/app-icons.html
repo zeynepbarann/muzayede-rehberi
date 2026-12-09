@@ -1,0 +1,41 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>16/22 art · uygulama simgeleri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:24px;font:15px/1.5 system-ui,sans-serif;background:#f1efea;color:#111110}.row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+figure{margin:0}figcaption{font-size:12px;color:#666;margin-top:6px}canvas{display:block;width:240px;height:auto;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/20px 20px}</style></head><body>
+<p>Uygulama simgeleri ve açılış ekranları (app/resources). Çizim logos.html ile aynı: altın 1 ve 6, gri 2'ler, aradaki eğik çizgi.
+Yeniden üretmek için bu sayfayı açıp tuvalleri PNG olarak kaydedin, sonra <code>cd app && npm run icons</code>.</p>
+<div class="row" id="R"></div>
+<script>
+const F='"Space Grotesk",Arial,sans-serif',INK='#111110',IVORY='#FDFCFA',GOLD='#C9A24A',GREY='#4A4743';
+const LIGHT={bg:[GOLD,GOLD,GREY,GREY],fg:[INK,INK,'#fff','#fff'],slash:INK,art:INK};
+const DARK={bg:[GOLD,GOLD,'#5A5651','#5A5651'],fg:[INK,INK,'#fff','#fff'],slash:'#F6F1E7',art:'#F6F1E7'};
+function ctr(c,ch,cx,cy,font,fill){c.font=font;c.fillStyle=fill;c.textBaseline='alphabetic';c.textAlign='left';const m=c.measureText(ch),w=m.actualBoundingBoxLeft+m.actualBoundingBoxRight;
+ c.fillText(ch,cx-w/2+m.actualBoundingBoxLeft,cy+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)}
+function slash(c,cx,cy,h,w,col){c.save();c.translate(cx,cy);c.transform(1,0,-0.36,1,0,0);c.fillStyle=col;c.fillRect(-w/2,-h/2,w,h);c.restore()}
+const GAP=.62;
+function rowW(u){return u*(4+GAP)}
+function row(c,x,y,u,P){const xs=[x,x+u,x+2*u+GAP*u,x+3*u+GAP*u];'1622'.split('').forEach((d,i)=>{c.fillStyle=P.bg[i];c.fillRect(xs[i],y,u+.5,u);ctr(c,d,xs[i]+u/2,y+u/2,`700 ${u*.62}px ${F}`,P.fg[i])});slash(c,x+2*u+GAP*u/2,y+u/2,u*.92,u*.085,P.slash)}
+function cv(w,h){const k=document.createElement('canvas');k.width=w;k.height=h;return k}
+const OUT={};
+/* the square mark: the four cells of the logo stacked 16 over 22, the slash where they meet.
+   s = how far the cells reach from the centre (0.5 = to the edges); digits sit at the cell centres */
+function mark(c,S,s,{bg=true,fg=true}={}){const u=S*s,x=S/2-u,y=S/2-u;
+ if(bg){c.fillStyle=GOLD;c.fillRect(x,y,2*u,u);c.fillStyle=GREY;c.fillRect(x,y+u,2*u,u)}
+ if(fg){const f=`700 ${u*.62}px ${F}`;ctr(c,'1',x+u/2,y+u/2,f,INK);ctr(c,'6',x+1.5*u,y+u/2,f,INK);ctr(c,'2',x+u/2,y+1.5*u,f,'#fff');ctr(c,'2',x+1.5*u,y+1.5*u,f,'#fff');
+  slash(c,S/2,S/2,u*.5,u*.08,IVORY)}}
+function make(name,w,h,draw){const k=cv(w,h),c=k.getContext('2d');draw(c);OUT[name]=k;return k}
+function splash(c,S,P,bgCol){c.fillStyle=bgCol;c.fillRect(0,0,S,S);const u=190,af=`700 ${u}px ${F}`;c.font=af;c.letterSpacing=(-u*.05)+'px';
+ const aw=c.measureText('art').width,W=rowW(u)+u*.24+aw,x=(S-W)/2,y=(S-u)/2;row(c,x,y,u,P);
+ c.fillStyle=P.art;c.textBaseline='alphabetic';c.textAlign='left';const m=c.measureText('art');c.fillText('art',x+rowW(u)+u*.24,y+u/2+m.actualBoundingBoxAscent/2);c.letterSpacing='0px'}
+async function go(){await Promise.all(['400','700'].map(w=>document.fonts.load(`${w} 100px "Space Grotesk"`)));
+ const R=document.getElementById('R'),add=(k,cap)=>{const f=document.createElement('figure');f.appendChild(k);const fc=document.createElement('figcaption');fc.textContent=cap;f.appendChild(fc);R.appendChild(f)};
+ add(make('icon-only',1024,1024,c=>mark(c,1024,.5)),'icon-only.png · iOS ve eski Android simgesi');
+ add(make('icon',1024,1024,c=>mark(c,1024,.5)),'icon.png · 1024×1024 (mağaza)');
+ /* Android adaptive icons: the launcher shows only the middle ~66%, so the digits move in; the colours run to the edges */
+ add(make('icon-background',1024,1024,c=>{c.fillStyle=GOLD;c.fillRect(0,0,1024,512);c.fillStyle=GREY;c.fillRect(0,512,1024,512)}),'icon-background.png · Android');
+ add(make('icon-foreground',1024,1024,c=>mark(c,1024,.29,{bg:false})),'icon-foreground.png · Android');
+ add(make('splash',2732,2732,c=>splash(c,2732,LIGHT,'#ffffff')),'splash.png · 2732×2732');
+ add(make('splash-dark',2732,2732,c=>splash(c,2732,DARK,INK)),'splash-dark.png');
+ window.READY=true}
+go();
+</script></body></html>
