@@ -1342,6 +1342,17 @@ body:not([data-at=pdf]) #pdfSec,body[data-at=pdf] #acctInbox,body[data-at=pdf] #
 .nvl .nv-x button{min-height:40px;font:400 19px/1.2 var(--serif)!important;color:var(--muted)!important}
 .nvl .nv-x button:hover{color:var(--ink)!important}
 .nvl .nv-x .nv-c{font-family:var(--sans)}
+/* ===== laptops: the top bar scrolls away with the page; floating chips then sit at the very top ===== */
+@media(min-width:900px){header{position:relative}html:root{--hdr:0px!important}.ar-tags{top:0!important}}
+/* ===== the search panel is just the search bar and a round "Bu sayfada / Her yerde" choice ===== */
+.gs-tags{display:none!important}
+.gs-sc button{height:38px;padding:0 16px;margin-right:8px;border:1px solid rgba(17,17,16,.12)!important;border-radius:999px!important;background:#fff;color:var(--ink);font:500 13px var(--sans)}
+.gs-sc button.on{background:#111110;color:#fff;border-color:#111110!important;box-shadow:0 8px 20px rgba(17,17,16,.22)}
+:root[data-theme=dark] .gs-sc button{background:var(--surface-2,#1a1917);color:var(--ink)}
+:root[data-theme=dark] .gs-sc button.on{background:var(--ink);color:var(--bg)}
+/* ===== floating chips scroll sideways: by finger, mouse wheel or dragging ===== */
+.ar-tags{pointer-events:auto;touch-action:pan-x pan-y;cursor:grab}
+.ar-tags.drag{cursor:grabbing;user-select:none}
 </style></head><body>
 <header><div class="hrow"><button type="button" class="iconbtn" id="menuBtn" aria-label="Menü" aria-haspopup="dialog" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
 <div class="logo" id="home" role="link" tabindex="0" aria-label="16/22 art, ana sayfa"><span class="tl" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><span class="tl-art" aria-hidden="true">art</span></div>
@@ -1966,7 +1977,7 @@ function render(){if(view=='fav'){renderFav();return}foPaint();if(!D.lots.length
  $('fN').textContent=act.length||'';$('fabN').textContent=act.length||'';
  $('activeF').innerHTML=act.length?act.map(([k,t])=>`<span class="chip" data-rmf="${esc(k)}" title="Kaldır">${esc(t)} ✕</span>`).join('')+(act.length>1?'<span class="chip ghost" data-act="reset">Hepsini temizle</span>':''):'';
  if(!n){$('g').innerHTML=`<div class="empty"><div class="big">Bu seçimlerle eser yok</div>Filtreleri azaltmayı ya da üstteki genel aramayı deneyin.<div class="acts"><button type="button" class="btn pri" data-act="reset">Filtreleri temizle</button></div></div>`;$('more').style.display='none';return}
- if(!act.length&&F.sort=='end'){renderHouses();return}
+ if(F.sort=='end'){renderHouses();return}
  more(24)}
 /* the untouched auctions page: one quiet row per house, two works from different artists, swipe for more */
 const HS_ROW=8;
@@ -2558,6 +2569,12 @@ const arRow=([a,L])=>{const name=AX.A[a]||'Adı bilinmeyen';return `<section cla
 document.addEventListener('click',e=>{const b=e.target.closest('[data-arx]');if(!b)return;const a=+b.dataset.arx,g=ARG.find(x=>x[0]===a),sec=b.closest('.ar-row');if(!g||!sec)return;const open=sec.querySelector('.ar-open');
  if(open){open.outerHTML=`<div class="hs-r">${g[1].slice(0,AR_ROW).map(arCard).join('')}${g[1].length>AR_ROW?`<button type="button" class="hs-more" data-arx="${a}"><b>+${(g[1].length-AR_ROW).toLocaleString('tr-TR')}</b><span>Tümünü gör</span></button>`:''}</div>`;sec.querySelector('.hs-h em').textContent='Tümünü gör';return}
  if(g[1].length<=AR_ROW)return;sec.querySelector('.hs-r').outerHTML=`<div class="ar-open">${g[1].slice(0,400).map(arCard).join('')}</div>`;sec.querySelector('.hs-h em').textContent='Daralt'});
+/* floating chip bars: a vertical mouse wheel moves them sideways, and they can be dragged with the mouse */
+document.addEventListener('wheel',e=>{const b=e.target.closest&&e.target.closest('.ar-tags');if(!b||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;const max=b.scrollWidth-b.clientWidth;if(max<=0)return;const to=Math.max(0,Math.min(max,b.scrollLeft+e.deltaY));if(to===b.scrollLeft)return;e.preventDefault();b.scrollLeft=to},{passive:false});
+let chipDrag=null;
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;const b=e.target.closest&&e.target.closest('.ar-tags');if(b)chipDrag={b,x:e.clientX,l:b.scrollLeft,moved:false}});
+document.addEventListener('pointermove',e=>{if(!chipDrag)return;const dx=e.clientX-chipDrag.x;if(Math.abs(dx)>5){chipDrag.moved=true;chipDrag.b.classList.add('drag')}if(chipDrag.moved)chipDrag.b.scrollLeft=chipDrag.l-dx});
+document.addEventListener('pointerup',()=>{if(!chipDrag)return;const d=chipDrag;d.b.classList.remove('drag');chipDrag=null;if(d.moved)document.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault()},{capture:true,once:true})});
 /* ⋯ on a page's title line: the few choices that page has */
 const PM={lots:()=>[['h','Sırala'],...[...$('sort').options].map(o=>['s',o.textContent,o.value,F.sort==o.value]),['r'],['a','Filtrele'+(activeList().length?' ('+activeList().length+')':''),()=>openFilters()]],
  houses:()=>[['h','Sırala'],...[...$('hSort').options].map(o=>['hs',o.textContent,o.value,$('hSort').value==o.value]),...(PDF.on?[['r'],['a','＋ Bağlantı ekle',()=>$('addOpen2').click()]]:[])],
