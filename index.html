@@ -1280,6 +1280,50 @@ body:not([data-at=pdf]) #pdfSec,body[data-at=pdf] #acctInbox,body[data-at=pdf] #
 /* ===== the search switch is on every page; where a page has nothing of its own to search, "Bu sayfada" is greyed ===== */
 .gs-sc button:disabled{opacity:.38;cursor:default}
 .pv-q{display:flex;align-items:baseline;gap:14px;margin:0 0 18px;font-size:14.5px;color:var(--muted)}.pv-q b{color:var(--ink);font-weight:500}.pv-q button{border:0;background:none;padding:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font:inherit;cursor:pointer}
+/* ===== menu: Hesabım opens its own options in place; Yönetim (09) is there only for admins ===== */
+#nvAdm,#nvAdmX,.nv-x .nv-adm{display:none}
+.is-adm #nvAdm{display:flex}.is-adm #nvAdmX{display:grid}.is-adm .nv-x .nv-adm{display:flex}
+#mAdd{display:none!important}
+.nvl [data-x]::after{content:"+";margin-left:auto;font:300 22px/1 var(--sans);color:var(--muted);transition:transform .3s cubic-bezier(.16,1,.3,1)}
+.nvl [data-x][aria-expanded=true]::after{transform:rotate(45deg)}
+.nv-c{margin-left:10px;font:600 12px/1 var(--sans);color:var(--muted)}.nv-c:empty{display:none}
+.nv-x{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s cubic-bezier(.16,1,.3,1)}
+.nv-x>div{overflow:hidden;min-height:0}
+.nv-x.open{grid-template-rows:1fr}
+.nvl .nv-x button{counter-increment:none;display:flex;align-items:center;width:100%;min-height:46px;padding:0 0 0 54px!important;border:0!important;background:none;color:var(--ink-2,#3a3936);font:400 17px var(--sans)!important;letter-spacing:0!important}
+.nvl .nv-x button::before{content:none!important}
+.nvl .nv-x button:last-child{margin-bottom:10px}
+@media (prefers-reduced-motion:reduce){.nv-x,.nvl [data-x]::after{transition:none}}
+/* ===== landing page: a quiet salon wall of works on sale now, and the sections as a typographic list ===== */
+#v-home .tl-sq{display:none}
+#v-home .cat-head{display:block;text-align:left;margin:18px 0 26px}
+#v-home .cat-head h1{font:400 clamp(38px,10.5vw,64px)/1.02 var(--serif);letter-spacing:-.015em;max-width:12ch;animation:hwIn 1.1s cubic-bezier(.16,1,.3,1) both}
+#v-home .cat-head h1 span{display:block;font-style:italic;color:var(--ink)!important}
+#v-home .cat-head p{margin:14px 0 0;font-size:15.5px;max-width:36ch;animation:hwIn 1.1s .15s cubic-bezier(.16,1,.3,1) both}
+@keyframes hwIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hw{margin:0 0 30px;cursor:pointer;animation:hwIn 1.2s .25s cubic-bezier(.16,1,.3,1) both}
+.hw-f{position:relative;aspect-ratio:4/3;overflow:hidden;background:color-mix(in srgb,var(--ink) 5%,var(--bg))}
+.hw-f img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:22px;opacity:0;transform:scale(1.035);transition:opacity 1.8s ease,transform 10s linear;filter:drop-shadow(0 10px 18px rgba(0,0,0,.18))}
+.hw-f img.on{opacity:1;transform:scale(1)}
+.hw-c{display:flex;justify-content:space-between;gap:16px;margin-top:10px;font-size:13px;color:var(--muted)}
+.hw-c b{font:italic 400 17px/1.2 var(--serif);color:var(--ink)}
+.hw-c span{text-align:right}
+.hw:empty{display:none}
+#v-home .cats{display:block;border-top:1px solid var(--ink);gap:0}
+#v-home .cat{grid-column:auto;position:static;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;min-height:0;padding:17px 0;border:0;border-bottom:1px solid var(--line);background:none}
+#v-home .cat::before{content:none}
+#v-home .cat .cat-t{flex:1;width:auto}
+#v-home .cat b{font:400 clamp(27px,7.4vw,36px)/1.08 var(--serif);letter-spacing:-.01em}
+#v-home .cat small{display:block;margin-top:4px;font-size:13.5px;-webkit-line-clamp:unset}
+#v-home .cat i{position:static;font:300 20px/1 var(--sans);color:var(--muted);transition:transform .3s cubic-bezier(.16,1,.3,1)}
+#v-home .cat:hover i{transform:translateX(4px)}
+#v-home .cat:nth-child(n+5){padding:13px 0}
+#v-home .cat:nth-child(n+5) b{font-size:21px}
+#v-home .cat:nth-child(n+5) small{display:none}
+#v-home .cat:nth-child(5){margin-top:0;border-top:0}
+@media(min-width:900px){#v-home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);column-gap:64px;align-items:start}
+ #v-home .cat-head,#v-home .cats{grid-column:1}#v-home .hw{grid-column:2;grid-row:1/span 2;position:sticky;top:96px;margin-top:18px}}
+@media (prefers-reduced-motion:reduce){#v-home .cat-head h1,#v-home .cat-head p,.hw{animation:none}.hw-f img{transition:opacity .01s;transform:none}}
 </style></head><body>
 <header><div class="hrow"><button type="button" class="iconbtn" id="menuBtn" aria-label="Menü" aria-haspopup="dialog" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
 <div class="logo" id="home" role="link" tabindex="0" aria-label="16/22 art, ana sayfa"><span class="tl" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><span class="tl-art" aria-hidden="true">art</span></div>
@@ -1299,7 +1343,10 @@ body:not([data-at=pdf]) #pdfSec,body[data-at=pdf] #acctInbox,body[data-at=pdf] #
   <button type="button" data-v="img"><svg class="cam" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h4l1.5-2.5h7L17 8h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>Görsel ile ara</button>
   <button type="button" data-v="col">Koleksiyonum</button>
   <button type="button" data-v="sat">Satış</button>
-  <button type="button" data-v="acct" id="nvAcct">Hesabım</button>
+  <button type="button" data-x="acct" id="nvAcct" aria-expanded="false">Hesabım<span class="nv-c" id="nvAcctN"></span></button>
+  <div class="nv-x" id="nvAcctX"><div><button type="button" data-xa="inbox">Gelen kutusu<span class="nv-c" id="nvInN"></span></button><button type="button" data-xa="fav">Favorilerim</button><button type="button" data-xa="col">Koleksiyonum</button><button type="button" data-xa="sell">Satıcı sayfam</button><button type="button" data-xa="pdf" class="nv-adm">Kataloglarım</button><button type="button" data-xa="set">Ayarlar</button></div></div>
+  <button type="button" data-x="adm" id="nvAdm" aria-expanded="false">Yönetim</button>
+  <div class="nv-x" id="nvAdmX"><div><button type="button" data-xa="add-link">Bağlantı ekle</button><button type="button" data-xa="add-pdf">PDF katalog ekle</button><button type="button" data-xa="pdf">Kataloglarım</button><button type="button" data-xa="sellers">Satıcı başvuruları</button></div></div>
   <button type="button" data-v="search" id="tSearch" style="display:none">Arama</button>
  </nav>
  <div class="nv-sub">
@@ -1320,6 +1367,7 @@ body:not([data-at=pdf]) #pdfSec,body[data-at=pdf] #acctInbox,body[data-at=pdf] #
 <nav class="acct-tabs" id="acctTabs" aria-label="Hesabım"><button type="button" data-at="inbox">Gelen kutusu<i id="atN"></i></button><button type="button" data-at="fav">Favorilerim</button><button type="button" data-at="col">Koleksiyonum</button><button type="button" data-at="sell">Satıcı sayfam</button><button type="button" data-at="pdf" id="atPdf" hidden>Kataloglarım<i id="atPdfN"></i></button><button type="button" data-at="set">Ayarlar</button></nav>
 <section class="view" id="v-home">
  <div class="cat-head"><span class="tl tl-sq" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><h1>Türkiye’nin <span>sanat adresi.</span></h1><p>Satıştaki eserler, biten müzayedeler, arşiv ve kataloglar tek yerde.</p></div>
+ <figure class="hw" id="homeWall" aria-label="Şu an satışta olan eserler"></figure>
  <nav class="cats" aria-label="Bölümler">
   <a class="cat" href="#kesfet" data-go="lots"><span class="cat-t"><b>Müzayedeler</b><small id="catLots">Şu an satıştaki eserler</small></span><i aria-hidden="true">→</i></a>
   <a class="cat" href="#gecmis" data-go="past"><span class="cat-t"><b>Geçmiş Müzayedeler</b><small id="catPast">Biten müzayedelerde satılan eserler</small></span><i aria-hidden="true">→</i></a>
@@ -1978,7 +2026,7 @@ $('fOpen').onclick=openFilters;$('fab').onclick=openFilters;$('fClose').onclick=
 let favDirty=false;
 function show(v,quiet,keep){if(!navQuiet){g3Close();bkClose()}const prev=view;if(!quiet&&!keep&&TABHASH[v]&&v!==prev)takeSpot();view=v;document.body.dataset.view=v;document.querySelectorAll('.nvl button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id=='v-'+v));
- if(v=='lots'&&!(keep&&$('g').childElementCount&&!$('g').querySelector('.skc')))ready.then(render);if(v=='fav'&&!(keep&&!favDirty&&$('favBody').childElementCount&&!$('favBody').querySelector('.skc')))ready.then(renderFav);foPaint();if(v=='lb')lbOpenTab();if(v=='past')ready.then(pvRender);if(v=='books')booksRender();if(v=='home')ready.then(renderHome);if(v=='acct'){acctView();acctInbox()}if(v=='col'&&!curRoute.startsWith('koleksiyon='))colView();if(v=='houses')ready.then(()=>{buildHouses();buildSources()});if(v=='sat')queueMicrotask(satView);
+ if(v=='lots'&&!(keep&&$('g').childElementCount&&!$('g').querySelector('.skc')))ready.then(render);if(v=='fav'&&!(keep&&!favDirty&&$('favBody').childElementCount&&!$('favBody').querySelector('.skc')))ready.then(renderFav);foPaint();if(v=='lb')lbOpenTab();if(v=='past')ready.then(pvRender);if(v=='books')booksRender();if(v=='home')ready.then(()=>{renderHome();homeWall()});if(v=='acct'){acctView();acctInbox()}if(v=='col'&&!curRoute.startsWith('koleksiyon='))colView();if(v=='houses')ready.then(()=>{buildHouses();buildSources()});if(v=='sat')queueMicrotask(satView);
  if(TABHASH[v]&&!quiet&&v!==prev)pushNav(TABHASH[v]);if(!keep)window.scrollTo({top:0})}
 document.querySelector('.nvl').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v){menuLeave();show(b.dataset.v)}};$('home').onclick=()=>{resetF(true);show(startView())};
 function filterLots(k,v,quiet){resetF(true);F[k]=v;syncFilterUI();if(view=='lots'&&!quiet)pushNav(TABHASH.lots);show('lots',quiet)}
@@ -2451,9 +2499,27 @@ async function acctInbox(quiet){const box=$('acctInbox');if(!box||!ACCT)return;i
  box.innerHTML=rows.length?rows.map(r=>r[1]).join(''):'<div class="sat-none"><h2>Gelen kutunuz boş</h2><p>Eserlerinize gelen teklifler ve sorular, verdiğiniz tekliflerin yanıtları burada görünür.</p></div>';
  $('atN').textContent=((me.questions||[]).length+(me.offers||[]).filter(o=>o.status==='pending').length+pj.filter(j=>j.status==='review').length)||''}
 $('acctInbox').addEventListener('click',e=>{const b=e.target.closest('[data-ib]');if(!b)return;if(b.dataset.ib=='p'){acctTab('pdf');return}if(b.dataset.ib=='o')SATTAB='o';show('sat');SATED=null;satGo('satici')});
+/* landing page wall: a few works on sale now, one at a time, crossfading slowly */
+let HW=null;
+function homeWall(){const box=$('homeWall');if(!box||!D.lots.length)return;clearInterval(HW);
+ if(!box.dataset.ok){const im=l=>(l.images||[])[0]||l.image,c=D.lots.filter(l=>im(l)&&l.artist&&l.artist.trim());const top=c.sort((a,b)=>(+b._p||0)-(+a._p||0)).slice(0,80);const pick=[];while(pick.length<7&&top.length)pick.push(top.splice(Math.floor(Math.random()*top.length),1)[0]);
+  box.dataset.ok=1;box._l=pick;box.innerHTML=`<div class="hw-f">${pick.map((l,i)=>`<img alt="" decoding="async" ${i?'loading="lazy"':''} src="${esc(im(l))}" onerror="this.remove()">`).join('')}</div><figcaption class="hw-c"><b></b><span></span></figcaption>`;box._i=-1}
+ const step=()=>{const im=[...box.querySelectorAll('.hw-f img')];if(!im.length){box.innerHTML='';return}box._i=(box._i+1)%im.length;im.forEach((x,j)=>x.classList.toggle('on',j===box._i));const l=box._l[box._i]||{};box.querySelector('.hw-c b').textContent=l.artist||'';box.querySelector('.hw-c span').textContent=['Şu an satışta',houseName(l.site)].filter(Boolean).join(' · ');box._k=l.key};
+ step();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)HW=setInterval(()=>{if(view!=='home'||document.hidden){clearInterval(HW);return}step()},6500)}
+$('homeWall').onclick=()=>{const k=$('homeWall')._k;if(k&&byKey[k])openLot(k);else show('lots')};
+/* menu: Hesabım and Yönetim open in place */
+const nvX=(b,open)=>{const x=$(b.id+'X');open=open??b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',open);x.classList.toggle('open',open)};
+$('nvAcct').addEventListener('click',()=>{if(!ACCT){menuLeave();show('acct');return}nvX($('nvAcct'))});
+$('nvAdm').addEventListener('click',()=>nvX($('nvAdm')));
+document.querySelectorAll('.nv-x').forEach(x=>x.addEventListener('click',e=>{const b=e.target.closest('[data-xa]');if(!b)return;const a=b.dataset.xa;menuLeave();
+ if(a=='add-link'||a=='add-pdf'){openAdd();addPanel(a=='add-pdf'?'pdf':'link');return}
+ if(a=='sellers'){show('sat');SATED=null;satGo('satis-yonetim');return}
+ if(a=='fav'||a=='col'){show(a);return}if(a=='sell'){show('sat');SATED=null;satGo('satici');return}acctTab(a)}));
+const nvCounts=()=>{const n=$('atN')?$('atN').textContent:'';$('nvInN').textContent=n;$('nvAcctN').textContent=n};
+new MutationObserver(nvCounts).observe($('atN'),{childList:true,characterData:true,subtree:true});
 /* ⋯ on a page's title line: the few choices that page has */
 const PM={lots:()=>[['h','Sırala'],...[...$('sort').options].map(o=>['s',o.textContent,o.value,F.sort==o.value]),['r'],['a','Filtrele'+(activeList().length?' ('+activeList().length+')':''),()=>openFilters()]],
- houses:()=>[['h','Sırala'],...[...$('hSort').options].map(o=>['hs',o.textContent,o.value,$('hSort').value==o.value]),['r'],['a','＋ Bağlantı ekle',()=>$('addOpen2').click()]],
+ houses:()=>[['h','Sırala'],...[...$('hSort').options].map(o=>['hs',o.textContent,o.value,$('hSort').value==o.value]),...(PDF.on?[['r'],['a','＋ Bağlantı ekle',()=>$('addOpen2').click()]]:[])],
  fav:()=>[['a','★ Sanatçıları düzenle',()=>$('pickOpen').click()]]};
 function pmOpen(b){const m=$('pm'),items=PM[b.dataset.pm]();m._items=items;m._for=b;m.innerHTML=items.map((it,i)=>it[0]=='h'?`<small>${esc(it[1])}</small>`:it[0]=='r'?'<hr>':`<button type="button" role="menuitem" data-pmi="${i}" class="${it[3]?'on':''}">${esc(it[1])}</button>`).join('');m.hidden=false;const r=b.getBoundingClientRect();m.style.top=(r.bottom+6+scrollY)+'px';m.style.right=Math.max(8,document.documentElement.clientWidth-r.right)+'px'}
 document.addEventListener('click',e=>{const m=$('pm'),b=e.target.closest('[data-pm]');if(b){if(m.hidden||m._for!==b)pmOpen(b);else m.hidden=true;return}const it=e.target.closest('[data-pmi]');if(it){const x=m._items[+it.dataset.pmi];m.hidden=true;if(x[0]=='s')setF('sort',x[2]);else if(x[0]=='hs'){$('hSort').value=x[2];buildHouses()}else x[2]();return}if(!m.hidden)m.hidden=true});
