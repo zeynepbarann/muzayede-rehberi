@@ -7,6 +7,7 @@
     "sync": "cap sync",
     "android": "cap open android",
     "ios": "cap open ios",
+    "mac": "bash open-ios.command",
     "icons": "capacitor-assets generate --iconBackgroundColor #C9A24A --iconBackgroundColorDark #C9A24A --splashBackgroundColorDark #111110 --splashBackgroundColor #ffffff"
   },
   "dependencies": {

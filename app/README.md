@@ -86,6 +86,11 @@ These two files are not secret in the usual sense, but keep them out of public r
 
 ## Building
 
+**On a Mac, the easy way:** double-click `app/open-ios.command` (or run `npm run mac` in `app/`). It installs CocoaPods if
+missing, runs `npm install`, `npx cap sync ios` and `pod install`, then opens `App.xcworkspace` in Xcode. Always open the
+`.xcworkspace`, never `App.xcodeproj`: without the pods, Xcode says "unable to open base configuration reference".
+If macOS blocks the double-click, right-click it → Open.
+
 ```
 cd app
 npm install
