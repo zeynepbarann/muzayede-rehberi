@@ -1323,6 +1323,24 @@ body:not([data-at=pdf]) #pdfSec,body[data-at=pdf] #acctInbox,body[data-at=pdf] #
 @media(min-width:900px){#v-home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);column-gap:64px;align-items:start}
  #v-home .cat-head,#v-home .cats{grid-column:1}#v-home .hw{grid-column:2;grid-row:1/span 2;position:sticky;top:96px;margin-top:18px}}
 @media (prefers-reduced-motion:reduce){#v-home .cat-head h1,#v-home .cat-head p,.hw{animation:none}.hw-f img{transition:opacity .01s;transform:none}}
+/* ===== floating round bars on Müzayedeler, Geçmiş Müzayedeler, Arşiv and Kitaplar: image search and search first, then kinds of art ===== */
+.fx-bar{top:var(--hdr)!important}
+.ar-tag.ar-ic{width:38px;padding:0;justify-content:center;gap:0}
+.ar-tag.ar-ic.img{background:#111110;color:#fff;border-color:#111110}
+:root[data-theme=dark] .ar-tag.ar-ic.img{background:var(--ink);color:var(--bg)}
+.fx-bar:empty{display:none}
+.gs-tags.bk button:not([data-img]),.gs-tags.bk .gs-img{display:none}
+/* Arşiv → Eserler: one row per artist, A to Z; "Tümünü gör" opens the row in place */
+#lbSeg [data-s=a]{display:none!important}
+.ar-row .card .artist{display:none}
+#arG.ar-rows{display:block}
+.ar-row .hs-r .card{min-width:0}
+.ar-row .ar-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:700px){.ar-row .ar-open{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* menu sub-items: the same serif as the menu, smaller and lighter */
+.nvl .nv-x button{min-height:40px;font:400 19px/1.2 var(--serif)!important;color:var(--muted)!important}
+.nvl .nv-x button:hover{color:var(--ink)!important}
+.nvl .nv-x .nv-c{font-family:var(--sans)}
 </style></head><body>
 <header><div class="hrow"><button type="button" class="iconbtn" id="menuBtn" aria-label="Menü" aria-haspopup="dialog" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
 <div class="logo" id="home" role="link" tabindex="0" aria-label="16/22 art, ana sayfa"><span class="tl" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><span class="tl-art" aria-hidden="true">art</span></div>
@@ -1418,6 +1436,7 @@ body:not([data-at=pdf]) #pdfSec,body[data-at=pdf] #acctInbox,body[data-at=pdf] #
 </section>
 <section class="view" id="v-lots">
  <div class="vhead"><div><h1>Müzayedeler</h1><p class="muted"><span id="stats">Yükleniyor…</span> <span class="tip-wrap" id="statsTip"></span></p></div><button type="button" class="fo" data-fo aria-pressed="false" title="Yalnızca favorilerim" aria-label="Yalnızca favorilerim"><span aria-hidden="true">★</span><b>Favorilerim</b></button><button type="button" class="iconbtn pmb" data-pm="lots" aria-label="Seçenekler" aria-haspopup="menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+ <div class="ar-tags fx-bar" id="lotsTags" role="group" aria-label="Teknikler"></div>
  <div class="bar"><button type="button" class="btn fbtn" id="fOpen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg> Filtrele <span class="badge-n" id="fN"></span></button>
   <label class="sortl">Sırala <select class="fld sm" id="sort"><option value="end">Bitişi en yakın</option><option value="pa">En ucuz</option><option value="pd">En pahalı</option><option value="bids">En çok pey alan</option><option value="artist">Sanatçı (A–Z)</option><option value="ppc">cm² başına en ucuz</option></select></label><input class="fld" id="lq" type="search" autocomplete="off" placeholder="Müzayedelerde ara" aria-label="Müzayedelerde ara"></div>
  <div class="active-f" id="activeF"></div>
@@ -1435,7 +1454,7 @@ body:not([data-at=pdf]) #pdfSec,body[data-at=pdf] #acctInbox,body[data-at=pdf] #
 <section class="view" id="v-lb">
  <div class="ar-head"><div><h1>Arşiv</h1><p id="lbnote">Arşiv yükleniyor…</p></div><div class="ar-total"><b id="arTotal">—</b><span>eser</span></div><button type="button" class="fo" data-fo aria-pressed="false" title="Yalnızca favorilerim" aria-label="Yalnızca favorilerim"><span aria-hidden="true">★</span><b>Favorilerim</b></button><button type="button" class="iconbtn" id="arSBtn" aria-label="Arşivde ara" aria-expanded="false"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
  <div class="ar-search"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lbq" type="search" autocomplete="off" placeholder="Arşivde ara" aria-label="Arşivde ara"><button type="button" id="arClr" aria-label="Aramayı temizle" hidden>×</button></div>
- <div class="ar-tabs" id="lbSeg" role="tablist"><button type="button" data-s="a" class="on">Sanatçılar<i id="arNa"></i></button><button type="button" data-s="w">Eserler<i id="arNw"></i></button><button type="button" data-s="e">Sergiler<i id="arNe"></i></button><button type="button" data-s="g">Galeriler<i id="arNg"></i></button></div>
+ <div class="ar-tabs" id="lbSeg" role="tablist"><button type="button" data-s="a">Sanatçılar<i id="arNa"></i></button><button type="button" data-s="w" class="on">Eserler<i id="arNw"></i></button><button type="button" data-s="e">Sergiler<i id="arNe"></i></button><button type="button" data-s="g">Galeriler<i id="arNg"></i></button></div>
  <div class="ar-tags" id="arTags" role="group" aria-label="Etiketler"></div>
  <div class="ar-bar" id="arBar"><span id="arCount"></span><select class="fld sm" id="arSort" aria-label="Sırala"><option value="new">En yeni</option><option value="old">En eski</option><option value="pd">En pahalı</option><option value="pa">En ucuz</option><option value="az">Sanatçı (A–Z)</option></select></div>
  <div class="lbf" id="exf" style="display:none"><select class="fld" id="lbcity"><option value="">Tüm şehirler</option></select><select class="fld" id="lbgal"><option value="">Tüm galeriler</option></select><input class="fld" id="lbfrom" type="date" title="Başlangıç (en erken)"><input class="fld" id="lbto" type="date" title="Başlangıç (en geç)"><select class="fld" id="lbsort"><option value="new">En yeni</option><option value="old">En eski</option></select></div>
@@ -1450,11 +1469,13 @@ body:not([data-at=pdf]) #pdfSec,body[data-at=pdf] #acctInbox,body[data-at=pdf] #
 </section>
 <section class="view" id="v-past">
  <div class="ar-head"><div><h1>Geçmiş Müzayedeler</h1></div><div class="ar-total"><b id="pvN">—</b><span>eser</span></div><button type="button" class="fo" data-fo aria-pressed="false" title="Yalnızca favorilerim" aria-label="Yalnızca favorilerim"><span aria-hidden="true">★</span><b>Favorilerim</b></button></div>
+ <div class="ar-tags fx-bar" id="pvTags" role="group" aria-label="Teknikler"></div>
  <div id="pvBody"></div>
 </section>
 <section class="view" id="v-books">
  <div class="ar-head"><div><h1>Kitaplar</h1></div><div class="ar-total"><b id="bksN">—</b><span>kitap</span></div></div>
  <div class="bks-q"><input class="fld" id="bksQ" type="search" placeholder="Kitaplarda ara: sanatçı, kitap adı, yayınevi, yıl…" autocomplete="off" aria-label="Kitaplarda ara"></div>
+ <div class="ar-tags fx-bar" id="bkTags" role="group" aria-label="Seçenekler"></div>
  <div class="hs-list" id="bksBody"></div>
 </section>
 <section class="view" id="v-kitap"><div id="kitapPage"></div></section>
@@ -2000,7 +2021,7 @@ function renderFav(){const el=$('favBody');if(!D.lots.length)return;favDirty=fal
   (none.length&&names.length?`<div class="nolive"><h4>Şu an satışta eseri olmayanlar</h4><p class="muted">Eserleri müzayedeye çıkınca yukarıda görünür.</p><div class="tags">${none.map(n=>`<a class="tag" href="#artist=${encodeURIComponent(n)}" data-artist="${esc(n)}">${esc(n)}</a>`).join('')}</div></div>`:'');requestAnimationFrame(renderFavDone)}
 $('g').addEventListener('click',e=>{const h=e.target.closest('[data-hsite]');if(h)openHouse(h.dataset.hsite)});$('more').onclick=()=>more();new IntersectionObserver(es=>{if(es[0].isIntersecting&&view=='lots'&&shown<curList.length)more()},{rootMargin:'800px'}).observe($('sentinel'));
 /* filters wiring */
-const setF=(k,v)=>{F[k]=v;syncFilterUI();render()};
+const setF=(k,v)=>{F[k]=v;syncFilterUI();render();if(typeof lotsTags=='function')lotsTags()};
 function syncFilterUI(){$('q').value=F.q;if(document.activeElement!==$('lq'))$('lq').value=F.q;$('sort').value=F.sort;$('site').value=F.site;$('artist').value=F.artist;$('tech').value=F.tech||'';
  $('fFav').checked=F.fav;$('fBuy').checked=F.type=='buy-now';$('fLb').checked=F.lb;
  $('pmin').value=F.pmin||'';$('pmax').value=F.pmax<Infinity?F.pmax:'';
@@ -2025,7 +2046,7 @@ $('fOpen').onclick=openFilters;$('fab').onclick=openFilters;$('fClose').onclick=
 let favDirty=false;
 function show(v,quiet,keep){if(!navQuiet){g3Close();bkClose()}const prev=view;if(!quiet&&!keep&&TABHASH[v]&&v!==prev)takeSpot();view=v;document.body.dataset.view=v;document.querySelectorAll('.nvl button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id=='v-'+v));
- if(v=='lots'&&!(keep&&$('g').childElementCount&&!$('g').querySelector('.skc')))ready.then(render);if(v=='fav'&&!(keep&&!favDirty&&$('favBody').childElementCount&&!$('favBody').querySelector('.skc')))ready.then(renderFav);foPaint();if(v=='lb')lbOpenTab();if(v=='past')ready.then(pvRender);if(v=='books')booksRender();if(v=='home')ready.then(()=>{renderHome();homeWall()});if(v=='acct'){acctView();acctInbox()}if(v=='col'&&!curRoute.startsWith('koleksiyon='))colView();if(v=='houses')ready.then(()=>{buildHouses();buildSources()});if(v=='sat')queueMicrotask(satView);
+ if(v=='lots'&&!(keep&&$('g').childElementCount&&!$('g').querySelector('.skc')))ready.then(render);if(v=='fav'&&!(keep&&!favDirty&&$('favBody').childElementCount&&!$('favBody').querySelector('.skc')))ready.then(renderFav);foPaint();if(v=='lb')lbOpenTab();if(v=='past')ready.then(pvRender);if(v=='books')booksRender();if(v=='home')ready.then(()=>{renderHome();homeWall()});if(v=='lots')ready.then(lotsTags);if(v=='books')bkTags();if(v=='acct'){acctView();acctInbox()}if(v=='col'&&!curRoute.startsWith('koleksiyon='))colView();if(v=='houses')ready.then(()=>{buildHouses();buildSources()});if(v=='sat')queueMicrotask(satView);
  if(TABHASH[v]&&!quiet&&v!==prev)pushNav(TABHASH[v]);if(!keep)window.scrollTo({top:0})}
 document.querySelector('.nvl').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v){menuLeave();show(b.dataset.v)}};$('home').onclick=()=>{resetF(true);show(startView())};
 function filterLots(k,v,quiet){resetF(true);F[k]=v;syncFilterUI();if(view=='lots'&&!quiet)pushNav(TABHASH.lots);show('lots',quiet)}
@@ -2238,7 +2259,7 @@ function fillCatalog(a){const box=$('lbCatBox');if(!box)return;lbCat(a.id).then(
  $('catQ').oninput=e=>{const q=norm(e.target.value).split(' ').filter(Boolean);L=c.works.filter(w=>{const t=norm([w.t,w.y,w.k,w.s,w.c].join(' '));return q.every(x=>t.includes(x))});draw(true)};
  $('catMore').onclick=()=>draw();draw(true)})}
 /* ===== Lebriz / Sanat Rehberi ===== */
-let LB=null,LBA=null,LBP=null,lbSub='a';
+let LB=null,LBA=null,LBP=null,lbSub='w';
 /* one request even when several callers ask at once: a second copy of LB would break lbMatch(x)===a comparisons */
 let LBLP=null;const lbLoad=()=>LB?Promise.resolve(LB):LBLP||(LBLP=lbFetch().catch(e=>{LBLP=null;throw e}));
 const lbFetch=()=>fetch('data/lebriz_index.json'+V).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>fetch('data/lebriz_extra.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(x=>{const ids=new Set(d.artists.map(a=>a.id));(x||[]).forEach(a=>{if(!ids.has(a.id))d.artists.push({m:0,b:false,ex:0,y:'',...a})});return d})).then(d=>{LB=d;LB.byN={};d.artists.forEach(a=>{a._n=norm(a.n.replace(/\(.*?\)/g,''));LB.byN[a._n]=a;const al=(a.n.match(/\((.*?)\)/)||[])[1];if(al)LB.byN[norm(al)]=LB.byN[norm(al)]||a});LB.byK={};LB.byK2={};LB.byEx={};d.exhibitions.forEach(e=>LB.byEx[e.id]=e);d.artists.forEach(a=>{[a.n,...(a.n.match(/\((.*?)\)/g)||[]).map(x=>x.slice(1,-1))].forEach(nm=>{const k=akey(nm);if(!k)return;LB.byK[k]=LB.byK[k]||a;const k2=k.split(' ').filter(w=>w.length>1).join(' ');(LB.byK2[k2]=LB.byK2[k2]||[]).includes(a)||LB.byK2[k2].push(a)})});LB.keys=Object.keys(LB.byK);return LB});
@@ -2306,7 +2327,7 @@ const arLabel=id=>{const[k,v]=id.split(':');return k=='s'?AR_S[v]:k=='t'?AX.T[v-
 const arFull=r=>r[8]?mir(r[8]):r[6]?IMG_BASE+'/i/'+r[6]+(r[6].includes('.')?'':'.jpg'):'';
 function arCard(n){const r=AX.R[n],name=AX.A[r[0]],full=arFull(r),d=r[2]?String(r[2]).slice(4,6)+'.'+String(r[2]).slice(0,4):'',tech=r[4]>>2?AX.T[(r[4]>>2)-1]:'';
  return `<article class="card"><div class="frame pl ${full?'ph':'noimg'}" data-ar="${n}"${parc(full)}>${pimg(full,name)}</div><div class="body"><div class="lotno">${AX.H[r[1]].startsWith('Katalog:')?'Kitap':'Arşiv'}</div><div class="artist">${name?bLink(name):'<span>Eser</span>'}</div>${tech?`<div class="spec" data-ar="${n}">${esc(tech)}</div>`:''}<div class="crow" data-ar="${n}"><span class="price">${r[3]?TL(r[3]):'—'}</span><span class="left">${d}</span></div><div class="meta">${esc(AX.hs[r[1]])}</div></div></article>`}
-function arMore(){if(lbSub!='w'||!AX||arN>=arList.length)return;const next=arList.slice(arN,arN+30);$('arG').insertAdjacentHTML('beforeend',next.map(arCard).join(''));arN+=next.length}
+function arMore(){if(lbSub!='w'||!AX||arGN>=ARG.length)return;const next=ARG.slice(arGN,arGN+8);$('arG').insertAdjacentHTML('beforeend',next.map(arRow).join(''));arGN+=next.length}
 function arApply(fly){const q=norm($('lbq').value).split(' ').filter(Boolean),R=AX.R,base=[];
  if(q.length&&!AT)arTextLoad().then(()=>{if(view=='lb'&&lbSub=='w')arApply()});
  const favRaw=F.fav?new Set([...favArt].flatMap(n=>{const g=ARL&&ARL.arBy&&ARL.arBy.get(akey(n));return g?g.v:[n]})):null;
@@ -2314,10 +2335,10 @@ function arApply(fly){const q=norm($('lbq').value).split(' ').filter(Boolean),R=
  const groups={};arSel.forEach(id=>(groups[id[0]]=groups[id[0]]||new Set()).add(id));const G=Object.values(groups),cnt=new Map();let L=[];
  for(const i of base){const tg=arTags(R[i]);for(const x of tg)cnt.set(x,(cnt.get(x)||0)+1);if(G.every(g=>tg.some(x=>g.has(x))))L.push(i)}
  const so=$('arSort').value;if(so=='old')L.sort((x,y)=>(!R[x][6]-!R[y][6])||((R[x][2]||9e9)-(R[y][2]||9e9)));else if(so=='pd')L.sort((x,y)=>R[y][3]-R[x][3]);else if(so=='pa')L.sort((x,y)=>(R[x][3]||9e12)-(R[y][3]||9e12));else if(so=='az')L.sort((x,y)=>AX.A[R[x][0]].localeCompare(AX.A[R[y][0]],'tr'));
- arList=L;arN=0;$('arG').innerHTML=L.length?'':`<div class="empty"><div class="big">Bu aramayla eser yok</div>Daha kısa bir kelime deneyin ya da etiketleri kaldırın.</div>`;$('arNw').textContent=L.length.toLocaleString('tr-TR');{const n=L.length.toLocaleString('tr-TR');$('arCount').textContent=n===$('arTotal').textContent&&!arSel.size?'':n+' eser'+(arSel.size?` · ${arSel.size} etiket`:'')}arMore();arDrawTags(cnt,fly)}
+ arList=L;arN=0;{const m=new Map();L.forEach(i=>{const a=R[i][0];if(!m.has(a))m.set(a,[]);m.get(a).push(i)});ARG=[...m].sort((x,y)=>(!AX.A[x[0]])-(!AX.A[y[0]])||AR_ABC.compare(arSortKey(AX.A[x[0]]),arSortKey(AX.A[y[0]])));arGN=0}$('arG').classList.add('ar-rows');$('arG').innerHTML=L.length?'':`<div class="empty"><div class="big">Bu aramayla eser yok</div>Daha kısa bir kelime deneyin ya da etiketleri kaldırın.</div>`;$('arNw').textContent=L.length.toLocaleString('tr-TR');{const n=L.length.toLocaleString('tr-TR');$('arCount').textContent=n===$('arTotal').textContent&&!arSel.size?'':n+' eser'+(arSel.size?` · ${arSel.size} etiket`:'')}arMore();arDrawTags(cnt,fly)}
 function arDrawTags(cnt,fly){const box=$('arTags'),old=new Map();if(fly&&!RM)box.querySelectorAll('[data-art]').forEach(e=>old.set(e.dataset.art,e.getBoundingClientRect()));
  const rank=x=>'stzy'.indexOf(x[0]),ids=[...new Set([...cnt.keys(),...arSel])].sort((a,b)=>(arSel.has(b)-arSel.has(a))||(rank(a)-rank(b))||(a[0]=='y'?b.localeCompare(a):(cnt.get(b)||0)-(cnt.get(a)||0)));
- box.innerHTML=ids.map((id,i)=>`<button type="button" class="ar-tag${arSel.has(id)?' on':''}${arFirst?' in':''}" style="--d:${Math.min(i,14)}" data-art="${id}" aria-pressed="${arSel.has(id)}">${esc(arLabel(id))}<i>${(cnt.get(id)||0).toLocaleString('tr-TR')}</i></button>`).join('');arFirst=false;
+ box.innerHTML=FXI+FXQ+ids.map((id,i)=>`<button type="button" class="ar-tag${arSel.has(id)?' on':''}${arFirst?' in':''}" style="--d:${Math.min(i,14)}" data-art="${id}" aria-pressed="${arSel.has(id)}">${esc(arLabel(id))}<i>${(cnt.get(id)||0).toLocaleString('tr-TR')}</i></button>`).join('');arFirst=false;
  if(old.size)box.querySelectorAll('[data-art]').forEach(e=>{const p=old.get(e.dataset.art);if(!p)return;const n=e.getBoundingClientRect(),dx=p.left-n.left,dy=p.top-n.top;if(dx||dy)e.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:520,easing:'cubic-bezier(.16,1,.3,1)'})})}
 function lbRender(){if(!LB)return;const raw=$('lbq').value,q=norm(raw).split(' ').filter(Boolean),M=t=>q.every(w=>norm(t).includes(w)),W=lbSub=='w';
  ['arTags','arBar','arG','arEnd'].forEach(i=>$(i).hidden=!W);$('lbres').hidden=W;$('arClr').hidden=!raw;$('exf').style.display=lbSub=='e'?'flex':'none';let h='';const f=x=>x.toLocaleString('tr-TR');
@@ -2333,7 +2354,7 @@ function lbTag(k,v){if(k=='c'){if(![...$('lbcity').options].some(o=>o.value==v))
 function lbExh(id,title){lbOpenTab();lbLoad().then(()=>{['lbcity','lbgal','lbfrom','lbto'].forEach(i=>$(i).value='');const e=LB.byEx[id];$('lbq').value=e?e.t:(title||'');lbSetSub('e');closeM();scrollTo({top:0})})}
 const exURL=(id)=>{const e=LB&&LB.byEx[id];return e?wbLink(e.u,e.sn):`https://web.archive.org/web/2023*/lebriz.com/pages/exhibition.aspx*exhID=${id}*`};
 const exLinks=(id,title)=>`${LB&&LB.byEx[id]?`<a href="javascript:;" class="exlink" onclick="lbExh(${+id})">Sanat Rehberi'nde gör</a> · `:''}<a href="${esc(exURL(id))}" target="_blank" rel="noopener">Kaynak ↗</a>`;
-function lbSetSub(s){lbSub=s;arAL=60;document.querySelectorAll('#lbSeg button').forEach(x=>x.classList.toggle('on',x.dataset.s==s));lbRender()}
+function lbSetSub(s){if(s=='a')s='w';lbSub=s;arAL=60;document.querySelectorAll('#lbSeg button').forEach(x=>x.classList.toggle('on',x.dataset.s==s));lbRender()}
 function lbGallery(n){lbOpenTab();lbLoad().then(()=>{$('lbgal').value=n;lbSetSub('e')})}
 function lbArtist(id){return openArtist(null,id)}
 function lbArtistOld(id){Promise.all([lbLoad(),lbDet(),ready]).then(()=>{const a=LB.artists.find(x=>x.id==id);if(!a)return;const d=LBA[id]||{};const live=D.lots.filter(l=>lbMatch(l.artist)===a);
@@ -2516,6 +2537,26 @@ document.querySelectorAll('.nv-x').forEach(x=>x.addEventListener('click',e=>{con
  if(a=='fav'||a=='col'){show(a);return}if(a=='sell'){show('sat');SATED=null;satGo('satici');return}acctTab(a)}));
 const nvCounts=()=>{const n=$('atN')?$('atN').textContent:'';$('nvInN').textContent=n;$('nvAcctN').textContent=n};
 new MutationObserver(nvCounts).observe($('atN'),{childList:true,characterData:true,subtree:true});
+/* the floating bars: image search and the page search come first on every one */
+const FXI=`<button type="button" class="ar-tag ar-ic img" data-fx="img" aria-label="Görsel ile ara" title="Görsel ile ara"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h4l1.5-2.5h7L17 8h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>`,FXQ=`<button type="button" class="ar-tag ar-ic" data-fx="q" aria-label="Ara" title="Bu sayfada ya da her yerde ara"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fx]');if(!b)return;
+ if(b.dataset.fx=='img'){const s=view=='books'||view=='lb'?'bk':'au';show('img');setTimeout(()=>{const t=document.querySelector(`#isSeg [data-iss="${s}"]`);if(t)t.click()},0);return}
+ gsScope='p';$('gsBtn').click();setTimeout(()=>{gsScPaint();$('gq').focus()},30)});
+function lotsTags(){const box=$('lotsTags');if(!box||!D.lots.length)return;const c=new Map();D.lots.forEach(l=>(l._tags||[]).forEach(x=>{if(x.k=='tech')c.set(x.v,(c.get(x.v)||0)+1)}));
+ const L=[...c].sort((a,b)=>(F.tech==b[0])-(F.tech==a[0])||b[1]-a[1]).slice(0,24);
+ box.innerHTML=FXI+FXQ+L.map(([v,n])=>`<button type="button" class="ar-tag${F.tech==v?' on':''}" data-ltech="${esc(v)}" aria-pressed="${F.tech==v}">${esc(v)}<i>${n.toLocaleString('tr-TR')}</i></button>`).join('')}
+$('lotsTags').addEventListener('click',e=>{const b=e.target.closest('[data-ltech]');if(!b)return;const v=b.dataset.ltech;setF('tech',F.tech==v?'':v);lotsTags();$('lotsTags').scrollTo({left:0,behavior:'smooth'})});
+function pvTags(h){const box=$('pvTags');if(!box)return;const c=new Map();(h||[]).forEach(r=>r.t.forEach(t=>{if(t[4])c.set(t[4],(c.get(t[4])||0)+1)}));
+ const L=[...c].sort((a,b)=>(PV.tech==b[0])-(PV.tech==a[0])||b[1]-a[1]).slice(0,24);
+ box.innerHTML=FXI+FXQ+(F.fav||PV.q?'':L.map(([v,n])=>`<button type="button" class="ar-tag${PV.tech==v?' on':''}" data-ptech="${esc(v)}" aria-pressed="${PV.tech==v}">${esc(v)}<i>${n.toLocaleString('tr-TR')}</i></button>`).join(''))}
+$('pvTags').addEventListener('click',e=>{const b=e.target.closest('[data-ptech]');if(!b)return;const v=b.dataset.ptech;PV.tech=PV.tech==v?'':v;pvRender();$('pvTags').scrollTo({left:0,behavior:'smooth'})});
+const bkTags=()=>{const box=$('bkTags');if(box)box.innerHTML=FXQ+`<button type="button" class="ar-tag${F.fav?' on':''}" data-fo aria-pressed="${!!F.fav}">★ Favorilerim</button>`};
+/* Arşiv works as one row per artist */
+const AR_ROW=12;let ARG=[],arGN=0;
+const arRow=([a,L])=>{const name=AX.A[a]||'Adı bilinmeyen';return `<section class="hs ar-row"><button type="button" class="hs-h" data-arx="${a}"><span><b>${esc(name)}</b><small>${L.length.toLocaleString('tr-TR')} eser</small></span><em>${L.length>AR_ROW?'Tümünü gör':''}</em></button><div class="hs-r">${L.slice(0,AR_ROW).map(arCard).join('')}${L.length>AR_ROW?`<button type="button" class="hs-more" data-arx="${a}"><b>+${(L.length-AR_ROW).toLocaleString('tr-TR')}</b><span>Tümünü gör</span></button>`:''}</div></section>`};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-arx]');if(!b)return;const a=+b.dataset.arx,g=ARG.find(x=>x[0]===a),sec=b.closest('.ar-row');if(!g||!sec)return;const open=sec.querySelector('.ar-open');
+ if(open){open.outerHTML=`<div class="hs-r">${g[1].slice(0,AR_ROW).map(arCard).join('')}${g[1].length>AR_ROW?`<button type="button" class="hs-more" data-arx="${a}"><b>+${(g[1].length-AR_ROW).toLocaleString('tr-TR')}</b><span>Tümünü gör</span></button>`:''}</div>`;sec.querySelector('.hs-h em').textContent='Tümünü gör';return}
+ if(g[1].length<=AR_ROW)return;sec.querySelector('.hs-r').outerHTML=`<div class="ar-open">${g[1].slice(0,400).map(arCard).join('')}</div>`;sec.querySelector('.hs-h em').textContent='Daralt'});
 /* ⋯ on a page's title line: the few choices that page has */
 const PM={lots:()=>[['h','Sırala'],...[...$('sort').options].map(o=>['s',o.textContent,o.value,F.sort==o.value]),['r'],['a','Filtrele'+(activeList().length?' ('+activeList().length+')':''),()=>openFilters()]],
  houses:()=>[['h','Sırala'],...[...$('hSort').options].map(o=>['hs',o.textContent,o.value,$('hSort').value==o.value]),...(PDF.on?[['r'],['a','＋ Bağlantı ekle',()=>$('addOpen2').click()]]:[])],
@@ -2526,7 +2567,7 @@ document.addEventListener('click',e=>{const m=$('pm'),b=e.target.closest('[data-
 const GSLOC={lots:v=>setF('q',v),houses:'hQ',fav:'favQ',lb:'lbq',cat:'catQ',books:'bksQ',past:v=>{PV.q=v.trim();pvRender()},sat:v=>{SATQS=v.trim();if(!curRoute||curRoute=='satis')satPaintList()}};let gsScope='p';
 const gsLocal=()=>gsScope=='p'&&!!GSLOC[view];
 function gsSend(v){const t=GSLOC[view];if(!t)return;if(typeof t=='function')t(v);else{const i=$(t);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))}}
-function gsScPaint(){const has=!!GSLOC[view];$('gsSc').hidden=false;$('gsSc').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',has?b.dataset.sc==gsScope:b.dataset.sc=='a');if(b.dataset.sc=='p')b.disabled=!has});$('gsScH').textContent=has&&gsScope=='p'?'Yazıp Enter’a basın':'';$('gq').placeholder=has&&gsScope=='p'?'Bu sayfada ara':'Sanatçı veya eser ara'}
+function gsScPaint(){$('gsTags').classList.toggle('bk',view=='books');const has=!!GSLOC[view];$('gsSc').hidden=false;$('gsSc').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',has?b.dataset.sc==gsScope:b.dataset.sc=='a');if(b.dataset.sc=='p')b.disabled=!has});$('gsScH').textContent=has&&gsScope=='p'?'Yazıp Enter’a basın':'';$('gq').placeholder=has&&gsScope=='p'?'Bu sayfada ara':'Sanatçı veya eser ara'}
 $('gsWrap').addEventListener('input',e=>{if(e.target.id!='gq'||!gsLocal())return;e.stopPropagation();sdClose();gsSend(e.target.value)},true);
 $('gsWrap').addEventListener('keydown',e=>{if(e.target.id=='gq'&&gsLocal()&&e.key=='Enter'){e.stopPropagation();e.preventDefault();gsSend(e.target.value);dismissSearch();$('gq').blur()}},true);
 $('gsSc').addEventListener('mousedown',e=>e.preventDefault());
@@ -2536,7 +2577,7 @@ $('gsBtn').addEventListener('click',()=>{if($('gq').dataset.v!=view){$('gq').val
 $('gsTags').addEventListener('click',e=>{if(!e.target.closest('[data-img]'))return;const b=document.querySelector(`#isSeg [data-iss="${['books','kitap','cat'].includes(view)?'bk':'au'}"]`);if(b)setTimeout(()=>b.click(),0)},true);
 /* ===== favourites-only switch, the same on every main page ===== */
 function foPaint(){document.querySelectorAll('[data-fo]').forEach(b=>{b.classList.toggle('on',!!F.fav);b.setAttribute('aria-pressed',F.fav?'true':'false')})}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-fo]');if(b){if(!F.fav&&!favArt.size){toast('Önce favori sanatçı seçin','★ Sanatçı seç',openPick);return}F.fav=!F.fav;syncFilterUI();foPaint();if(view=='lots')render();else if(view=='past')pvRender();else if(view=='lb'){arAL=60;lbRender()}return}const k=e.target.closest('[data-kitap]');if(k){e.preventDefault();openKitap(k.dataset.kitap)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fo]');if(b){if(!F.fav&&!favArt.size){toast('Önce favori sanatçı seçin','★ Sanatçı seç',openPick);return}F.fav=!F.fav;syncFilterUI();foPaint();if(view=='lots')render();else if(view=='past')pvRender();else if(view=='lb'){arAL=60;lbRender()}else if(view=='books')booksRender();return}const k=e.target.closest('[data-kitap]');if(k){e.preventDefault();openKitap(k.dataset.kitap)}});
 /* ===== Geçmiş Müzayedeler: one quiet row per house, or every past work of the favourite artists ===== */
 let HPT='';const PV={h:null,list:[],n:0};
 const pvLoad=()=>PV.h?Promise.resolve(PV.h):fetch('data/past_houses.json'+V).then(r=>r.ok?r.json():[]).then(d=>PV.h=d).catch(()=>[]);
@@ -2557,8 +2598,8 @@ async function pvSearch(b){const q0=PV.q,q=norm(q0).split(' ').filter(Boolean),b
  if(!PV.list.length&&!hs.length){b.innerHTML=bar+emptyBox('Bu aramaya uyan eser yok','Başka bir sanatçı ya da müzayede evi deneyin.','');return}
  if(PV.list.length)pvFavRows(b);else b.innerHTML='';b.insertAdjacentHTML('afterbegin',bar+'<div id="pvHs"></div>');PVH=hs;PVHN=0;if(hs.length){b.insertAdjacentHTML('beforeend','<div id="pvHMore" class="pv-more" aria-hidden="true"></div>');pvHMore();pvHObs.observe($('pvHMore'))}}
 function pvFavMore(btn){const s=btn.dataset.pvx,r=PV.rows&&PV.rows[s];if(!r)return;const to=Math.min(r.len,r.n+48),h=PV.list.slice(r.st+r.n,r.st+to).map((x,k)=>pvFavTile(x,r.st+r.n+k)).join('');r.n=to;btn.insertAdjacentHTML('beforebegin',h);if(r.n>=r.len)btn.remove();else btn.querySelector('b').textContent='+'+(r.len-r.n).toLocaleString('tr-TR')}
-async function pvRender(){foPaint();const b=$('pvBody');b.innerHTML='<div class="skc skel"></div>';if(PV.q)return pvSearch(b);if(F.fav){await arLite().catch(()=>{});const names=[...new Set([...favArt].flatMap(n=>{const g=ARL&&ARL.arBy&&ARL.arBy.get(akey(n));return g?[n,...g.v]:[n]}))].slice(0,300),parts=await Promise.all(names.map(n=>artistPast(n).catch(()=>[])));if(view!='past'||!F.fav)return;const nowT=Date.now();parts.forEach((L,i)=>parts[i]=L.filter(x=>{const d=endOf(x);return !d||d<=nowT}));const m=new Map();parts.flat().forEach(x=>{if(x.image)m.set(x.key,x)});PV.list=[...m.values()].sort((x,y)=>(y.end_date||'').localeCompare(x.end_date||''));PV.n=0;$('pvN').textContent=PV.list.length.toLocaleString('tr-TR');if(PV.list.length)pvFavRows(b);else b.innerHTML=emptyBox('Favori sanatçılarınızın geçmiş eseri yok','Başka sanatçılar ekleyebilirsiniz.','<button type="button" class="btn pri" data-act="pick">★ Sanatçı seç</button>');return}
- const h=await pvLoad();if(view!='past'||F.fav)return;$('pvN').textContent=h.reduce((s,r)=>s+r.n,0).toLocaleString('tr-TR');PVH=h;PVHN=0;b.innerHTML='<div id="pvHs"></div><div id="pvHMore" class="pv-more" aria-hidden="true"></div>';pvHMore();pvHObs.observe($('pvHMore'))}
+async function pvRender(){foPaint();const b=$('pvBody');if(F.fav||PV.q)pvTags([]);b.innerHTML='<div class="skc skel"></div>';if(PV.q)return pvSearch(b);if(F.fav){await arLite().catch(()=>{});const names=[...new Set([...favArt].flatMap(n=>{const g=ARL&&ARL.arBy&&ARL.arBy.get(akey(n));return g?[n,...g.v]:[n]}))].slice(0,300),parts=await Promise.all(names.map(n=>artistPast(n).catch(()=>[])));if(view!='past'||!F.fav)return;const nowT=Date.now();parts.forEach((L,i)=>parts[i]=L.filter(x=>{const d=endOf(x);return !d||d<=nowT}));const m=new Map();parts.flat().forEach(x=>{if(x.image)m.set(x.key,x)});PV.list=[...m.values()].sort((x,y)=>(y.end_date||'').localeCompare(x.end_date||''));PV.n=0;$('pvN').textContent=PV.list.length.toLocaleString('tr-TR');if(PV.list.length)pvFavRows(b);else b.innerHTML=emptyBox('Favori sanatçılarınızın geçmiş eseri yok','Başka sanatçılar ekleyebilirsiniz.','<button type="button" class="btn pri" data-act="pick">★ Sanatçı seç</button>');return}
+ const h=await pvLoad();if(view!='past'||F.fav)return;$('pvN').textContent=h.reduce((s,r)=>s+r.n,0).toLocaleString('tr-TR');pvTags(h);const hh=PV.tech?h.map(r=>{const t=r.t.filter(x=>x[4]==PV.tech);return{...r,t,n:t.length}}).filter(r=>r.t.length):h;if(PV.tech)$('pvN').textContent=hh.reduce((s,r)=>s+r.n,0).toLocaleString('tr-TR');PVH=hh;PVHN=0;b.innerHTML='<div id="pvHs"></div><div id="pvHMore" class="pv-more" aria-hidden="true"></div>';pvHMore();pvHObs.observe($('pvHMore'))}
 /* the houses are drawn a few at a time as the page is scrolled: drawing all of them at once froze the page for about two seconds */
 let PVH=[],PVHN=0;const PVH_STEP=8;
 const pvHObs=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))pvHMore()},{rootMargin:'1200px 0px'});
@@ -2571,7 +2612,7 @@ const bookRow=(b,bk,withArtist)=>{const L=BR[b.id]=bk.works.filter(w=>w.b===b.id
 document.addEventListener('click',e=>{const w=e.target.closest('[data-bw]');if(!w)return;const c=w.dataset.bw.lastIndexOf(':'),L=BR[w.dataset.bw.slice(0,c)],i=+w.dataset.bw.slice(c+1);if(L&&L[i])wpStart(L,i,L[i])});
 let BKL=null;const KP={list:[]};const bookDl=id=>`${IMG_BASE}/b/${id}.pdf?dl=1`;
 const booksAll=async()=>{if(BKL)return BKL;const ix=await bookIdx(),parts=await Promise.all(Object.keys(ix).map(k=>bookFile(ix[k])));BKL=parts.flatMap(bk=>bk.books.map(b=>({...b,artist:bk.artist,bk,cover:b.c||(bk.works.find(w=>w.b===b.id)||{}).i}))).sort((x,y)=>AR_ABC.compare(x.artist,y.artist)||x.y.localeCompare(y.y));return BKL};
-async function booksRender(){let L;try{L=await booksAll()}catch(e){if(view=='books'){$('bksN').textContent='—';$('bksBody').innerHTML='<div class="empty"><div class="big">Kitaplar yüklenemedi</div><button type="button" class="btn" onclick="booksRender()">Tekrar dene</button></div>'}return}if(view!='books')return;const q=norm($('bksQ').value),M=q?L.filter(b=>q.split(' ').every(w=>(b._q||(b._q=norm([b.artist,b.bk&&b.bk.artist,b.t,b.pub,b.y].join(' ')))).includes(w))):L;
+async function booksRender(){let L;try{L=await booksAll()}catch(e){if(view=='books'){$('bksN').textContent='—';$('bksBody').innerHTML='<div class="empty"><div class="big">Kitaplar yüklenemedi</div><button type="button" class="btn" onclick="booksRender()">Tekrar dene</button></div>'}return}if(view!='books')return;bkTags();if(F.fav)L=L.filter(b=>isFav(b.artist)||isFav(b.bk&&b.bk.artist||''));const q=norm($('bksQ').value),M=q?L.filter(b=>q.split(' ').every(w=>(b._q||(b._q=norm([b.artist,b.bk&&b.bk.artist,b.t,b.pub,b.y].join(' ')))).includes(w))):L;
  $('bksN').textContent=(q?M.length.toLocaleString('tr-TR')+' / ':'')+L.length.toLocaleString('tr-TR');$('bksBody').innerHTML=M.map(b=>bookRow(b,b.bk,true)).join('')||(q?emptyBox('Bu aramaya uyan kitap yok','Başka bir sanatçı ya da kitap adı deneyin.',''):emptyBox('Henüz kitap yok','',''))}
 let BKQT=null;$('bksQ').addEventListener('input',()=>{clearTimeout(BKQT);BKQT=setTimeout(booksRender,150)});
 async function openKitap(id,quiet){quiet=quiet||navQuiet;if(!quiet)takeSpot();const b=(await booksAll().catch(()=>[])).find(x=>x.id===id);if(!b){show('books',quiet);return}closeM();show('kitap',true);if(!quiet)pushNav('kitap='+id);KP.list=b.bk.works.filter(w=>w.b===id).map(w=>bookItem(w,b.bk,b.artist));$('kitapPage').innerHTML=`<div class="ap-hero">${b.c?(b.pdf===false?`<span class="kp-cover"><img src="${IMG_BASE}/i/${b.c}.jpg" alt="${esc(b.t)} kapağı"></span>`:`<a class="kp-cover" href="${esc(bookPdf(id))}" target="_blank" rel="noopener" aria-label="PDF'i aç"><img src="${IMG_BASE}/i/${b.c}.jpg" alt="${esc(b.t)} kapağı"></a>`):''}<h1><a href="javascript:;" data-artist="${esc(b.artist)}">${esc(b.artist)}</a></h1><div class="kp-t">${esc(b.t)}</div><div class="muted">${esc(b.y)}</div><div class="muted">${esc(b.pub||'')}</div><div class="ap-acts">${b.pdf===false?'':`<a class="btn pri" href="${esc(bookDl(id))}">PDF indir · ${String(b.mb).replace('.',',')} MB</a><a class="btn" href="${esc(bookPdf(id))}" target="_blank" rel="noopener">PDF'i aç ↗</a>`}${bkDots(b)}</div></div><h2 class="is-h">Kitaptaki eserler <small>${KP.list.length}</small></h2><div class="ap-grid">${KP.list.map((x,i)=>apTile(x,i,'kw')).join('')}</div>`;if(!quiet)scrollTo({top:0})}
