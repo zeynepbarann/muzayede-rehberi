@@ -154,9 +154,31 @@ def configured():
     return bool(APP_ID and APP_SECRET and SELF_URL and FERNET and STATE_KEY)
 
 
+META_TOKEN = secret("META_TOKEN")   # the 16/22 account's token, kept in Secret Manager (meta-token), never in the site
+_site_ig = {}
+
+
+def site_ig():
+    """Which Instagram professional account the Secret Manager token belongs to; asked from Meta once per instance."""
+    if META_TOKEN and not _site_ig:
+        pages = graph("/me/accounts", fields="instagram_business_account{id,username}", access_token=META_TOKEN).get("data", [])
+        ig = next((p["instagram_business_account"] for p in pages if p.get("instagram_business_account")), None)
+        if ig:
+            _site_ig.update(igId=ig["id"], igUser=ig.get("username", ""))
+    return _site_ig
+
+
 def conn(uid):
     snap = db().collection("ig_conn").document(uid).get()
-    return snap.to_dict() if snap.exists else None
+    d = snap.to_dict() if snap.exists else None
+    if uid == SITE_CONN and META_TOKEN and not (d or {}).get("tok"):
+        try:
+            ig = site_ig()
+        except RuntimeError:
+            ig = {}
+        if ig:
+            d = {**(d or {}), "plain": META_TOKEN, "tok": "secret", **ig, "secret": True}
+    return d
 
 
 def graph(path, **params):
@@ -168,6 +190,8 @@ def graph(path, **params):
 
 
 def tok(c):
+    if c.get("plain"):
+        return c["plain"]
     try:
         return FERNET.decrypt(c["tok"].encode()).decode()
     except (InvalidToken, KeyError, AttributeError):
@@ -181,8 +205,9 @@ def status():
     c = conn(uid) or {}
     q = db().collection("ig_items").where("owner", "==", uid)
     counts = {s: sum(1 for _ in q.where("status", "==", s).select([]).stream()) for s in ("pending", "approved")}
-    return jsonify(configured=configured() or bool(FERNET and c.get("manual")), ai=bool(CLAUDE), connected=bool(c.get("tok")),
-                   igUser=c.get("igUser", ""), pages=c.get("pages", []), counts=counts, exp=c.get("exp", 0), manual=bool(c.get("manual")),
+    return jsonify(configured=configured() or bool(FERNET and c.get("manual")) or bool(c.get("secret")), ai=bool(CLAUDE), connected=bool(c.get("tok")),
+                   igUser=c.get("igUser", ""), pages=c.get("pages", []), counts=counts, exp=c.get("exp", 0), manual=bool(c.get("manual") or c.get("secret")),
+                   secret=bool(c.get("secret")),
                    tokenOk=bool(FERNET))
 
 
@@ -259,6 +284,8 @@ def set_token():
 def disconnect():
     uid = cid(member())
     c = conn(uid)
+    if c and c.get("secret"):   # the Secret Manager token is changed in Secret Manager, not here
+        return jsonify(error="Bu anahtar sunucuda saklı; değiştirmek için Secret Manager’daki meta-token kullanılır."), 400
     if c and c.get("tok"):
         try:   # also withdraw the app's permissions on Meta's side
             requests.delete(GRAPH + "/me/permissions", params={"access_token": tok(c)}, timeout=20)
@@ -276,12 +303,19 @@ NAME = re.compile(r"^[A-Za-z0-9._]{1,30}$")
 def pages():
     uid = cid(member())
     d = request.get_json(silent=True) or {}
+    ref = db().collection("ig_conn").document(uid)
+    cur = (conn(uid) or {}).get("pages", [])
+    limit = 500 if uid == SITE_CONN else 50
+    if isinstance(d.get("usernames"), list):   # many at once, chosen from the 16/22 account's follow list
+        names = [str(n).strip().lstrip("@").lower() for n in d["usernames"][:limit]]
+        names = [n for n in names if NAME.match(n)]
+        cur = [p for p in cur if p not in names] if d.get("remove") else (cur + [n for n in dict.fromkeys(names) if n not in cur])[:limit]
+        ref.set({"pages": cur}, merge=True)
+        return jsonify(pages=cur)
     name = str(d.get("username", "")).strip().lstrip("@").lower()
     if not NAME.match(name):
         return jsonify(error="Geçerli bir Instagram kullanıcı adı yazın."), 400
-    ref = db().collection("ig_conn").document(uid)
-    cur = (conn(uid) or {}).get("pages", [])
-    cur = [p for p in cur if p != name] if d.get("remove") else (cur + [name] if name not in cur else cur)[:50]
+    cur = [p for p in cur if p != name] if d.get("remove") else (cur + [name] if name not in cur else cur)[:limit]
     ref.set({"pages": cur}, merge=True)
     return jsonify(pages=cur)
 
