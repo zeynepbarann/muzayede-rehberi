@@ -154,6 +154,21 @@ def configured():
     return bool(APP_ID and APP_SECRET and SELF_URL and FERNET and STATE_KEY)
 
 
+def find_ig(t):
+    """The Instagram professional account a Meta token reaches. A person's token lists their Facebook pages
+    (/me/accounts); a Page token is the page itself, so its own instagram_business_account is asked instead."""
+    if t.startswith("IG"):
+        raise RuntimeError("Bu bir Instagram girişi anahtarı (IGAA…). Graph API Explorer’da “Facebook” anahtarı alın: "
+                           "Meta uygulamasını seçin, “Kullanıcı erişim anahtarı” ya da sayfanızın anahtarını oluşturun.")
+    try:
+        pages = graph("/me/accounts", fields="name,instagram_business_account{id,username}", access_token=t).get("data", [])
+        return next((p["instagram_business_account"] for p in pages if p.get("instagram_business_account")), None)
+    except RuntimeError as e:
+        if "nonexisting field (accounts)" not in str(e):
+            raise
+    return graph("/me", fields="instagram_business_account{id,username}", access_token=t).get("instagram_business_account")
+
+
 META_TOKEN = secret("META_TOKEN")   # the 16/22 account's token, kept in Secret Manager (meta-token), never in the site
 _site_ig = {}
 
@@ -161,8 +176,7 @@ _site_ig = {}
 def site_ig():
     """Which Instagram professional account the Secret Manager token belongs to; asked from Meta once per instance."""
     if META_TOKEN and not _site_ig:
-        pages = graph("/me/accounts", fields="instagram_business_account{id,username}", access_token=META_TOKEN).get("data", [])
-        ig = next((p["instagram_business_account"] for p in pages if p.get("instagram_business_account")), None)
+        ig = find_ig(META_TOKEN)
         if ig:
             _site_ig.update(igId=ig["id"], igUser=ig.get("username", ""))
     return _site_ig
@@ -266,10 +280,15 @@ def set_token():
         except RuntimeError:
             pass   # a token of another app, or already long-lived: kept as it is
     try:
-        pages = graph("/me/accounts", fields="name,instagram_business_account{id,username}", access_token=t).get("data", [])
+        ig = find_ig(t)
     except RuntimeError as e:
         return jsonify(error="Meta bu anahtarı kabul etmedi: " + str(e)), 400
-    ig = next((p["instagram_business_account"] for p in pages if p.get("instagram_business_account")), None)
+    try:   # the real expiry, as Meta reports it (0 = never expires, as a Page token made from a long-lived one)
+        info = graph("/debug_token", input_token=t, access_token=t).get("data", {})
+        at = int(info.get("data_access_expires_at") or 0) if not info.get("expires_at") else int(info["expires_at"])
+        exp = at or int(time.time()) + 3650 * 86400
+    except (RuntimeError, ValueError):
+        pass
     if not ig:
         return jsonify(error="Bu anahtarla bir Facebook sayfasına bağlı Instagram profesyonel hesabı bulunamadı. "
                              "Anahtarda instagram_basic, pages_show_list ve business_management izinleri olmalı."), 400
