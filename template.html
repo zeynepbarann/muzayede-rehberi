@@ -1821,7 +1821,7 @@ const favArt=new Set(LS.get('mr_fav_art',[]));let AR=null;
 const SET=Object.assign({start:false,desc:false,lbWifi:true},LS.get('mr_set',{}));const saveSet=()=>LS.set('mr_set',SET);
 let favTab=LS.get('mr_favtab','art');
 const tip=t=>`<details class="tip"><summary aria-label="Açıklama" title="Açıklama">ⓘ</summary><span>${t}</span></details>`;
-const startView=()=>SET.start?'fav':'home';
+const startView=()=>SET.start?'fav':'lots';   /* the site opens on Müzayedeler; the old landing page is no longer the front door */
 /* ===== history: back closes what is open, then walks back through pages ===== */
 let curRoute='',navQuiet=false;try{history.scrollRestoration='manual'}catch(e){}
 const TABHASH={acct:'hesap',fav:'favorilerim',lots:'kesfet',houses:'evler',lb:'arsiv',past:'gecmis',books:'kitaplar',home:'ana',img:'gorsel',col:'koleksiyonum',sat:'satis'},HASHTAB={satis:'sat',satici:'sat','satis-yonetim':'sat',koleksiyonum:'col',hesap:'acct',gorsel:'img',gecmis:'past',kitaplar:'books',kataloglar:'lb',ana:'home',favorilerim:'fav',kesfet:'lots',evler:'houses',arsiv:'lb',lebriz:'lb'};
