@@ -1,5 +1,5 @@
 {
- "run": "2026-12-10 06:24",
+ "run": "2026-12-11 06:25",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -1282,8 +1282,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/hepsi-antik-181"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Hermes Müzayede": {
@@ -1326,7 +1328,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 2,
+   "current_auctions": 1,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/kuzey-numismatik-504"
    ],
@@ -1344,8 +1346,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/leo-muzayede-264"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Liman Sanat Galerisi": {
@@ -1376,8 +1380,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/magnet-muzayede-121"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Mali Müzayede": {
@@ -1518,8 +1524,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/soyak-muzayede-92"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Sultan Müzayede": {
@@ -1626,7 +1634,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 2,
+   "current_auctions": 1,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/ulusoy-art-354"
    ],
@@ -1647,6 +1655,16 @@
    "current_auctions": 1,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/yes-muzayede-380"
+   ],
+   "note": "house page not found (no current auction on the portal?)"
+  },
+  "muzayedeapp: Zafer Özdem Art Project": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/zafer-ozdem-art-project-141"
    ],
    "note": "house page not found (no current auction on the portal?)"
   },
@@ -1672,8 +1690,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/cukurcuma-muzayede-72"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Öz Antik Sanat": {
