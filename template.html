@@ -1359,6 +1359,15 @@ body:not([data-at=pdf]) #pdfSec,body[data-at=pdf] #acctInbox,body[data-at=pdf] #
 .sat-head{display:flex;align-items:center;gap:12px}
 @media(max-width:520px){.ar-head{flex-wrap:wrap!important;row-gap:0!important}.ar-head>div:first-child{order:1;min-width:0}.ar-head .fo,.ar-head .pmb,.ar-head .sat-tools{order:2}.ar-head .fo:first-of-type{margin-left:auto}.ar-head .ar-total{order:3;flex-basis:100%;margin:2px 0 0}}
 .sat-none .sat-fine a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+/* ===== Yönetim → Instagram'dan çek: its own Hesabım tab ===== */
+body:not([data-at=ig]) #igSec{display:none!important}
+body[data-at=ig] #acctInbox,body[data-at=ig] #acctStats{display:none}
+body[data-view=acct][data-at=ig] .acct-tabs [data-at=ig]{color:var(--ink);border-bottom-color:var(--ink)}
+.ig-tok{display:grid;gap:8px;margin:14px 0 4px}.ig-tok .acct-row{margin:0}
+.ig-range{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0 4px;font-size:14.5px;color:var(--ink-2)}
+.ig-range input{flex:1 1 130px;width:auto!important;min-width:0;height:42px}.ig-range>span:first-child{flex-basis:100%}
+.ig-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:26px 0 10px}.ig-h h3{margin:0;font:500 19px var(--serif)}.ig-h small{font:400 14px var(--sans);color:var(--muted)}
+.ig-go{display:flex;gap:8px;margin:10px 0 0}.ig-go .fld{flex:1;min-width:0}
 </style></head><body>
 <header><div class="hrow"><button type="button" class="iconbtn" id="menuBtn" aria-label="Menü" aria-haspopup="dialog" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
 <div class="logo" id="home" role="link" tabindex="0" aria-label="16/22 art, ana sayfa"><span class="tl" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><span class="tl-art" aria-hidden="true">art</span></div>
@@ -1381,7 +1390,7 @@ body:not([data-at=pdf]) #pdfSec,body[data-at=pdf] #acctInbox,body[data-at=pdf] #
   <button type="button" data-x="acct" id="nvAcct" aria-expanded="false">Hesabım<span class="nv-c" id="nvAcctN"></span></button>
   <div class="nv-x" id="nvAcctX"><div><button type="button" data-xa="inbox">Gelen kutusu<span class="nv-c" id="nvInN"></span></button><button type="button" data-xa="fav">Favorilerim</button><button type="button" data-xa="col">Koleksiyonum</button><button type="button" data-xa="sell">Satıcı sayfam</button><button type="button" data-xa="pdf" class="nv-adm">Kataloglarım</button><button type="button" data-xa="set">Ayarlar</button></div></div>
   <button type="button" data-x="adm" id="nvAdm" aria-expanded="false">Yönetim</button>
-  <div class="nv-x" id="nvAdmX"><div><button type="button" data-xa="add-link">Bağlantı ekle</button><button type="button" data-xa="add-pdf">PDF katalog ekle</button><button type="button" data-xa="pdf">Kataloglarım</button><button type="button" data-xa="sellers">Satıcı başvuruları</button></div></div>
+  <div class="nv-x" id="nvAdmX"><div><button type="button" data-xa="add-link">Bağlantı ekle</button><button type="button" data-xa="add-pdf">PDF katalog ekle</button><button type="button" data-xa="pdf">Kataloglarım</button><button type="button" data-xa="sellers">Satıcı başvuruları</button><button type="button" data-xa="ig">Instagram’dan çek</button></div></div>
   <button type="button" data-v="search" id="tSearch" style="display:none">Arama</button>
  </nav>
  <div class="nv-sub">
@@ -1399,7 +1408,7 @@ body:not([data-at=pdf]) #pdfSec,body[data-at=pdf] #acctInbox,body[data-at=pdf] #
  </div>
 </div>
 <main>
-<nav class="acct-tabs" id="acctTabs" aria-label="Hesabım"><button type="button" data-at="inbox">Gelen kutusu<i id="atN"></i></button><button type="button" data-at="fav">Favorilerim</button><button type="button" data-at="col">Koleksiyonum</button><button type="button" data-at="sell">Satıcı sayfam</button><button type="button" data-at="pdf" id="atPdf" hidden>Kataloglarım<i id="atPdfN"></i></button><button type="button" data-at="set">Ayarlar</button></nav>
+<nav class="acct-tabs" id="acctTabs" aria-label="Hesabım"><button type="button" data-at="inbox">Gelen kutusu<i id="atN"></i></button><button type="button" data-at="fav">Favorilerim</button><button type="button" data-at="col">Koleksiyonum</button><button type="button" data-at="sell">Satıcı sayfam</button><button type="button" data-at="pdf" id="atPdf" hidden>Kataloglarım<i id="atPdfN"></i></button><button type="button" data-at="ig" id="atIg" hidden>Instagram</button><button type="button" data-at="set">Ayarlar</button></nav>
 <section class="view" id="v-home">
  <div class="cat-head"><span class="tl tl-sq" aria-hidden="true"><i>1</i><i>6</i><i>2</i><i>2</i></span><h1>Türkiye’nin <span>sanat adresi.</span></h1><p>Satıştaki eserler, biten müzayedeler, arşiv ve kataloglar tek yerde.</p></div>
  <figure class="hw" id="homeWall" aria-label="Şu an satışta olan eserler"></figure>
@@ -3500,22 +3509,28 @@ if(/[?&]oobCode=/.test(location.search))ready.then(()=>acctAction()).catch(()=>{
 /* ===== Instagram (members chosen with auth/roles.py): connect, pull artworks from professional accounts, review =====
    All Instagram work happens in the ig-1622 service (igsvc/); this page only shows it. The service never hands the
    browser a token: it checks the member's sign-in and keeps the Instagram connection encrypted on its side. */
-const IG_API='https://ig-1622-936085250839.europe-west3.run.app';const IG={on:false,st:null,items:[],msg:'',err:false,busy:''};
+const IG_API='https://ig-1622-936085250839.europe-west3.run.app';const IG={on:false,st:null,items:[],msg:'',err:false,busy:'',since:'',until:''};
+const igTokForm=()=>PDF.on?`<div class="ig-tok"><label for="igTok">Meta erişim anahtarı</label><input class="fld" id="igTok" type="password" autocomplete="off" spellcheck="false" placeholder="EAA…"><p class="ig-safe">Graph API Explorer’da instagram_basic, pages_show_list ve business_management izinleriyle alınan anahtar. Doğrudan sunucuya gider, şifrelenerek saklanır ve bir daha gösterilmez.</p><div class="acct-row"><button type="button" class="btn pri" data-igact="token">Anahtarı kaydet</button></div></div>`:'';
+const igRange=()=>`<div class="ig-range"><span>Tarih aralığı</span><input class="fld" type="date" id="igSince" value="${esc(IG.since)}" aria-label="Başlangıç tarihi"><span>–</span><input class="fld" type="date" id="igUntil" value="${esc(IG.until)}" aria-label="Bitiş tarihi"></div><p class="ig-safe" style="margin-top:6px">Tarih seçmezseniz hesabın son 25 gönderisine bakılır.</p>`;
 async function igFetch(path,opt){const{auth}=await fbLoad();const t=await auth.currentUser.getIdToken();const r=await fetch(IG_API+path,{...(opt||{}),headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Bağlantı kurulamadı. Yeniden deneyin.');return d}
-async function igCheck(){if(!ACCT||acctWaiting()){$('igSec').hidden=true;$('pdfSec').hidden=true;return}try{const{auth}=await fbLoad();if(!auth.currentUser)return;const r=await auth.currentUser.getIdTokenResult(true);IG.on=r.claims.ig===true;PDF.on=r.claims.admin===true}catch(e){IG.on=false;PDF.on=false}$('igSec').hidden=!IG.on;if(IG.on)igLoad();if(PDF.on)pdfLoad();else $('pdfSec').hidden=true}
+async function igCheck(){if(!ACCT||acctWaiting()){$('igSec').hidden=true;$('pdfSec').hidden=true;return}try{const{auth}=await fbLoad();if(!auth.currentUser)return;const r=await auth.currentUser.getIdTokenResult(true);PDF.on=r.claims.admin===true;IG.on=r.claims.ig===true||PDF.on}catch(e){IG.on=false;PDF.on=false}$('igSec').hidden=!IG.on;$('atIg').hidden=!IG.on;if(IG.on)igLoad();if(PDF.on)pdfLoad();else $('pdfSec').hidden=true}
 async function igLoad(){try{IG.st=await igFetch('/ig/status');IG.items=IG.st.connected?(await igFetch('/ig/items?status=pending')).items:[]}catch(e){IG.msg=e.message;IG.err=true}igPaint()}
 const igMsg=(m,err)=>{IG.msg=m||'';IG.err=!!err;igPaint()};
 function igPaint(){const s=IG.st,b=$('igBody');if(!b)return;const msg=`<p class="acct-msg${IG.err?' err':''}" role="status" aria-live="polite">${esc(IG.msg)}</p>`;
  if(!s){b.innerHTML='<p>Yükleniyor…</p>'+msg;return}
  const safe='<p class="ig-safe">Bağlantı Instagram’ın sahibi Meta’nın kendi giriş ekranında yapılır; şifreniz bu siteye hiç gelmez. Bu site yalnızca herkese açık gönderileri okuyabilir; sizin adınıza paylaşım yapamaz, mesaj gönderemez. Bağlantıyı istediğiniz an kaldırabilirsiniz.</p>';
+ if(!s.connected&&PDF.on){b.innerHTML='<p>Instagram’dan eser çekmek için bir Instagram profesyonel hesabına bağlı Meta erişim anahtarını girin.</p>'+igTokForm()+(s.configured?'<div class="acct-row"><button type="button" class="btn" data-igact="connect">Ya da Meta ile bağlan</button></div>':'')+msg;return}
  if(!s.configured){b.innerHTML='<p>Instagram bağlantısı henüz hazırlanıyor. Hazır olduğunda burada “Instagram hesabını bağla” düğmesi çıkacak.</p>'+safe+msg;return}
  if(!s.connected){b.innerHTML='<p>Instagram profesyonel (işletme ya da içerik üreticisi) hesabınızı bağlayın; sonra galerilerin ve sanatçıların herkese açık hesaplarından eserleri çekebilirsiniz.</p>'+safe+'<div class="acct-row"><button type="button" class="btn pri" data-igact="connect">Instagram hesabını bağla</button></div>'+msg;return}
  const busy=IG.busy;
- b.innerHTML=`<div class="ig-who"><span>@${esc(s.igUser||'')} bağlı</span><button type="button" class="acct-txt" data-igact="disconnect">Bağlantıyı kaldır</button></div>`
+ const left=s.exp?Math.floor((s.exp*1000-Date.now())/864e5):null;
+ b.innerHTML=`<div class="ig-who"><span>@${esc(s.igUser||'')} bağlı${left!=null?` · anahtar ${left<1?'bugün bitiyor':left+' gün geçerli'}`:''}</span><button type="button" class="acct-txt" data-igact="disconnect">Bağlantıyı kaldır</button></div>`
   +(s.ai?'':'<p class="ig-safe">Eser tanıma henüz hazırlanıyor; hesap ekleyebilirsiniz, çekme birazdan açılacak.</p>')
-  +'<p>Eserlerini çekmek istediğiniz Instagram hesapları. Yalnızca resim, heykel, baskı gibi eserler alınır; bilgileri gönderi açıklamasından doldurulur.</p>'
+  +'<p>Bir Instagram hesabı yazın; seçtiğiniz tarih aralığındaki gönderilerden yalnızca resim, heykel, baskı gibi eserler alınır, bilgileri gönderi açıklamasından doldurulur.</p>'+igRange()+`<div class="ig-go"><input class="fld" id="igName" placeholder="@kullaniciadi" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Instagram kullanıcı adı"><button type="button" class="btn pri" data-igact="go"${busy?' disabled':''}>Eserleri çek</button></div>`+msg
+  +`<div class="ig-h"><h3>Takip edilen hesaplar <small>${(s.pages||[]).length||''}</small></h3>${(s.pages||[]).length>1?`<button type="button" class="btn" data-igact="all"${busy?' disabled':''}>${busy==='*'?'Çekiliyor…':'Hepsini çek'}</button>`:''}</div>`
+  +'<p class="ig-safe">Instagram, bir hesabın kimleri takip ettiğini uygulamalara vermiyor; bu yüzden 16/22 hesabından takip ettiğiniz hesapları buraya bir kez ekleyin. “Hepsini çek” seçtiğiniz tarih aralığında hepsine sırayla bakar.</p>'
   +`<div class="ig-pages">${(s.pages||[]).map(p=>`<div class="ig-pg"><b>@${esc(p)}</b><button type="button" class="btn pri" data-igact="pull" data-ig="${esc(p)}"${busy?' disabled':''}>${busy===p?'İnceleniyor…':'Eserleri çek'}</button><button type="button" class="acct-txt" data-igact="remove" data-ig="${esc(p)}" aria-label="@${esc(p)} hesabını listeden çıkar">Çıkar</button></div>`).join('')||'<p>Henüz hesap eklemediniz.</p>'}</div>`
-  +'<div class="ig-add"><input class="fld" id="igName" placeholder="kullaniciadi" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Instagram kullanıcı adı"><button type="button" class="btn" data-igact="add">Ekle</button></div>'+msg
+  
   +`<div class="ig-rev"><h3>İncelemeyi bekleyen eserler <small>${IG.items.length}</small></h3>`
   +(IG.items.length?`<div class="ig-items">${IG.items.map(it=>{const a=it.art||{},f=(k,l)=>`<label for="ig-${k}-${esc(it.id)}">${l}</label><input class="fld" id="ig-${k}-${esc(it.id)}" data-k="${k}" value="${esc(a[k]||'')}">`;return `<article class="ig-it" data-igid="${esc(it.id)}"><img src="${esc(IMG_BASE+'/t/'+it.img)}" alt="" loading="lazy"><div>${f('artist','Sanatçı')}${f('title','Eser adı')}${f('medium','Teknik')}${f('size','Ölçü')}${f('year','Yıl')}<p><a href="${esc(it.permalink)}" target="_blank" rel="noopener">@${esc(it.src)} · Instagram’da aç ↗</a></p><div class="acct-row"><button type="button" class="btn pri" data-igact="approve">Arşive ekle</button><button type="button" class="btn" data-igact="reject">Gizle</button></div></div></article>`}).join('')}</div>`:'<p>Şu an bekleyen eser yok. Bir hesabın yanındaki “Eserleri çek”e dokunun.</p>')
   +(s.counts&&s.counts.approved?`<p class="acct-sync">${s.counts.approved} eser arşive eklendi.</p>`:'')+'</div>'}
@@ -3524,10 +3539,23 @@ $('igBody').addEventListener('click',async e=>{const btn=e.target.closest('[data
   if(act==='disconnect'){if(!confirm('Instagram bağlantısı kaldırılsın mı? İncelediğiniz eserler kalır.'))return;await igFetch('/ig/disconnect',{method:'POST'});igMsg('Instagram bağlantısı kaldırıldı.');return igLoad()}
   if(act==='add'){const v=$('igName').value.trim().replace(/^@/,'');if(!v)return;const d=await igFetch('/ig/pages',{method:'POST',body:JSON.stringify({username:v})});IG.st.pages=d.pages;igMsg('');return}
   if(act==='remove'){const d=await igFetch('/ig/pages',{method:'POST',body:JSON.stringify({username:name,remove:true})});IG.st.pages=d.pages;igPaint();return}
-  if(act==='pull'){IG.busy=name;igMsg(`@${name} hesabının son gönderileri inceleniyor; bu bir iki dakika sürebilir…`);try{const d=await igFetch('/ig/pull',{method:'POST',body:JSON.stringify({username:name})});IG.busy='';IG.msg=d.checked?`${d.checked} yeni gönderi incelendi · ${d.artworks} eser bulundu.`:'Yeni gönderi yok; bu hesabın son gönderileri daha önce incelenmiş.';IG.err=false}finally{IG.busy=''}return igLoad()}
+  if(act==='go'){const v=$('igName').value.trim().replace(/^@/,'').toLowerCase();if(!v)return;if(!(IG.st.pages||[]).includes(v)){const d=await igFetch('/ig/pages',{method:'POST',body:JSON.stringify({username:v})});IG.st.pages=d.pages}return igPull(v)}
+  if(act==='token'){const t=$('igTok').value.trim();if(!t)return;igMsg('Anahtar Meta’da kontrol ediliyor…');const d=await igFetch('/ig/token',{method:'POST',body:JSON.stringify({token:t})});$('igTok').value='';IG.msg=`@${d.igUser} bağlandı · anahtar ${d.days} gün geçerli.`;IG.err=false;return igLoad()}
+  if(act==='pull')return igPull(name);
+  if(act==='all'){const L=[...(IG.st.pages||[])];let n=0;for(const p of L){await igPull(p,`${++n}/${L.length} · `);if(IG.err)break}IG.busy='';return igPaint()}
   const card=btn.closest('[data-igid]');if(card&&(act==='approve'||act==='reject')){const body={action:act};card.querySelectorAll('[data-k]').forEach(i=>body[i.dataset.k]=i.value);await igFetch('/ig/items/'+encodeURIComponent(card.dataset.igid),{method:'POST',body:JSON.stringify(body)});IG.items=IG.items.filter(x=>x.id!==card.dataset.igid);if(act==='approve'&&IG.st.counts)IG.st.counts.approved=(IG.st.counts.approved||0)+1;igMsg(act==='approve'?'Eser arşive eklendi.':'Eser gizlendi.')}}
  catch(err){IG.busy='';igMsg(err.message,true)}});
-$('igBody').addEventListener('keydown',e=>{if(e.target.id==='igName'&&e.key==='Enter'){e.preventDefault();$('igBody').querySelector('[data-igact="add"]').click()}});
+$('igBody').addEventListener('keydown',e=>{if(e.target.id==='igName'&&e.key==='Enter'){e.preventDefault();$('igBody').querySelector('[data-igact="go"]').click()}});
+$('pdfSec').after($('igSec'));   /* its own tab now, next to Kataloglarım, not inside Ayarlar */
+$('igBody').addEventListener('change',e=>{if(e.target.id==='igSince')IG.since=e.target.value;if(e.target.id==='igUntil')IG.until=e.target.value});
+/* one pull can run past the service's time limit: it answers with where to go on, and this keeps asking until the range is done */
+async function igPull(name,pre){pre=pre||'';if(IG.since&&IG.until&&IG.since>IG.until){igMsg('Başlangıç tarihi bitişten sonra olamaz.',true);return}
+ const rng=IG.since||IG.until?` (${IG.since||'…'} – ${IG.until||'bugün'})`:'';let tot={checked:0,artworks:0,seen:0},after='';IG.busy=name;
+ try{for(let i=0;i<40;i++){igMsg(`${pre}@${name}${rng} inceleniyor… ${tot.seen?tot.seen+' gönderiye bakıldı · '+tot.artworks+' eser bulundu':'bu birkaç dakika sürebilir'}`);
+  const d=await igFetch('/ig/pull',{method:'POST',body:JSON.stringify({username:name,since:IG.since,until:IG.until,after})});tot.checked+=d.checked;tot.artworks+=d.artworks;tot.seen+=d.seen||0;if(!d.more)break;after=d.after||''}
+  IG.busy='';IG.msg=tot.checked?`@${name}${rng}: ${tot.checked} yeni gönderi incelendi · ${tot.artworks} eser bulundu; aşağıda incelemenizi bekliyor.`:`@${name}${rng}: yeni gönderi yok${tot.seen?'; bu gönderiler daha önce incelenmiş':''}.`;IG.err=false}
+ catch(err){IG.busy='';IG.msg=err.message+(tot.artworks?` (${tot.artworks} eser bulunmuştu, aşağıda)`:'');IG.err=true}
+ return igLoad()}
 /* coming back from Meta's login */
 {const q=new URLSearchParams(location.search),r=q.get('ig');if(r){q.delete('ig');history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
  ready.then(()=>toast({bagli:'Instagram hesabınız bağlandı.',iptal:'Instagram bağlantısı iptal edildi.','profesyonel-yok':'Bağlanan Facebook sayfasında Instagram profesyonel hesabı bulunamadı.',hata:'Instagram bağlanamadı. Yeniden deneyin.'}[r]||'Instagram bağlanamadı.'))}}

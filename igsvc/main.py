@@ -109,12 +109,22 @@ def member(role="ig"):
         raise Denied("Oturumunuzun süresi doldu; yeniden giriş yapın.")
     if not c or c.get("iss") != f"https://securetoken.google.com/{FIREBASE_PROJECT}":
         raise Denied("Giriş doğrulanamadı.")
-    if role and c.get(role) is not True:
+    if role and c.get(role) is not True and not (role == "ig" and c.get("admin") is True):   # admins may use Instagram too
         raise Denied("Bu özellik hesabınız için açık değil.")
     if c.get("firebase", {}).get("sign_in_provider") == "password" and not c.get("email_verified"):
         raise Denied("Önce e-posta adresinizi doğrulayın.")
     request.environ["member_email"] = c.get("email", "")
+    request.environ["member_admin"] = c.get("admin") is True
     return c["user_id"]
+
+
+SITE_CONN = "_site"
+
+
+def cid(uid):
+    """Admins share one Instagram connection, the 16/22 account's: one token, one list of followed accounts, one review
+    queue. Invited members keep their own."""
+    return SITE_CONN if request.environ.get("member_admin") else uid
 
 
 @app.errorhandler(Denied)
@@ -167,17 +177,18 @@ def tok(c):
 # ---------- connecting Instagram ----------
 @app.get("/ig/status")
 def status():
-    uid = member()
+    uid = cid(member())
     c = conn(uid) or {}
     q = db().collection("ig_items").where("owner", "==", uid)
     counts = {s: sum(1 for _ in q.where("status", "==", s).select([]).stream()) for s in ("pending", "approved")}
-    return jsonify(configured=configured(), ai=bool(CLAUDE), connected=bool(c.get("tok")), igUser=c.get("igUser", ""),
-                   pages=c.get("pages", []), counts=counts)
+    return jsonify(configured=configured() or bool(FERNET and c.get("manual")), ai=bool(CLAUDE), connected=bool(c.get("tok")),
+                   igUser=c.get("igUser", ""), pages=c.get("pages", []), counts=counts, exp=c.get("exp", 0), manual=bool(c.get("manual")),
+                   tokenOk=bool(FERNET))
 
 
 @app.post("/ig/connect")
 def connect():
-    uid = member()
+    uid = cid(member())
     if not configured():
         return jsonify(error="Instagram bağlantısı henüz hazırlanıyor."), 503
     q = urllib.parse.urlencode({"client_id": APP_ID, "redirect_uri": SELF_URL + "/ig/callback", "state": sign_state(uid),
@@ -210,9 +221,43 @@ def callback():
         return back("hata")
 
 
+@app.post("/ig/token")
+def set_token():
+    """Admins: connect with a Meta access token they already have (Graph API Explorer or the app's own dashboard).
+    The token goes straight to this service, is checked against Meta, turned into a long-lived one when the app's
+    keys allow it, and stored encrypted like a token from the login screen; it is never sent back to the browser."""
+    uid = cid(member("admin"))
+    if not FERNET:
+        return jsonify(error="Şifreleme anahtarı (TOKEN_KEY) ayarlı değil."), 503
+    t = str((request.get_json(silent=True) or {}).get("token", "")).strip()
+    if not re.match(r"^[A-Za-z0-9_|.-]{20,600}$", t):
+        return jsonify(error="Bu bir Meta erişim anahtarına benzemiyor."), 400
+    exp = int(time.time()) + 3600
+    if APP_ID and APP_SECRET:
+        try:
+            long = graph("/oauth/access_token", grant_type="fb_exchange_token", client_id=APP_ID,
+                         client_secret=APP_SECRET, fb_exchange_token=t)
+            t, exp = long["access_token"], int(time.time()) + int(long.get("expires_in", 5184000))
+        except RuntimeError:
+            pass   # a token of another app, or already long-lived: kept as it is
+    try:
+        pages = graph("/me/accounts", fields="name,instagram_business_account{id,username}", access_token=t).get("data", [])
+    except RuntimeError as e:
+        return jsonify(error="Meta bu anahtarı kabul etmedi: " + str(e)), 400
+    ig = next((p["instagram_business_account"] for p in pages if p.get("instagram_business_account")), None)
+    if not ig:
+        return jsonify(error="Bu anahtarla bir Facebook sayfasına bağlı Instagram profesyonel hesabı bulunamadı. "
+                             "Anahtarda instagram_basic, pages_show_list ve business_management izinleri olmalı."), 400
+    old = conn(uid) or {}
+    db().collection("ig_conn").document(uid).set({
+        "tok": FERNET.encrypt(t.encode()).decode(), "igId": ig["id"], "igUser": ig.get("username", ""),
+        "pages": old.get("pages", []), "at": int(time.time()), "exp": exp, "manual": True})
+    return jsonify(ok=True, igUser=ig.get("username", ""), days=max(0, (exp - int(time.time())) // 86400))
+
+
 @app.post("/ig/disconnect")
 def disconnect():
-    uid = member()
+    uid = cid(member())
     c = conn(uid)
     if c and c.get("tok"):
         try:   # also withdraw the app's permissions on Meta's side
@@ -229,7 +274,7 @@ NAME = re.compile(r"^[A-Za-z0-9._]{1,30}$")
 
 @app.post("/ig/pages")
 def pages():
-    uid = member()
+    uid = cid(member())
     d = request.get_json(silent=True) or {}
     name = str(d.get("username", "")).strip().lstrip("@").lower()
     if not NAME.match(name):
@@ -290,7 +335,7 @@ def picture(m):
 
 @app.post("/ig/pull")
 def pull():
-    uid = member()
+    uid = cid(member())
     d = request.get_json(silent=True) or {}
     name = str(d.get("username", "")).strip().lstrip("@").lower()
     c = conn(uid)
@@ -300,60 +345,92 @@ def pull():
         return jsonify(error="Önce Instagram hesabınızı bağlayın."), 400
     if not CLAUDE:
         return jsonify(error="Eser tanıma henüz hazırlanıyor."), 503
-    fields = (f"business_discovery.username({name}){{username,name,media.limit({PULL_LIMIT})"
-              "{id,caption,media_type,media_url,permalink,timestamp,children{media_type,media_url}}}")
-    try:
-        bd = graph("/" + c["igId"], fields=fields, access_token=tok(c))["business_discovery"]
-    except RuntimeError as e:
-        msg = str(e)
-        if "Invalid user id" in msg or "cannot be found" in msg:
-            msg = "Bu hesap bulunamadı ya da profesyonel (işletme/içerik üreticisi) hesap değil."
-        return jsonify(error=msg), 400
+    day = lambda v: v if re.match(r"^\d{4}-\d{2}-\d{2}$", str(v or "")) else ""
+    since, until = day(d.get("since")), day(d.get("until"))   # optional date range, YYYY-MM-DD, both days included
+    ranged = bool(since or until)
+    after = str(d.get("after") or "")[:400]
+    if after and not re.match(r"^[A-Za-z0-9_=-]+$", after):
+        after = ""
     items = db().collection("ig_items")
-    checked = art = skipped = 0
+    checked = art = skipped = seen = 0
     started = time.time()
-    for m in (bd.get("media") or {}).get("data", []):
-        if time.time() - started > 240:
-            break
-        doc = items.document(f"{uid}_{m['id']}")
-        if doc.get().exists:
-            continue
-        checked += 1
-        url = picture(m)
-        base = {"owner": uid, "src": name, "mediaId": m["id"], "permalink": m.get("permalink", ""),
-                "ts": m.get("timestamp", ""), "at": int(time.time())}
-        if not url:
-            doc.set({**base, "status": "skipped", "why": "video"})
-            skipped += 1
-            continue
+    more, resume, account, done = False, "", name, False
+    while not done:
+        page = f".after({after})" if after else ""
+        fields = (f"business_discovery.username({name}){{username,name,media{page}.limit({50 if ranged else PULL_LIMIT})"
+                  "{id,caption,media_type,media_url,permalink,timestamp,children{media_type,media_url}}}")
         try:
-            r = requests.get(url, timeout=30)
-            r.raise_for_status()
-            mime = r.headers.get("content-type", "image/jpeg").split(";")[0]
-            if mime not in ("image/jpeg", "image/png", "image/webp", "image/gif") or len(r.content) > 8_000_000:
-                raise ValueError("unsupported picture")
-            res = classify(r.content, mime, name, m.get("caption", ""))
-        except Exception:
-            continue   # tried again on the next pull
-        if not res or not res.get("is_artwork"):
-            doc.set({**base, "status": "skipped", "why": (res or {}).get("note", "")[:200]})
-            skipped += 1
-            continue
-        key = img_key("ig:" + m["id"])
-        ext = {"image/png": "png", "image/webp": "webp", "image/gif": "gif"}.get(mime, "jpg")
-        blob = bucket().blob(f"i/{key}.{ext}")
-        blob.cache_control = "public, max-age=31536000, immutable"
-        blob.upload_from_string(r.content, content_type=mime)
-        doc.set({**base, "status": "pending", "caption": (m.get("caption") or "")[:2200], "img": f"{key}.{ext}",
-                 "art": {k: res.get(k, "") for k in ("kind", "artist", "title", "medium", "size", "year", "price", "note")}})
-        art += 1
-    return jsonify(checked=checked, artworks=art, skipped=skipped, account=bd.get("username", name))
+            bd = graph("/" + c["igId"], fields=fields, access_token=tok(c))["business_discovery"]
+        except RuntimeError as e:
+            msg = str(e)
+            if "Invalid user id" in msg or "cannot be found" in msg:
+                msg = "Bu hesap bulunamadı ya da profesyonel (işletme/içerik üreticisi) hesap değil."
+            elif "expired" in msg or "Session has" in msg or "OAuthException" in msg:
+                msg = "Meta erişim anahtarının süresi dolmuş; Yönetim → Instagram’dan yeni anahtar girin."
+            if checked or seen:
+                break
+            return jsonify(error=msg), 400
+        account = bd.get("username", name)
+        media = bd.get("media") or {}
+        nxt = ((media.get("paging") or {}).get("cursors") or {}).get("after", "")
+        for m in media.get("data", []):
+            if time.time() - started > 230:
+                more, resume, done = True, after, True   # this page again next time; finished posts are skipped
+                break
+            t = (m.get("timestamp") or "")[:10]
+            if until and t > until:
+                continue
+            if since and t and t < since:
+                done = True
+                break
+            seen += 1
+            doc = items.document(f"{uid}_{m['id']}")
+            if doc.get().exists:
+                continue
+            checked += 1
+            res = _one(m, doc, uid, name)
+            art += res == "art"
+            skipped += res == "skip"
+        if done or not ranged or not nxt or not media.get("data"):
+            break
+        after = nxt
+    return jsonify(checked=checked, artworks=art, skipped=skipped, seen=seen, account=account, more=more, after=resume)
+
+
+def _one(m, doc, uid, name):
+    """Read one post: keep it for review when the picture is an artwork. Returns "art", "skip" or "" (try again later)."""
+    url = picture(m)
+    base = {"owner": uid, "src": name, "mediaId": m["id"], "permalink": m.get("permalink", ""),
+            "ts": m.get("timestamp", ""), "at": int(time.time())}
+    if not url:
+        doc.set({**base, "status": "skipped", "why": "video"})
+        return "skip"
+    try:
+        r = requests.get(url, timeout=30)
+        r.raise_for_status()
+        mime = r.headers.get("content-type", "image/jpeg").split(";")[0]
+        if mime not in ("image/jpeg", "image/png", "image/webp", "image/gif") or len(r.content) > 8_000_000:
+            raise ValueError("unsupported picture")
+        res = classify(r.content, mime, name, m.get("caption", ""))
+    except Exception:
+        return ""   # tried again on the next pull
+    if not res or not res.get("is_artwork"):
+        doc.set({**base, "status": "skipped", "why": (res or {}).get("note", "")[:200]})
+        return "skip"
+    key = img_key("ig:" + m["id"])
+    ext = {"image/png": "png", "image/webp": "webp", "image/gif": "gif"}.get(mime, "jpg")
+    blob = bucket().blob(f"i/{key}.{ext}")
+    blob.cache_control = "public, max-age=31536000, immutable"
+    blob.upload_from_string(r.content, content_type=mime)
+    doc.set({**base, "status": "pending", "caption": (m.get("caption") or "")[:2200], "img": f"{key}.{ext}",
+             "art": {k: res.get(k, "") for k in ("kind", "artist", "title", "medium", "size", "year", "price", "note")}})
+    return "art"
 
 
 # ---------- reviewing ----------
 @app.get("/ig/items")
 def list_items():
-    uid = member()
+    uid = cid(member())
     st = request.args.get("status", "pending")
     if st not in ("pending", "approved", "rejected"):
         st = "pending"
@@ -368,7 +445,7 @@ EDITABLE = ("artist", "title", "medium", "size", "year")
 
 @app.post("/ig/items/<item_id>")
 def review(item_id):
-    uid = member()
+    uid = cid(member())
     d = request.get_json(silent=True) or {}
     ref = db().collection("ig_items").document(item_id)
     snap = ref.get()

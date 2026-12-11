@@ -240,6 +240,21 @@ def build():
             y = re.match(r"\d{4}", w.get("y") or b.get("y") or "")
             add(bk["artist"], "Katalog: " + b["t"] + " (" + b["y"] + ")", int(y.group(0)) * 100 + 1 if y else 0, 0,
                 " ".join(v for v in (w.get("k"), w.get("s"), b["t"], b.get("pub")) if v), 2, w["i"], "bk:" + w["id"])
+    # artworks admins pulled from Instagram and approved (ig-1622 service, /ig/public); the picture is already in the bucket
+    try:
+        import urllib.request
+        with urllib.request.urlopen("https://ig-1622-936085250839.europe-west3.run.app/ig/public", timeout=60) as r:
+            for it in json.load(r).get("items", []):
+                a = it.get("art") or {}
+                if not a.get("artist") or not it.get("img"):
+                    continue
+                d = re.match(r"(\d{4})-(\d{2})", it.get("ts") or "")
+                y = re.match(r"\d{4}", a.get("year") or "")
+                img = it["img"][:-4] if it["img"].endswith(".jpg") else it["img"]
+                add(a["artist"], "Instagram: @" + it.get("src", ""), int(y.group(0)) * 100 + 1 if y else (int(d.group(1)) * 100 + int(d.group(2)) if d else 0), 0,
+                    " ".join(v for v in (a.get("title"), a.get("medium"), a.get("size")) if v), 2, img, "ig:" + it["permalink"])
+    except Exception as e:
+        print("Instagram works skipped:", e, file=sys.stderr)
     if book_index:
         with open(os.path.join(DATA, "books", "index.json"), "w", encoding="utf8") as f:
             json.dump(book_index, f, ensure_ascii=False, separators=(",", ":"))
