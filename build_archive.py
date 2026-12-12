@@ -20,6 +20,7 @@ import shard_past as S
 from art_filter import listing_is_art
 import fees
 from mirror_images import img_key, img_ext
+from igsvc.tech_names import full as full_tech
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
@@ -165,7 +166,8 @@ def build():
     FEES = fees.load()
 
     def add(artist, site, date, price, text, source, image, rid, lb_url="", auction=""):
-        n = S.norm(text)
+        n, long = S.norm(text), S.norm(full_tech(text))   # "TÜYB" is found by both its shorthand and its full name
+        n = n if long == n else n + " " + long
         if price and fees.currency(site, auction, FEES) != "TL":
             price = 0
         rows.append(([ix(A, Ai, artist), ix(H, Hi, site), date, int(price or 0), tech_of(" " + n + " ") * 4 + size_of(text), source, image, rid] + ([lb_url] if lb_url else []), n))

@@ -27,6 +27,8 @@ from google.auth.transport import requests as greq
 from google.cloud import firestore, storage
 from google.oauth2 import id_token
 
+from tech_names import full as full_tech
+
 FIREBASE_PROJECT = "art1622-web"
 SITE = "https://1622art.com"
 GRAPH = "https://graph.facebook.com/v23.0"
@@ -346,7 +348,11 @@ SYSTEM = (
     "Posts about events, people, exhibition crowds, interiors, products, books, announcements, text graphics or "
     "screenshots are not artworks. When the post shows several artworks, treat it as an artwork and describe the main one. "
     "Fill in artist, title, technique, size, year and price only from the caption or labels visible in the picture; never "
-    "guess. Keep names and Turkish words exactly as written. Use an empty string for anything not stated.")
+    "guess. Keep names and titles exactly as written. Write the technique (medium) out in full, in Turkish, as a sentence "
+    "would: 'Tuval üzerine yağlıboya', never the shorthand 'TÜYB', never in capitals; translate an English technique. "
+    "When the caption names no artist but the account is clearly the artist's own page, use the account's name as the "
+    "artist; never do this for a gallery, auction house, museum, shop or collector. Write names that are all in capitals "
+    "with normal capitalisation. Use an empty string for anything not stated.")
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -361,7 +367,7 @@ SCHEMA = {
 }
 
 
-def classify(image, mime, username, caption):
+def classify(image, mime, username, caption, shown=""):
     msg = CLAUDE.beta.messages.create(
         model=MODEL, max_tokens=4000,
         betas=["server-side-fallback-2026-07-01"], fallbacks="default",
@@ -369,7 +375,7 @@ def classify(image, mime, username, caption):
         system=SYSTEM,
         messages=[{"role": "user", "content": [
             {"type": "image", "source": {"type": "base64", "media_type": mime, "data": base64.standard_b64encode(image).decode()}},
-            {"type": "text", "text": f"Instagram account: @{username}\nCaption:\n{caption or '(no caption)'}"},
+            {"type": "text", "text": f"Instagram account: @{username}" + (f" ({shown})" if shown else "") + f"\nCaption:\n{caption or '(no caption)'}"},
         ]}])
     if msg.stop_reason == "refusal":
         return None
@@ -441,7 +447,7 @@ def pull():
             if doc.get().exists:
                 continue
             checked += 1
-            res = _one(m, doc, uid, name)
+            res = _one(m, doc, uid, name, bd.get("name", ""))
             art += res == "art"
             skipped += res == "skip"
         if done or not ranged or not nxt or not media.get("data"):
@@ -450,7 +456,7 @@ def pull():
     return jsonify(checked=checked, artworks=art, skipped=skipped, seen=seen, account=account, more=more, after=resume)
 
 
-def _one(m, doc, uid, name):
+def _one(m, doc, uid, name, shown=""):
     """Read one post: keep it for review when the picture is an artwork. Returns "art", "skip" or "" (try again later)."""
     url = picture(m)
     base = {"owner": uid, "src": name, "mediaId": m["id"], "permalink": m.get("permalink", ""),
@@ -464,12 +470,13 @@ def _one(m, doc, uid, name):
         mime = r.headers.get("content-type", "image/jpeg").split(";")[0]
         if mime not in ("image/jpeg", "image/png", "image/webp", "image/gif") or len(r.content) > 8_000_000:
             raise ValueError("unsupported picture")
-        res = classify(r.content, mime, name, m.get("caption", ""))
+        res = classify(r.content, mime, name, m.get("caption", ""), shown)
     except Exception:
         return ""   # tried again on the next pull
     if not res or not res.get("is_artwork"):
         doc.set({**base, "status": "skipped", "why": (res or {}).get("note", "")[:200]})
         return "skip"
+    res["medium"] = full_tech(res.get("medium", ""))
     key = img_key("ig:" + m["id"])
     ext = {"image/png": "png", "image/webp": "webp", "image/gif": "gif"}.get(mime, "jpg")
     blob = bucket().blob(f"i/{key}.{ext}")
@@ -496,6 +503,45 @@ def list_items():
 EDITABLE = ("artist", "title", "medium", "size", "year")
 
 
+def publish(it, art, uid):
+    """One work into Arşiv: what everyone sees of it, with the link to its post."""
+    return db().collection("ig_public").document(it["mediaId"]), {
+        "src": it["src"], "permalink": it["permalink"], "ts": it.get("ts", ""), "img": it["img"],
+        "art": {k: art.get(k, "") for k in ("kind",) + EDITABLE}, "by": uid, "at": int(time.time())}
+
+
+@app.post("/ig/items/all")
+def review_all():
+    """"Hepsini arşive ekle": every waiting work that has an artist goes into Arşiv; the others stay until one is written."""
+    uid = cid(member())
+    only = (request.get_json(silent=True) or {}).get("ids")   # what the person had on screen, so nothing unseen is added
+    if not isinstance(only, list):
+        return jsonify(error="Eser seçilmedi."), 400
+    only = {str(i) for i in only[:300]}
+    q = db().collection("ig_items").where("owner", "==", uid).where("status", "==", "pending")
+    added, left, batch, n, now = [], 0, db().batch(), 0, int(time.time())
+    for snap in q.stream():
+        if snap.id not in only:
+            continue
+        it = snap.to_dict()
+        art = dict(it.get("art") or {})
+        art["medium"] = full_tech(art.get("medium", ""))
+        if not (art.get("artist") or "").strip():
+            left += 1
+            continue
+        ref, pub = publish(it, art, uid)
+        batch.update(snap.reference, {"status": "approved", "art": art, "reviewed": now})
+        batch.set(ref, pub)
+        added.append(snap.id)
+        n += 2
+        if n >= 400:
+            batch.commit()
+            batch, n = db().batch(), 0
+    if n:
+        batch.commit()
+    return jsonify(added=added, left=left)
+
+
 @app.post("/ig/items/<item_id>")
 def review(item_id):
     uid = cid(member())
@@ -512,9 +558,8 @@ def review(item_id):
     action = d.get("action")
     if action == "approve":
         ref.update({"status": "approved", "art": art, "reviewed": int(time.time())})
-        db().collection("ig_public").document(it["mediaId"]).set({
-            "src": it["src"], "permalink": it["permalink"], "ts": it.get("ts", ""), "img": it["img"],
-            "art": {k: art.get(k, "") for k in ("kind",) + EDITABLE}, "by": uid, "at": int(time.time())})
+        ref2, pub = publish(it, art, uid)
+        ref2.set(pub)
     elif action == "reject":
         ref.update({"status": "rejected", "reviewed": int(time.time())})
         db().collection("ig_public").document(it["mediaId"]).delete()
@@ -529,6 +574,8 @@ def public():
     out = [s.to_dict() for s in db().collection("ig_public").stream()]
     for o in out:
         o.pop("by", None)
+        if o.get("art"):
+            o["art"]["medium"] = full_tech(o["art"].get("medium", ""))
     out.sort(key=lambda x: x.get("ts", ""), reverse=True)
     return jsonify(items=out)
 

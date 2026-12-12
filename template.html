@@ -1246,7 +1246,7 @@ button.acct-st{cursor:pointer}
 .gs.full:has(#gsSc:not([hidden])):has(#gq:placeholder-shown) .gs-tags{top:calc(122px + env(safe-area-inset-top))}
 .gs.full:has(#gsSc:not([hidden])) .sd{top:calc(112px + env(safe-area-inset-top))}
 /* Favorilerim, Koleksiyonum and Görsel ile ara are reached from Hesabım and the search bar, not from the menu */
-.nvl [data-v=fav],.nvl [data-v=col],.cats [data-go=fav],.cats [data-go=col]{display:none!important}
+.nvl [data-v=col],.cats [data-go=fav],.cats [data-go=col]{display:none!important}
 /* Hesabım: three ways in, settings folded away */
 .acct-hub{margin:0 0 26px;border-top:1px solid #17352A}
 .acct-go{display:flex;align-items:center;gap:14px;min-height:76px;padding:12px 2px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
@@ -1259,7 +1259,7 @@ button.acct-st{cursor:pointer}
 /* ===== Hesabım is one place with tabs; the same strip sits above Favorilerim, Koleksiyonum and the seller page ===== */
 .acct-tabs{display:none;gap:22px;margin:0 0 18px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .acct-tabs::-webkit-scrollbar{display:none}
-body[data-view=acct] .acct-tabs,body[data-view=fav] .acct-tabs,body[data-view=col] .acct-tabs,body[data-view=sat][data-sat=satici] .acct-tabs,body[data-view=sat][data-sat=satis-yonetim] .acct-tabs{display:flex}
+body[data-view=acct] .acct-tabs,body[data-view=col] .acct-tabs,body[data-view=sat][data-sat=satici] .acct-tabs,body[data-view=sat][data-sat=satis-yonetim] .acct-tabs{display:flex}
 .acct-tabs button{flex:none;display:inline-flex;align-items:center;gap:6px;height:48px;padding:0;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:500 15px var(--sans);cursor:pointer;white-space:nowrap}
 body[data-view=acct][data-at=inbox] .acct-tabs [data-at=inbox],body[data-view=acct][data-at=set] .acct-tabs [data-at=set],body[data-view=fav] .acct-tabs [data-at=fav],body[data-view=col] .acct-tabs [data-at=col],body[data-view=sat] .acct-tabs [data-at=sell]{color:var(--ink);border-bottom-color:var(--ink)}
 .acct-tabs i{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;background:#17352A;color:#fff;font:600 11px var(--sans);font-style:normal}.acct-tabs i:empty{display:none}
@@ -1395,23 +1395,64 @@ body[data-view=acct][data-at=ig] .acct-tabs [data-at=ig]{color:var(--ink);border
 /* Satış: each work in a thin frame with its label beneath */
 .sat-card .sat-ph{padding:8px;border:1px solid var(--ink);background:#fff}
 .sat-card b{margin-top:8px;padding-top:7px;border-top:1px solid var(--line)}
-.sat-card .sat-cd{font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.sat-card .sat-cd{font-size:13px}
 @media(max-width:600px){.sat-grid .sat-ca{display:grid;grid-template-columns:1fr;gap:6px}.sat-grid .sat-ca button{width:100%;min-height:40px;padding:0 10px;font-size:14px;white-space:nowrap}}
 /* ===== Instagram: choose accounts from the 16/22 account's own follow lists (from Instagram's data download) ===== */
-.ig-fl{margin:26px 0 0;padding-top:18px;border-top:1px solid var(--line)}
-.ig-fl h3{margin:0 0 6px;font:500 21px var(--serif)}
-.ig-fl input[type=file]{display:none}.ig-fl label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.ig-fl-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 8px}
-.ig-fl-bar .fld{flex:1 1 180px;min-width:0;height:42px}
-.ig-fl-seg{display:flex;gap:6px}.ig-fl-seg button{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font:500 13px var(--sans);cursor:pointer}
-.ig-fl-seg button.on{background:var(--brand,#17352A);color:var(--bg);border-color:transparent}
-.ig-fl-list{max-height:420px;overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);overscroll-behavior:contain}
-.ig-fl-list label{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 4px;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}
-.ig-fl-list label:last-child{border-bottom:0}.ig-fl-list input{width:19px;height:19px;accent-color:var(--brand,#17352A);flex:none}
-.ig-fl-list small{margin-left:auto;font-size:12px;color:var(--muted)}
-.ig-fl-list .dis{color:var(--muted);cursor:default}
-.ig-fl-go{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
-.ig-fl-go small{font-size:13px;color:var(--muted)}
+/* ===== small "find in the books" icon under artworks ===== */
+.bks{float:right;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin:-5px -8px 0 4px;border-radius:50%;color:var(--muted);cursor:pointer;position:relative;z-index:1}
+.bks:hover,.bks:focus-visible{color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,transparent)}
+.bks-r{display:flex;align-items:flex-start;gap:4px;margin-top:8px;padding-top:7px;border-top:1px solid var(--line)}.sat-card .bks-r b{flex:1;min-width:0;margin:0;padding:0;border:0}.bks-r .bks{float:none;flex:none}
+.card .body .artist,.card .body .spec{overflow:hidden}
+.wp-bks{display:inline-flex!important;align-items:center;gap:8px;margin-top:12px;height:40px;padding:0 16px 0 13px!important}
+/* Görsel ile ara: the artist to look in */
+.is-art{margin:0 0 14px;max-width:420px}.is-art>label{display:block;margin:0 0 5px;font-size:13px;color:var(--muted)}.is-artf{position:relative}
+.is-artf .fld{height:46px;padding:0 46px 0 18px;border:1px solid var(--line)!important;border-radius:999px!important;background:var(--surface);font-size:16px}
+#isArtX{position:absolute;right:5px;top:5px;width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
+.is-al{position:absolute;z-index:20;left:0;right:0;top:52px;max-height:320px;overflow:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 14px 34px rgba(17,30,24,.14)}
+.is-al button{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:12px;background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.is-al button:hover,.is-al button:focus-visible{background:var(--surface-2)}.is-al b{font:500 17px var(--serif)}.is-al small{flex:none;font-size:13px;color:var(--muted)}.is-al p{margin:8px 12px;font-size:14px;color:var(--muted)}
+.is-msg .btn{margin-top:8px}
+/* ===== favourite artists: one list, one button per row ===== */
+#pickM{padding:0;align-items:center;overflow:hidden}
+#pickM .sheet.fa{display:flex;flex-direction:column;width:min(520px,100%);max-width:none;height:min(720px,calc(100dvh - 48px));min-height:0;margin:0;padding:0;border-radius:24px;overflow:hidden}
+#pickM .fa-top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 16px 10px 24px}#pickM .fa-top h2{margin:0;font:500 26px/1.15 var(--serif)}
+#pickM .fa-top .x{position:static;float:none;flex:none;margin:0}
+#pickM .fa-q{flex:none;padding:0 24px 12px}#pickM .fa-q .fld{height:46px;margin:0;padding:0 18px;border:1px solid var(--line)!important;border-radius:999px!important;font-size:16px}
+#pickM .fa-list{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 24px 12px;border-top:1px solid var(--line)}
+#pickM .fa-list h3{margin:18px 0 4px;font:500 14px var(--sans);letter-spacing:0;color:var(--muted)}#pickM .fa-list p{margin:14px 0;font-size:14px;color:var(--muted)}
+.fa-r{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:9px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.fa-r>span{flex:1;min-width:0}.fa-r b{display:block;font:500 19px/1.2 var(--serif);overflow-wrap:anywhere}.fa-r small{display:block;margin-top:2px;font-size:13px;color:var(--muted)}
+.fa-r i{flex:none;min-width:92px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;font:500 14px/1 var(--sans);text-align:center}.fa-r.on i{border-color:var(--brand);background:var(--brand);color:var(--bg)}
+#pickM .fa-end{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}#pickM .fa-end span{font-size:14px;color:var(--muted)}#pickM .fa-end .btn{height:44px;padding:0 26px}
+@media(max-width:640px){#pickM{align-items:stretch}#pickM .sheet.fa{width:100%;height:100dvh;border-radius:0}#pickM .fa-top{padding:calc(14px + env(safe-area-inset-top)) 12px 10px 18px}#pickM .fa-q,#pickM .fa-list,#pickM .fa-end{padding-left:18px;padding-right:18px}}
+.bk-eds{margin:-8px 0 4px;font:italic 400 18px/1.3 var(--serif);color:var(--muted)}
+/* ===== Instagram’dan çek ===== */
+body[data-view=acct][data-at=ig] .acct{max-width:1080px}
+.igx-form{display:flex;align-items:center;gap:6px;max-width:760px;margin:6px 0 0;padding:6px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}.igx-form:focus-within{border-color:var(--brand)}
+.igx-at{flex:1;min-width:0;display:flex;align-items:center;gap:2px;padding-left:16px;font-size:17px;color:var(--muted)}.igx-at input{flex:1;min-width:0;width:100%;height:44px;border:0;outline:0;background:none;color:var(--ink);font:400 17px var(--sans)}
+.igx-when{flex:none;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:0;border-left:1px solid var(--line);background:none;color:var(--ink);font:500 15px var(--sans);cursor:pointer;white-space:nowrap}
+.igx-form .btn.pri{flex:none;height:44px;padding:0 22px;font-size:15px}
+.igx-cal{max-width:760px;margin:10px 0 0;padding:18px;border:1px solid var(--line);border-radius:24px;background:var(--surface)}
+.igx-pre{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.igx-pre button{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink);font:500 14px var(--sans);cursor:pointer}.igx-pre button:hover{border-color:var(--brand)}
+.igx-ms{position:relative;display:flex;gap:36px}.igx-m{flex:1;min-width:0}.igx-m h4{margin:0 0 10px;height:40px;display:flex;align-items:center;justify-content:center;font:500 19px var(--serif)}
+.igx-d{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:2px}.igx-d i{padding:0 0 6px;font:400 12px var(--sans);color:var(--muted);text-align:center}
+.igx-d button{height:42px;padding:0;border:0;border-radius:999px;background:none;color:var(--ink);font:400 15px var(--sans);font-variant-numeric:tabular-nums;cursor:pointer}.igx-d button:disabled{color:var(--muted);opacity:.4;cursor:default}
+.igx-d button:not(:disabled):hover{background:var(--surface-2)}.igx-d .now{font-weight:700}.igx-d .mid{border-radius:0;background:color-mix(in srgb,var(--brand) 9%,transparent)}.igx-d button.a,.igx-d button.z{background:var(--brand);color:var(--bg)}
+.igx-nav{position:absolute;top:0;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}.igx-nav:first-child{left:0}.igx-nav:last-child{right:0}.igx-nav:disabled{opacity:.3;cursor:default}
+.igx-ce{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:15px;color:var(--ink-2)}
+.igx-acc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0 0}.igx-acc>span:first-child{margin-right:4px;font-size:14px;color:var(--muted)}
+.igx-chip{display:inline-flex;align-items:center;height:38px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}.igx-chip button{height:100%;border:0;background:none;color:var(--ink);font:500 15px var(--sans);cursor:pointer}.igx-chip button:first-child{padding:0 2px 0 14px}.igx-chip button:last-child{width:32px;color:var(--muted);font-size:17px}.igx-chip.on{border-color:var(--brand)}
+.igx-all{height:38px;padding:0 10px;border:0;background:none;color:var(--brand);font:500 15px var(--sans);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.igx-run{height:2px;max-width:760px;margin:18px 0 0;overflow:hidden;background:var(--line)}.igx-run i{display:block;width:30%;height:100%;background:var(--brand);animation:igrun 1.8s ease-in-out infinite alternate}@keyframes igrun{from{transform:translateX(0)}to{transform:translateX(233%)}}@media(prefers-reduced-motion:reduce){.igx-run i{animation:none;width:100%}}
+.igx-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:26px 0 0;padding:12px 0;background:var(--bg);border-bottom:1px solid var(--line)}.igx-head h3{margin:0;font:500 26px/1.1 var(--serif)}.igx-head .btn{height:46px;padding:0 24px;font-size:15px}
+#igBody .acct-msg{margin:16px 0 0;font-size:15px}#igBody .acct-msg:empty{display:none}#igBody .igx-form{margin-top:12px}
+#igBody .igx-note{margin:14px 0 0;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+.igx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:26px 18px;margin:18px 0 0}
+.igx-w{display:flex;flex-direction:column;gap:2px;min-width:0;padding:0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit}.igx-ph{position:relative;display:block;width:100%;aspect-ratio:4/5;margin:0 0 8px;background:var(--surface-2)}.igx-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.igx-w b{font:600 19px/1.2 var(--serif)}.igx-w b.no{color:var(--danger);font-weight:500}.igx-w em{font:italic 400 17px/1.25 var(--serif)}.igx-w small{font-size:13.5px;line-height:1.4;color:var(--muted)}
+#igBody .igx-who{margin:34px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}.igx-who button{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.bk-edc.ig-edc{flex-direction:row;gap:24px;width:min(820px,100%);max-height:calc(100dvh - 32px);overflow:auto}.ig-edc>img{flex:1 1 0;min-width:0;max-height:560px;object-fit:contain;background:var(--surface-2)}.ig-edf{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:12px}.ig-ed2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ig-edf input{min-width:0;width:100%}.ig-edf .acct-msg{margin:0}.ig-edf .acct-msg:empty{display:none}.ig-edf>a{font-size:14px;color:var(--ink-2)}.ig-rm{padding:0 6px;border:0;background:none;color:var(--danger);font:500 14px var(--sans);cursor:pointer}
+@media(max-width:640px){.igx-form{flex-wrap:wrap;border-radius:26px;padding:6px 10px 10px}.igx-at{flex:1 1 100%;padding-left:8px;border-bottom:1px solid var(--line)}.igx-when{flex:1;min-width:0;justify-content:flex-start;padding:0 8px;border-left:0}.igx-when span{overflow:hidden;text-overflow:ellipsis}.igx-cal{padding:14px 12px}.igx-grid{grid-template-columns:1fr 1fr;gap:22px 12px}.igx-head h3{font-size:22px}.igx-head .btn{padding:0 18px}.bk-edc.ig-edc{flex-direction:column;padding:16px}.ig-edc>img{flex:none;height:28dvh;width:100%}}
 </style></head><body>
 <header><div class="hrow"><button type="button" class="iconbtn" id="menuBtn" aria-label="Menü" aria-haspopup="dialog" aria-expanded="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
 <div class="logo" id="home" role="link" tabindex="0" aria-label="16/22 art, ana sayfa"><span class="ol" aria-hidden="true"><i class="ol-m"></i><span class="ol-t">16/22 <em>art</em></span></span></div>
@@ -1432,7 +1473,7 @@ body[data-view=acct][data-at=ig] .acct-tabs [data-at=ig]{color:var(--ink);border
   <button type="button" data-v="col">Koleksiyonum</button>
   <button type="button" data-v="sat">Satış</button>
   <button type="button" data-x="acct" id="nvAcct" aria-expanded="false">Hesabım<span class="nv-c" id="nvAcctN"></span></button>
-  <div class="nv-x" id="nvAcctX"><div><button type="button" data-xa="inbox">Gelen kutusu<span class="nv-c" id="nvInN"></span></button><button type="button" data-xa="fav">Favorilerim</button><button type="button" data-xa="col">Koleksiyonum</button><button type="button" data-xa="sell">Satıcı sayfam</button><button type="button" data-xa="pdf" class="nv-adm">Kataloglarım</button><button type="button" data-xa="set">Ayarlar</button></div></div>
+  <div class="nv-x" id="nvAcctX"><div><button type="button" data-xa="inbox">Gelen kutusu<span class="nv-c" id="nvInN"></span></button><button type="button" data-xa="col">Koleksiyonum</button><button type="button" data-xa="sell">Satıcı sayfam</button><button type="button" data-xa="pdf" class="nv-adm">Kataloglarım</button><button type="button" data-xa="set">Ayarlar</button></div></div>
   <button type="button" data-x="adm" id="nvAdm" aria-expanded="false">Yönetim</button>
   <div class="nv-x" id="nvAdmX"><div><button type="button" data-xa="add-link">Bağlantı ekle</button><button type="button" data-xa="add-pdf">PDF katalog ekle</button><button type="button" data-xa="pdf">Kataloglarım</button><button type="button" data-xa="sellers">Satıcı başvuruları</button><button type="button" data-xa="ig">Instagram’dan çek</button></div></div>
   <button type="button" data-v="search" id="tSearch" style="display:none">Arama</button>
@@ -1452,7 +1493,7 @@ body[data-view=acct][data-at=ig] .acct-tabs [data-at=ig]{color:var(--ink);border
  </div>
 </div>
 <main>
-<nav class="acct-tabs" id="acctTabs" aria-label="Hesabım"><button type="button" data-at="inbox">Gelen kutusu<i id="atN"></i></button><button type="button" data-at="fav">Favorilerim</button><button type="button" data-at="col">Koleksiyonum</button><button type="button" data-at="sell">Satıcı sayfam</button><button type="button" data-at="pdf" id="atPdf" hidden>Kataloglarım<i id="atPdfN"></i></button><button type="button" data-at="ig" id="atIg" hidden>Instagram</button><button type="button" data-at="set">Ayarlar</button></nav>
+<nav class="acct-tabs" id="acctTabs" aria-label="Hesabım"><button type="button" data-at="inbox">Gelen kutusu<i id="atN"></i></button><button type="button" data-at="col">Koleksiyonum</button><button type="button" data-at="sell">Satıcı sayfam</button><button type="button" data-at="pdf" id="atPdf" hidden>Kataloglarım<i id="atPdfN"></i></button><button type="button" data-at="ig" id="atIg" hidden>Instagram</button><button type="button" data-at="set">Ayarlar</button></nav>
 <section class="view" id="v-home">
  <div class="cat-head"><div class="ol-big" role="img" aria-label="16/22 art"><div class="ol-fr"><span>art</span></div><div class="ol-w">16/22 <em>art</em><small>MÜZAYEDE · ARŞİV</small></div></div><h1>Türkiye’nin <span>sanat adresi.</span></h1><p>Satıştaki eserler, biten müzayedeler, arşiv ve kataloglar tek yerde.</p></div>
  <figure class="hw" id="homeWall" aria-label="Şu an satışta olan eserler"></figure>
@@ -1552,11 +1593,13 @@ body[data-view=acct][data-at=ig] .acct-tabs [data-at=ig]{color:var(--ink);border
 </section>
 <section class="view" id="v-kitap"><div id="kitapPage"></div></section>
 <div class="pm" id="pm" role="menu" hidden></div>
+<div class="bk-ed" id="igEd" hidden><form class="bk-edc ig-edc" id="igEdForm"><img id="igEdImg" alt=""><div class="ig-edf"><label>Sanatçı<input id="igEd-artist" maxlength="300" autocomplete="off"></label><label>Eser adı<input id="igEd-title" maxlength="300" autocomplete="off"></label><label>Teknik<input id="igEd-medium" maxlength="300" autocomplete="off" placeholder="Örn. Tuval üzerine yağlıboya"></label><div class="ig-ed2"><label>Ölçü<input id="igEd-size" maxlength="300" autocomplete="off"></label><label>Yıl<input id="igEd-year" maxlength="40" autocomplete="off"></label></div><a id="igEdL" target="_blank" rel="noopener"></a><p class="acct-msg" id="igEdMsg" role="status" aria-live="polite"></p><div class="ap-acts"><button type="submit" class="btn pri">Kaydet</button><button type="button" class="btn" onclick="igEdClose()">Vazgeç</button><button type="button" class="ig-rm" id="igEdRm">Listeden çıkar</button></div></div></form></div>
 <div class="bk-menu" id="bkMenu" role="menu" hidden><button type="button" role="menuitem" onclick="bkEdit(BKM)">Düzenle</button><button type="button" role="menuitem" class="bk-del" onclick="bkDel(BKM)">Sil</button></div>
-<div class="bk-ed" id="bkEd" hidden><form class="bk-edc" id="bkEdForm"><h2>Kitabı düzenle</h2><label>Sanatçı<input id="bkEdA" maxlength="120" required></label><label>Kitabın adı<input id="bkEdT" maxlength="200" required></label><label>Yıl<input id="bkEdY" maxlength="40"></label><label>Yayınevi<input id="bkEdP" maxlength="200"></label><p class="acct-msg" id="bkEdMsg" role="status" aria-live="polite"></p><div class="ap-acts"><button type="submit" class="btn pri" id="bkEdGo">Kaydet</button><button type="button" class="btn" onclick="bkEdClose()">Vazgeç</button></div></form></div>
+<div class="bk-ed" id="bkEd" hidden><form class="bk-edc" id="bkEdForm"><h2 id="bkEdH"></h2><p class="bk-eds" id="bkEdS"></p><label>Sanatçı<input id="bkEdA" maxlength="120" required></label><label>Kitabın adı<input id="bkEdT" maxlength="200" required></label><label>Yıl<input id="bkEdY" maxlength="40"></label><label>Yayınevi<input id="bkEdP" maxlength="200"></label><p class="acct-msg" id="bkEdMsg" role="status" aria-live="polite"></p><div class="ap-acts"><button type="submit" class="btn pri" id="bkEdGo">Kaydet</button><button type="button" class="btn" onclick="bkEdClose()">Vazgeç</button></div></form></div>
 <section class="view" id="v-img">
  <div class="ar-head"><div><h1>Görsel ile ara</h1></div></div>
  <div class="is-seg" id="isSeg" role="tablist" aria-label="Nerede aransın"><button type="button" role="tab" data-iss="bk" aria-selected="true">Kitaplarda</button><button type="button" role="tab" data-iss="au" aria-selected="false">Müzayedelerde</button></div>
+ <div class="is-art" id="isArt"><label for="isArtQ">Sanatçı</label><div class="is-artf"><input class="fld" id="isArtQ" type="text" autocomplete="off" spellcheck="false" placeholder="Tüm sanatçılar" role="combobox" aria-expanded="false" aria-controls="isArtL"><button type="button" id="isArtX" aria-label="Sanatçıyı kaldır, hepsinde ara" hidden>×</button><div class="is-al" id="isArtL" role="listbox" hidden></div></div></div>
  <label class="is-drop" id="isDrop"><input type="file" id="isFile" accept="image/*"><img id="isPrev" alt="" hidden><span id="isAsk"><b>Görsel seçin</b><small>Fotoğraf ya da ekran görüntüsü olabilir; eğik, parlayan ya da soluk çekilmiş olsa da olur. Görsel yalnızca arama için gönderilir, saklanmaz.</small></span></label>
  <div id="isRes" aria-live="polite"></div>
  <div id="isAi" aria-live="polite"></div>
@@ -1730,13 +1773,11 @@ body[data-view=acct][data-at=ig] .acct-tabs [data-at=ig]{color:var(--ink);border
   <div class="acts" style="margin-top:8px"><button type="button" class="btn pri" id="ghSave">Kaydet ve dene</button><span class="muted" id="ghMsg" style="font-size:13px"></span></div>
  </div>
 </div></div>
-<div class="modal" id="pickM" role="dialog" aria-modal="true" aria-labelledby="pickT"><div class="sheet dlg picker"><button class="x" id="pickX" aria-label="Kapat">×</button>
- <h2 id="pickT">Favori sanatçılar</h2>
- <p>Satırın üstüne dokunarak sanatçıyı ekleyin ya da çıkarın. Seçtikleriniz <b>Favorilerim</b> sekmesinde toplanır. Şu an eseri olmayan bir sanatçıyı da ekleyebilirsiniz.</p>
- <div class="favs" id="pickFavs"></div>
- <input class="fld" id="pickQ" type="search" placeholder="Sanatçı ara: ad ya da soyad (Türkçe karakter gerekmez)" autocomplete="off">
- <div class="plist" id="pickList"></div>
- <div class="acts" style="margin-top:12px;justify-content:flex-end"><button type="button" class="btn pri" id="pickDone">Tamam</button></div>
+<div class="modal" id="pickM" role="dialog" aria-modal="true" aria-labelledby="pickT"><div class="sheet dlg fa">
+ <div class="fa-top"><h2 id="pickT">Favori sanatçılar</h2><button class="x" id="pickX" aria-label="Kapat">×</button></div>
+ <div class="fa-q"><input class="fld" id="pickQ" type="search" placeholder="Sanatçı ara" aria-label="Sanatçı ara" autocomplete="off"></div>
+ <div class="fa-list" id="pickList"></div>
+ <div class="fa-end"><span id="pickN"></span><button type="button" class="btn pri" id="pickDone">Tamam</button></div>
 </div></div>
 <div class="modal" id="helpM" role="dialog" aria-modal="true" aria-labelledby="helpT"><div class="sheet dlg help"><button class="x" id="helpX" aria-label="Kapat">×</button>
  <div class="meta">16/22 art</div>
@@ -1869,17 +1910,17 @@ let HIDDEN=new Set(),FEES=null;const feesReady=fetch('data/fees.json'+V).then(r=
 const bidsReady=Promise.race([fetch(IMG_BASE+'/bids.json').then(r=>r.ok?r.json():null).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),2500))]);
 const ready=Promise.all([fetch('data/lots.json'+V).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),hiddenReady,feesReady,bidsReady]).then(([d,,fz,bd])=>{D=d;FEES=(d.fees&&d.fees.houses?d.fees:fz)||null;D.lots=D.lots.filter(l=>!HIDDEN.has(l.site+'|'+l.lot_id));
  if(bd&&bd.b)D.lots.forEach(l=>{const x=bd.b[l.site+'|'+l.lot_id];if(!x)return;if(x[1]>=(l.bid_count||0)){if(x[0]!=null)l.current_bid=x[0];l.bid_count=x[1]}if(x[2])l.end_date=x[2]});
- D.lots.forEach(l=>{l.images=(l.images||[]).map(mir);l.title=l.title||[l.artist,l.description].filter(Boolean).join(' - ');parse(l);l.key=l.site+'|'+l.lot_id;l.house=houseName(l.site);l._a=norm(l.artist);l._s=norm([l.title,l.artist,l.description,l.auction,l.house,l.category].join(' '));l._e=dt(l.end_date);mkTags(l)});
+ D.lots.forEach(l=>{const raw=[l.title,l.description].join(' ');tkAll(l);l.images=(l.images||[]).map(mir);l.title=l.title||[l.artist,l.description].filter(Boolean).join(' - ');parse(l);l.key=l.site+'|'+l.lot_id;l.house=houseName(l.site);l._a=norm(l.artist);l._s=norm([raw,l.title,l.artist,l.description,l.auction,l.house,l.category].join(' '));l._e=dt(l.end_date);mkTags(l)});
  byKey=Object.fromEntries(D.lots.map(l=>[l.key,l]));initFilters();saveFav();render();updateFavBadge();buildHouses();buildTagCloud();loadSources().then(()=>{buildSources();pollPending()});
  artLoad().then(()=>lbLoad()).then(()=>{D.lots.forEach(l=>{l._lb=lbMatch(l.artist)||(l.lb_id&&LB&&LB.artists.find(x=>x.id==l.lb_id))||null;mkTags(l)});IDX=null;const sh=shown;fillTech();render();if(sh>24&&view=='lots')more(sh-24);buildTagCloud();updateFavBadge();const n=D.lots.filter(l=>l._lb).length;console.info('Lebriz eşleşmesi:',n,'/',D.lots.length)}).catch(()=>{});return D})
  .catch(e=>{$('g').innerHTML=`<div class="empty"><div class="big">Veriler yüklenemedi</div>data/lots.json okunamadı (${esc(e.message)}). Sayfayı bir web sunucusu (server.py veya GitHub Pages) üzerinden açın.</div>`;$('stats').textContent='';$('favBody').innerHTML=''});
 const getJ=u=>fetch(u).then(r=>r.ok?r.json():[]).catch(()=>[]);
-const loadPast=()=>PAST?Promise.resolve(PAST):Promise.all([getJ('data/past.json'+V),getJ('data/past_archive.json'+V),getJ('data/past_archive_mapp.json'+V)]).then(([a,...more])=>{const seen=new Set(a.map(x=>x.site+'|'+x.lot_id));more.forEach(b=>(b||[]).forEach(x=>{const k=x.site+'|'+x.lot_id;if(!seen.has(k)){seen.add(k);a.push(x)}}));return a}).then(async p=>{await hiddenReady;p=p.filter(x=>!HIDDEN.has(x.site+'|'+x.lot_id));p.forEach(x=>{x._a=norm(x.artist);x.past=true;x.image=mir(x.image);x.images=x.images&&x.images.length?x.images.map(mir):(x.image?[x.image]:[]);x.house=houseName(x.site);x.key=x.site+'|'+x.lot_id;PASTBY[x.key]=x});return PAST=p}).catch(()=>PAST=[]);
+const loadPast=()=>PAST?Promise.resolve(PAST):Promise.all([getJ('data/past.json'+V),getJ('data/past_archive.json'+V),getJ('data/past_archive_mapp.json'+V)]).then(([a,...more])=>{const seen=new Set(a.map(x=>x.site+'|'+x.lot_id));more.forEach(b=>(b||[]).forEach(x=>{const k=x.site+'|'+x.lot_id;if(!seen.has(k)){seen.add(k);a.push(x)}}));return a}).then(async p=>{await hiddenReady;p=p.filter(x=>!HIDDEN.has(x.site+'|'+x.lot_id));p.forEach(x=>{tkAll(x);x._a=norm(x.artist);x.past=true;x.image=mir(x.image);x.images=x.images&&x.images.length?x.images.map(mir):(x.image?[x.image]:[]);x.house=houseName(x.site);x.key=x.site+'|'+x.lot_id;PASTBY[x.key]=x});return PAST=p}).catch(()=>PAST=[]);
 let PASTBY={};
 /* Finished auctions per artist: data/artist_index.json + data/artist/<slug>.json (shard_past.py). Falls back to loadPast() when the index or a shard is missing. */
 let PIDX,PSH={},HSUM=null,HSP;
 const houseSum=()=>HSP||(HSP=fetch('data/house_index.json'+V).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>HSUM=d&&d.houses||null).catch(()=>null));
-const pastDeco=x=>{const k=x.site+'|'+x.lot_id;if(PASTBY[k])return PASTBY[k];x._a=norm(x.artist);x.past=true;x.image=mir(x.image);x.images=x.images&&x.images.length?x.images.map(mir):(x.image?[x.image]:[]);x.house=houseName(x.site);x.key=k;return PASTBY[k]=x};
+const pastDeco=x=>{const k=x.site+'|'+x.lot_id;if(PASTBY[k])return PASTBY[k];tkAll(x);x._a=norm(x.artist);x.past=true;x.image=mir(x.image);x.images=x.images&&x.images.length?x.images.map(mir):(x.image?[x.image]:[]);x.house=houseName(x.site);x.key=k;return PASTBY[k]=x};
 const pastIdx=()=>PIDX||(PIDX=fetch('data/artist_index.json'+V).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>d&&d.artists?d:null).catch(()=>null));
 const pastShard=f=>PSH[f]||(PSH[f]=fetch('data/artist/'+f+'.json'+V).then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>a.map(pastDeco)).catch(e=>{delete PSH[f];throw e}));
 /* artistPast(name): only this artist's finished-auction records (the same set the artist page shows); used by the catalogue (bkData) */
@@ -1975,6 +2016,12 @@ function lbMatch(name){if(!name)return null;if(LBM.has(name))return LBM.get(name
  LBM.set(name,a);return a}
 function aLink(name,fallback){if(!name)return esc(fallback||'');const a=lbMatch(name);return `<a class="alink" href="#artist=${encodeURIComponent(name)}" data-artist="${esc(name)}" title="${esc(name)} — sanatçı sayfası">${esc(name)}</a>`}
 /* ===== tags ===== */
+/* auction shorthand for techniques, written out: TÜYB → tuval üzerine yağlıboya (the same table as igsvc/tech_names.py) */
+const TKA={T:'tuval',D:'duralit',K:'kağıt',A:'ahşap',M:'mukavva'},TKB={YB:'yağlıboya',AB:'akrilik',SB:'suluboya',KT:'karışık teknik',KK:'karakalem',GB:'guaj boya',PB:'pastel boya','ÇM':'çini mürekkebi'};
+const TKR=/(^|[^\p{L}\d_.])([TDKAM])\.?\s?Ü\.?\s?(Y\.?\s?B|A\.?\s?B|S\.?\s?B|K\.?\s?T|K\.?\s?K|G\.?\s?B|P\.?\s?B|Ç\.?\s?M)\.?(?![\p{L}\d_])/gu,TKH=/(^|[^\p{L}\d_.])([TDKAM])\.\s?Ü\.\s?(?=\p{L}{4})/gu;
+const tkFull=s=>{if(!s||!/Ü/.test(s))return s;const put=(m,p,t,at,all)=>{const b=(all.slice(0,at)+p).trimEnd();return p+(!b||/[.,;:|\-–—·/(]$/.test(b)?t[0].toLocaleUpperCase('tr')+t.slice(1):t)};
+ return s.replace(TKR,(m,p,a,b,at,all)=>put(m,p,TKA[a]+' üzerine '+TKB[b.replace(/[.\s]/g,'')],at,all)).replace(TKH,(m,p,a,at,all)=>put(m,p,TKA[a]+' üzerine ',at,all))};
+const tkAll=x=>{['title','description','tech'].forEach(k=>{if(x[k])x[k]=tkFull(x[k])});return x};
 const TECHS=[[/(tuval|tuyb|t\.u\.y\.b).*(yagli|y\.b)|(yagli ?boya|yagliboya).*tuval|\btuyb\b/,'Tuval üzerine yağlıboya'],[/(tuval).*akrilik|akrilik.*tuval|\btuab\b/,'Tuval üzerine akrilik'],[/duralit|sunta|mdf|panel|karton|ahsap uzeri/,'Pano/duralit üzerine'],
  [/minyatur/,'Minyatür'],[/\bhat\b|hattat|celi|sulus|talik|kufi|\blevha\b|hilye/,'Hat'],[/ebru/,'Ebru'],[/serigrafi|litografi|gravur|\bbaski\b|ofset|linol|agac baski|edisyon|\bed\b/,'Baskı'],
  [/heykel|bronz|polyester|mermer|bust\b/,'Heykel'],[/fotograf/,'Fotoğraf'],[/(kagit|kuyb|k\.u\.y\.b).*(suluboya|sulu boya)|suluboya|sulu boya/,'Suluboya'],[/guaj/,'Guaj'],[/pastel/,'Pastel'],[/karakalem|kurşun kalem|kursun kalem|rapido|murekkep/,'Desen / mürekkep'],
@@ -2011,10 +2058,12 @@ const specOf=l=>{if(l._spec!=null)return l._spec;const t=(l._tags||[]).find(x=>x
  let raw=(l.tech||'').replace(/\d+(?:[.,]\d+)?\s*[x×X]\s*\d+(?:[.,]\d+)?(?:\s*[x×X]\s*\d+(?:[.,]\d+)?)?\s*(cm)?/g,' ').replace(/\b(imzal[ıi]|imzas[ıi]z|tarihli|monogramlı|sertifikal[ıi]|çerçeveli|ebat|ölçü)\b.*$/i,' ').replace(/\b(1[6-9]|20)\d{2}\b/g,' ').replace(/[\s,.;:|-]+$/,'').replace(/\s+/g,' ').trim();
  let tech=raw.length>=6&&raw.length<=46?raw:(t?t.v:'');tech=tech.toLocaleLowerCase('tr');tech=tech.charAt(0).toLocaleUpperCase('tr')+tech.slice(1);l._tech=tech;return l._spec=[l.size,tech].filter(Boolean).join(' · ')};
 const techOf=l=>(specOf(l),l._tech||'');
+const BKS_I='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11V6.5a2 2 0 0 0-2-2h-13a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H11"/><circle cx="8.6" cy="9.4" r="1.5"/><path d="m3.8 16.6 4-3.6 3 2.4"/><circle cx="16.6" cy="16" r="3.4"/><path d="m19.2 18.6 2.3 2.3"/></svg>';
+const sib=a=>`<span class="bks" role="button" tabindex="0" data-bks="${esc(a||'')}" title="Kitaplarda ara" aria-label="Bu eseri kitaplarda ara">${BKS_I}</span>`;
 function card(l){const e=l._e,soon=e&&e-Date.now()<864e5&&e>Date.now();const title=l.description||l.title||'';const spec=specOf(l);
  return `<article class="card">
 <div class="frame pl ${l.images[0]?'ph':'noimg'}" data-open="${esc(l.key)}"${parc(l.images[0])}>${pimg(l.images[0],l.artist)}${fav.has(l.key)?'<span class="saved" title="Kaydedildi">♥</span>':''}</div>
-<div class="body">
+<div class="body">${l.images[0]?sib(l.artist):''}
  ${l.lot_no?`<div class="lotno">Lot ${esc(l.lot_no)}</div>`:''}
  <div class="artist">${l.artist?bLink(l.artist)+starBtn(l.artist):`<span data-open="${esc(l.key)}">${esc(l.title||'')}</span>`}</div>
  ${spec?`<div class="spec" data-open="${esc(l.key)}" title="${esc(spec)}">${esc(spec)}</div>`:''}
@@ -2053,7 +2102,7 @@ new MutationObserver(()=>{if(!hsDeckQ)hsDeckQ=setTimeout(()=>{hsDeckQ=0;hsDeck()
 document.addEventListener('click',e=>{const b=e.target.closest('.hs-arr');if(!b)return;e.stopPropagation();e.preventDefault();const r=b.parentNode.querySelector('.hs-r');r.scrollBy({left:(b.classList.contains('hs-next')?1:-1)*r.clientWidth*.92,behavior:'smooth'})},true);
 document.addEventListener('scroll',e=>{const r=e.target;if(r.classList&&r.classList.contains('hs-r'))hsArr(r)},true);
 document.addEventListener('pointerover',e=>{const w=e.target.closest&&e.target.closest('.hs-w');if(w)hsArr(w.querySelector('.hs-r'))});addEventListener('resize',()=>document.querySelectorAll('.hs-r[data-deck]').forEach(hsArr));
-const hsTile=l=>`<button type="button" class="hs-t" data-open="${esc(l.key)}"><span class="frame pl ph">${pimg(l.images[0],l.artist)}</span><b>${esc(l.artist||l.title||'Eser')}</b>${techOf(l)?`<i class="hs-tk">${esc(techOf(l))}</i>`:''}${l.size||l.year?`<i class="hs-sz">${esc([l.size,l.year].filter(Boolean).join(' · '))}</i>`:''}<i>${PT(l)}</i>${costLine(l)}</button>`;
+const hsTile=l=>`<button type="button" class="hs-t" data-open="${esc(l.key)}"><span class="frame pl ph">${pimg(l.images[0],l.artist)}</span>${sib(l.artist)}<b>${esc(l.artist||l.title||'Eser')}</b>${techOf(l)?`<i class="hs-tk">${esc(techOf(l))}</i>`:''}${l.size||l.year?`<i class="hs-sz">${esc([l.size,l.year].filter(Boolean).join(' · '))}</i>`:''}<i>${PT(l)}</i>${costLine(l)}</button>`;
 function renderHouses(){const R=houseRows();curList=R.flatMap(r=>r.order);shown=curList.length;$('more').style.display='none';$('g').className='hs-list';
  $('stats').textContent=`${R.length.toLocaleString('tr-TR')} müzayede evi · ${curList.length.toLocaleString('tr-TR')} eser`;
  $('g').innerHTML=R.map(r=>`<section class="hs"><button type="button" class="hs-h" data-hsite="${esc(r.site)}"><span><b>${esc(r.house)}</b><small>${r.n.toLocaleString('tr-TR')} eser</small></span><em>Tümünü gör</em></button>${r.auc||r.end?`<p class="hs-a">${r.auc?`<span>${esc(r.auc)}</span>`:''}${r.end?`<time>${esc(r.end)}</time>`:''}</p>`:''}<div class="hs-r">${r.tiles.map(hsTile).join('')}${r.n>r.tiles.length?`<button type="button" class="hs-more" data-hsite="${esc(r.site)}"><b>+${(r.n-r.tiles.length).toLocaleString('tr-TR')}</b><span>Tümünü gör</span></button>`:''}</div></section>`).join('')}
@@ -2119,7 +2168,7 @@ $('fOpen').onclick=openFilters;$('fab').onclick=openFilters;$('fClose').onclick=
 let favDirty=false;
 function show(v,quiet,keep){if(!navQuiet){g3Close();bkClose()}const prev=view;if(!quiet&&!keep&&TABHASH[v]&&v!==prev)takeSpot();view=v;document.body.dataset.view=v;document.querySelectorAll('.nvl button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id=='v-'+v));
- if(v=='lots'&&!(keep&&$('g').childElementCount&&!$('g').querySelector('.skc')))ready.then(render);if(v=='fav'&&!(keep&&!favDirty&&$('favBody').childElementCount&&!$('favBody').querySelector('.skc')))ready.then(renderFav);foPaint();if(v=='lb')lbOpenTab();if(v=='past')ready.then(pvRender);if(v=='books')booksRender();if(v=='home')ready.then(()=>{renderHome();homeWall()});if(v=='lots')ready.then(lotsTags);if(v=='books')bkTags();if(v=='acct'){acctView();acctInbox()}if(v=='col'&&!curRoute.startsWith('koleksiyon='))colView();if(v=='houses')ready.then(()=>{buildHouses();buildSources()});if(v=='sat')queueMicrotask(satView);
+ if(v=='lots'&&!(keep&&$('g').childElementCount&&!$('g').querySelector('.skc')))ready.then(render);if(v=='fav'&&!(keep&&!favDirty&&$('favBody').childElementCount&&!$('favBody').querySelector('.skc')))ready.then(renderFav);foPaint();if(v=='lb')lbOpenTab();if(v=='past')ready.then(pvRender);if(v=='books')booksRender();if(v=='img')booksAll().catch(()=>{});if(v=='home')ready.then(()=>{renderHome();homeWall()});if(v=='lots')ready.then(lotsTags);if(v=='books')bkTags();if(v=='acct'){acctView();acctInbox()}if(v=='col'&&!curRoute.startsWith('koleksiyon='))colView();if(v=='houses')ready.then(()=>{buildHouses();buildSources()});if(v=='sat')queueMicrotask(satView);
  if(TABHASH[v]&&!quiet&&v!==prev)pushNav(TABHASH[v]);if(!keep)window.scrollTo({top:0})}
 document.querySelector('.nvl').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v){menuLeave();show(b.dataset.v)}};$('home').onclick=()=>{resetF(true);show(startView())};
 function filterLots(k,v,quiet){resetF(true);F[k]=v;syncFilterUI();if(view=='lots'&&!quiet)pushNav(TABHASH.lots);show('lots',quiet)}
@@ -2206,14 +2255,14 @@ function wpSharp(){clearTimeout(WP.hq);WP.hq=setTimeout(()=>{const e=WP.els.get(
 /* a position in the list: a work, or (from the archive grid) a row of the light index, filled in when it comes to the front */
 const ARI=new Map(),LMC={};
 const lbMore=g=>LMC[g]||(LMC[g]=fetch(`data/lebriz_more/${g}.json`,{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[]));
-const lbMoreItem=(w,artist)=>({title:w.t||w.et||'',description:[w.t,w.k].filter(Boolean).join(' · ')||(w.et&&!artist?'':''),size:w.s||'',year:(w.d||'').slice(-4),exh:w.et||'',gallery:w.g||'',city:w.c||'',exDate:w.d||'',url:w.e?exURL(w.e):''});
+const lbMoreItem=(w,artist)=>({title:w.t||w.et||'',description:[w.t,tkFull(w.k)].filter(Boolean).join(' · ')||(w.et&&!artist?'':''),size:w.s||'',year:(w.d||'').slice(-4),exh:w.et||'',gallery:w.g||'',city:w.c||'',exDate:w.d||'',url:w.e?exURL(w.e):''});
 function arItem(n){let x=ARI.get(n);if(x)return x;const r=AX.R[n],k=AX.H[r[1]]+'|'+r[7];if(r[5]==1&&byKey[k])x=byKey[k];else if(r[5]==0&&PASTBY[k])x=PASTBY[k];else{const full=arFull(r),name=AX.A[r[0]];x={_lite:true,key:k,site:AX.H[r[1]],lot_id:r[7],past:true,lebriz:r[5]==2,artist:name,_a:AX.an[r[0]],house:AX.hs[r[1]],images:full?[full]:[],image:full,start_price:r[3]||null,end_date:r[2]?String(r[2]).slice(0,4)+'-'+String(r[2]).slice(4,6)+'-01':'',description:''}}ARI.set(n,x);return x}
 const wpAt=i=>{const v=WP.list[i];return typeof v=='number'?arItem(v):v};
 const wpKeyAt=i=>{const v=WP.list[i];return typeof v=='number'?AX.H[AX.R[v][1]]+'|'+AX.R[v][7]:v.key};
 function wpHydrate(x){const pos=WP.i,v=WP.list[pos];if(!x._lite||typeof v!='number')return;x._lite=false;const again=()=>{if(WP.on&&WP.list[WP.i]===v)wpFill()};
  if(x.lebriz&&String(x.lot_id).startsWith('bk:')){bookOf(x.artist).then(bk=>{const w=bk&&bk.works.find(y=>'bk:'+y.id===x.lot_id);if(w){const it=bookItem(w,bk,x.artist);delete it.key;delete it.images;delete it.image;Object.assign(x,it);again()}});return}
  if(x.lebriz&&x.lot_id.includes('/')){const[g,nm]=x.lot_id.split('/');lbMore(g).then(L=>{const w=L.find(y=>y.n===nm);if(w){Object.assign(x,lbMoreItem(w,x.artist));again()}});return}
- if(x.lebriz){lbLoad().then(()=>{const a=lbMatch(x.artist);return a?lbCat(a.id):null}).then(c=>{const w=c&&(c.works||[]).find(w=>w.c===x.lot_id);if(w){Object.assign(x,{title:w.t||'',description:[w.t,w.k].filter(Boolean).join(' · '),size:w.s||'',year:w.y||'',url:w.p||''});again()}}).catch(()=>{});return}
+ if(x.lebriz){lbLoad().then(()=>{const a=lbMatch(x.artist);return a?lbCat(a.id):null}).then(c=>{const w=c&&(c.works||[]).find(w=>w.c===x.lot_id);if(w){Object.assign(x,{title:w.t||'',description:[w.t,tkFull(w.k)].filter(Boolean).join(' · '),size:w.s||'',year:w.y||'',url:w.p||''});again()}}).catch(()=>{});return}
  if(x.artist)artistPast(x.artist).catch(()=>null).then(()=>{const f=PASTBY[x.key];if(f){ARI.set(v,f);again()}})}
 function wpFill(){const x=wpAt(WP.i),P=!!x.past,L=!!x.lebriz,n=WP.list.length;if(!$('wpBody'))return;if(x._lite)wpHydrate(x);const aKey=x._a||norm(x.artist||'');
  const price=L?'':P?(x.last_bid?M(x.last_bid,x):x.start_price?M(x.start_price,x):estTxt(x)||''):PT(x),lab=P?(x.last_bid?'Son pey':x.start_price?'Son görülen fiyat':'Tahmini değer'):priceLab(x);
@@ -2225,7 +2274,7 @@ function wpFill(){const x=wpAt(WP.i),P=!!x.past,L=!!x.lebriz,n=WP.list.length;if
  const nav=n>1?`<div class="wp-next">${WP.i>0?'<button type="button" data-wn="-1">← Önceki</button>':'<span></span>'}${WP.i<n-1?'<button type="button" data-wn="1">Sonraki eser →</button>':''}</div>`:'';
  const TB=[['eser','Eser'],...(x._a&&!L?[['deger','Değer']]:[]),...(x.artist?[['sanatci','Sanatçı'],['arsiv','Arşiv']]:[])];if(!TB.some(t=>t[0]==WP.tab))WP.tab='eser';
  const H=k=>WP.tab==k?'':' hidden',tabs=TB.length>1?`<div class="wp-tabs" role="tablist">${TB.map(t=>`<button type="button" role="tab" data-lt="${t[0]}" aria-selected="${WP.tab==t[0]}"${WP.tab==t[0]?' class="on"':''}>${t[1]}</button>`).join('')}</div>`:'';
- $('wpBody').innerHTML=`<div class="wp-head"><div class="wp-meta">${esc(x.house||'')}${x.lot_no?' · Lot '+esc(x.lot_no):''}${L?' · Arşiv kaydı':P?' · Müzayede bitti':''}</div><h2>${x.artist?bLink(x.artist)+starBtn(x.artist):esc(x.title||'Eser')}</h2>${x.description?`<p class="wp-desc">${esc(x.description)}</p>`:''}</div>
+ $('wpBody').innerHTML=`<div class="wp-head"><div class="wp-meta">${esc(x.house||'')}${x.lot_no?' · Lot '+esc(x.lot_no):''}${L?' · Arşiv kaydı':P?' · Müzayede bitti':''}</div><h2>${x.artist?bLink(x.artist)+starBtn(x.artist):esc(x.title||'Eser')}</h2>${x.description?`<p class="wp-desc">${esc(x.description)}</p>`:''}${cover&&!x.book&&!isBk([,,,,,,,x.lot_id])?`<button type="button" class="btn wp-bks" data-bks="${esc(x.artist||'')}" data-src="${esc(cover)}">${BKS_I}Kitaplarda ara</button>`:''}</div>
  ${price?`<div class="wp-price"><span>${lab}</span><b>${esc(price)}</b>${x.estimate&&x.estimate!=priceOf(x)?`<small>Tahmini değer ${M(x.estimate,x)}</small>`:''}${!P&&!L&&costOf(x)?`<div class="wp-cost"><span>${costOf(x).lab} maliyet</span><b>${M(costOf(x).t,x)}</b><small>${esc(costOf(x).why)}</small></div>`:''}</div>`:''}
  ${(x._tags||[]).length?`<div class="tags">${x._tags.filter(t=>t.k!='house').map(t=>tagChip(t,F.tags.includes(t.id))).join('')}</div>`:''}
  ${tabs}<section class="wp-sec" data-sec="eser"${H('eser')}><h3>Eser bilgisi</h3><div class="wp-tiles">${T('Ölçü',size)}${L?'':T(P?'Bitti':'Bitiş',end,soon)}${T('Teknik',x.tech)}${L?T('Yıl',x.year||'Tarihsiz'):T('Yıl',x.year)}</div><div class="wp-rows">${x.book?R('Katalog',esc(x.bookT)+`<small class="wp-end">Sayfa ${esc(x.bookP)}</small>`):''}${x.bookPub?R('Yayımlayan',esc(x.bookPub)):''}${x.exh?R('Sergi',esc(x.exh)):''}${x.gallery?R('Galeri',esc(x.gallery)):''}${x.city?R('Şehir',esc(x.city)):''}${x.exDate?R('Tarih',esc(x.exDate)):''}${x.auction?R('Müzayede',esc(x.auction)+(endLabel(x)?`<small class="wp-end">${esc(endLabel(x))}</small>`:'')):''}${x.category?R('Kategori',esc(x.category)):''}${L?'':R('Açılış fiyatı',x.start_price&&lab!='Açılış fiyatı'?M(x.start_price,x):'')}${x.bid_count!=null?R('Verilen pey',x.bid_count):''}${R('cm² fiyatı',x.ppc?ppcTxt(x):'')}${hist}</div></section>
@@ -2344,7 +2393,7 @@ const pd=s=>{if(!s)return null;const[d,m,y]=s.split('.');return new Date(+y,m-1,
 const wbLink=(u,sn)=>`https://web.archive.org/web/${sn||'2023'}/${u}`;
 function lbOpenTab(){if(view!='lb'){view='lb';document.body.dataset.view='lb';pushNav(TABHASH.lb);document.querySelectorAll('.nvl button').forEach(b=>b.classList.toggle('on',b.dataset.v=='lb'));document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id=='v-lb'))}
  if(!LB)$('lbres').innerHTML='<div class="alist">'+Array.from({length:9},()=>'<div class="skel" style="height:86px;border-radius:14px"></div>').join('')+'</div>';
- Promise.all([lbLoad(),ready,arLite()]).then(()=>{const ex=LB.exhibitions,f=x=>x.toLocaleString('tr-TR');$('arTotal').textContent=f(ARL.lebriz);$('lbnote').textContent=`${f(ARL.live)} satışta · ${f(ARL.past)} biten müzayede · ${f(ARL.lebriz)} arşiv · ${f(ex.length)} sergi · ${f(LB.galleries.length)} galeri`;
+ Promise.all([lbLoad(),ready,arLite()]).then(()=>{const ex=LB.exhibitions,f=x=>x.toLocaleString('tr-TR');if(!AX)$('arTotal').textContent='…';$('lbnote').textContent=`${f(ARL.live)} satışta · ${f(ARL.past)} biten müzayede · ${f(ARL.lebriz)} arşiv · ${f(ex.length)} sergi · ${f(LB.galleries.length)} galeri`;
   if($('lbcity').options.length<2){[...new Set(ex.map(e=>e.c).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr')).forEach(c=>$('lbcity').add(new Option(c,c)));[...new Set(ex.map(e=>e.g).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr')).forEach(c=>$('lbgal').add(new Option(c,c)))}
   lbRender()}).catch(e=>{$('lbnote').textContent='Arşiv verileri yüklenemedi. Sayfayı web sunucusu üzerinden açın. '+(e&&e.message?'['+e.message+']':'');$('lbres').innerHTML=''})}
 const exYear=e=>((e.s||'').match(/\d{4}$/)||[])[0]||'';
@@ -2395,16 +2444,18 @@ let AXB=null;const arBooks=d=>AXB||(AXB=bookLive().then(lv=>{if(!BKLOK)return d;
 const arFromFull=()=>arLoad().then(d=>{const m=new Map();d.R.forEach(r=>{let e=m.get(r[0]);if(!e)m.set(r[0],e=[d.A[r[0]],0,0,'','']);e[1]++;if(r[6]||r[8]){e[2]++;if(!e[3]&&!e[4]){e[3]=r[6]||'';e[4]=r[8]||''}}});const l=new Map();d.R.forEach(r=>{if(r[5]!==2)return;let e=l.get(r[0]);if(!e)l.set(r[0],e=[d.A[r[0]],0,0,'','']);e[1]++;if(r[6]||r[8]){e[2]++;if(!e[3]&&!e[4]){e[3]=r[6]||'';e[4]=r[8]||''}}});return{works:d.works,live:d.live,past:d.past,lebriz:d.lebriz,N:[...m.values()].filter(e=>e[0]),L:[...l.values()].filter(e=>e[0])}});
 const arLite=()=>ARL?Promise.resolve(ARL):arlP||(arlP=Promise.all([fetch('data/archive_artists.json'+V).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(arFromFull),lbLoad().catch(()=>null)]).then(([d])=>{const mk=N=>N.map(x=>{const r=[];r[6]=x[3]||'';if(x[4])r[8]=x[4];return{raw:x[0],an:norm(x[0]),c:x[1],im:x[2],r:x[3]||x[4]?r:null}});const o={works:d.works,live:d.live,past:d.past,lebriz:d.lebriz};o.ar=arArtists(o,mk(d.N));o.arc=arArtists({},mk(d.L||d.N));return ARL=o}).catch(e=>{arlP=null;throw e}));
 const arTextLoad=()=>AT?Promise.resolve(AT):arTP||(arTP=fetch('data/archive_text.json'+V).then(r=>r.ok?r.json():[]).catch(()=>[]).then(d=>{AT=d;return d}));
+const isBk=r=>typeof r[7]=='string'&&r[7].startsWith('bk:');   /* a work cut out of a book: shown in Kitaplar, not in Arşiv */
 const arTags=r=>{const o=[];if(r[4]>>2)o.push('t:'+(r[4]>>2));if(r[4]&3)o.push('z:'+(r[4]&3));if(r[2])o.push('y:'+Math.floor(r[2]/100));return o};
 const arLabel=id=>{const[k,v]=id.split(':');return k=='s'?AR_S[v]:k=='t'?AX.T[v-1]:k=='z'?AR_Z[v]:v};
 const arFull=r=>r[8]?mir(r[8]):r[6]?IMG_BASE+'/i/'+r[6]+(r[6].includes('.')?'':'.jpg'):'';
 function arCard(n){const r=AX.R[n],name=AX.A[r[0]],full=arFull(r),d=r[2]?String(r[2]).slice(4,6)+'.'+String(r[2]).slice(0,4):'',tech=r[4]>>2?AX.T[(r[4]>>2)-1]:'';
- return `<article class="card"><div class="frame pl ${full?'ph':'noimg'}" data-ar="${n}"${parc(full)}>${pimg(full,name)}</div><div class="body"><div class="artist">${name?bLink(name):'<span>Eser</span>'}</div><div class="spec" data-ar="${n}">${esc(tech||'Eser')}</div><div class="ar-inf" data-ar="${n}">${esc([r[5]==2?(r[2]?String(r[2]).slice(0,4):''):d,AX.hs[r[1]]].filter(Boolean).join(' · '))}</div>${r[3]?`<div class="crow" data-ar="${n}"><span class="price">${TL(r[3])}</span></div>`:''}</div></article>`}
+ return `<article class="card"><div class="frame pl ${full?'ph':'noimg'}" data-ar="${n}"${parc(full)}>${pimg(full,name)}</div><div class="body">${full&&!isBk(r)?sib(name):''}<div class="artist">${name?bLink(name):'<span>Eser</span>'}</div><div class="spec" data-ar="${n}">${esc(tech||'Eser')}</div><div class="ar-inf" data-ar="${n}">${esc([r[5]==2?(r[2]?String(r[2]).slice(0,4):''):d,AX.hs[r[1]]].filter(Boolean).join(' · '))}</div>${r[3]?`<div class="crow" data-ar="${n}"><span class="price">${TL(r[3])}</span></div>`:''}</div></article>`}
 function arMore(){if(lbSub!='w'||!AX||arGN>=ARG.length)return;const next=ARG.slice(arGN,arGN+8);$('arG').insertAdjacentHTML('beforeend',next.map(arRow).join(''));arGN+=next.length}
 function arApply(fly){const q=norm($('lbq').value).split(' ').filter(Boolean),R=AX.R,base=[];
  if(q.length&&!AT)arTextLoad().then(()=>{if(view=='lb'&&lbSub=='w')arApply()});
  const favRaw=F.fav?new Set([...favArt].flatMap(n=>{const g=ARL&&ARL.arBy&&ARL.arBy.get(akey(n));return g?g.v:[n]})):null;
- for(let i=0;i<R.length;i++){if(R[i][5]!==2)continue;if(favRaw){const n=AX.A[R[i][0]];if(!favRaw.has(n)&&!isFav(n))continue}if(q.length){const r=R[i],s=AX.an[r[0]]+' '+AX.hn[r[1]]+' '+(r[2]?String(r[2]).slice(0,4)+' ':'')+(AT?AT[i]:'');if(!q.every(w=>s.includes(w)))continue}base.push(i)}
+ if(AX._n===undefined||AX._l!==R.length){AX._l=R.length;AX._n=R.reduce((n,r)=>n+(r[5]===2&&!isBk(r)),0)}$('arTotal').textContent=AX._n.toLocaleString('tr-TR');
+ for(let i=0;i<R.length;i++){if(R[i][5]!==2||isBk(R[i]))continue;if(favRaw){const n=AX.A[R[i][0]];if(!favRaw.has(n)&&!isFav(n))continue}if(q.length){const r=R[i],s=AX.an[r[0]]+' '+AX.hn[r[1]]+' '+(r[2]?String(r[2]).slice(0,4)+' ':'')+(AT?AT[i]:'');if(!q.every(w=>s.includes(w)))continue}base.push(i)}
  const groups={};arSel.forEach(id=>(groups[id[0]]=groups[id[0]]||new Set()).add(id));const G=Object.values(groups),cnt=new Map();let L=[];
  for(const i of base){const tg=arTags(R[i]);for(const x of tg)cnt.set(x,(cnt.get(x)||0)+1);if(G.every(g=>tg.some(x=>g.has(x))))L.push(i)}
  const so=$('arSort').value;if(so=='old')L.sort((x,y)=>(!R[x][6]-!R[y][6])||((R[x][2]||9e9)-(R[y][2]||9e9)));else if(so=='pd')L.sort((x,y)=>R[y][3]-R[x][3]);else if(so=='pa')L.sort((x,y)=>(R[x][3]||9e12)-(R[y][3]||9e12));else if(so=='az')L.sort((x,y)=>AX.A[R[x][0]].localeCompare(AX.A[R[y][0]],'tr'));
@@ -2416,7 +2467,7 @@ function arDrawTags(cnt,fly){const box=$('arTags'),old=new Map();if(fly&&!RM)box
 function lbRender(){if(!LB)return;const raw=$('lbq').value,q=norm(raw).split(' ').filter(Boolean),M=t=>q.every(w=>norm(t).includes(w)),W=lbSub=='w';
  ['arTags','arBar','arG','arEnd'].forEach(i=>$(i).hidden=!W);$('lbres').hidden=W;$('arClr').hidden=!raw;$('exf').style.display=lbSub=='e'?'flex':'none';let h='';const f=x=>x.toLocaleString('tr-TR');
  const aL=ARL?ARL.arc.filter(a=>q.every(w=>a.s.includes(w))&&(!F.fav||isFav(a.n)||a.v.some(isFav))):[];$('arNa').textContent=f(aL.length);$('arNe').textContent=f(LB.exhibitions.filter(e=>M([e.t,e.g,e.c].join(' '))).length);$('arNg').textContent=f(LB.galleries.filter(g=>M([g.n,g.c,g.a].join(' '))).length);
- if(ARL&&!W&&!$('arNw').textContent)$('arNw').textContent=f(ARL.lebriz);if(W){if(AX)arApply();else{if(ARL)$('arNw').textContent=f(ARL.lebriz);$('arG').innerHTML='<div class="skc skel"></div>';arLoad().then(()=>{if(view=='lb'&&lbSub=='w'){$('arG').innerHTML='';arApply()}}).catch(()=>{$('arG').innerHTML='<div class="empty"><div class="big">Eserler yüklenemedi</div>Bağlantınızı kontrol edip sayfayı yenileyin.</div>'})}return}
+ if(ARL&&!W&&!$('arNw').textContent)$('arNw').textContent=f(ARL.lebriz);if(W){if(AX)arApply();else{$('arG').innerHTML='<div class="skc skel"></div>';arLoad().then(()=>{if(view=='lb'&&lbSub=='w'){$('arG').innerHTML='';arApply()}}).catch(()=>{$('arG').innerHTML='<div class="empty"><div class="big">Eserler yüklenemedi</div>Bağlantınızı kontrol edip sayfayı yenileyin.</div>'})}return}
  if(lbSub=='a'){arAS=aL;h=aL.length?`<div class="shelf" id="arShelf">${aL.slice(0,arAL).map(arATile).join('')}</div>`:'<div class="empty"><div class="big">Sanatçı bulunamadı</div></div>'}
  else if(lbSub=='e'){const c=$('lbcity').value,g=$('lbgal').value,f=$('lbfrom').value?new Date($('lbfrom').value):null,t=$('lbto').value?new Date($('lbto').value):null;
   let r=LB.exhibitions.filter(e=>M([e.t,e.g,e.c].join(' '))&&(!c||e.c==c)&&(!g||e.g==g)&&(!f||(pd(e.s)&&pd(e.s)>=f))&&(!t||(pd(e.s)&&pd(e.s)<=t)));if($('lbsort').value=='old')r=[...r].reverse();
@@ -2570,7 +2621,7 @@ async function openArtist(name,lbId,quiet){quiet=quiet||navQuiet;if(!quiet)takeS
  apFill(name,a&&a.y);scrollTo({top:0})}
 /* the artist's whole archive in one grid: on sale first, then finished auctions, then the old records; works without a picture last */
 const AP={S:{},n:{},name:''};
-const apTile=(x,i,at='aw')=>{const im=x.images&&x.images[0],t=[x.description,x.title].find(v=>v&&norm(v)!=norm(x.artist||''))||'Eser',p=x.book?(x.year||x.size||''):x.lebriz?(x.year||'Arşiv'):x.past?pastPrice(x):PT(x)+' · Satışta';return `<button type="button" class="hs-t" data-${at}="${i}"><span class="frame pl ${im?'ph':'noimg'}">${im?pimg(im,x.artist):''}</span><b>${esc(t)}</b><i>${esc(p)}</i>${x.lebriz||x.past?'':costLine(x)}</button>`};
+const apTile=(x,i,at='aw')=>{const im=x.images&&x.images[0],t=[x.description,x.title].find(v=>v&&norm(v)!=norm(x.artist||''))||'Eser',p=x.book?(x.year||x.size||''):x.lebriz?(x.year||'Arşiv'):x.past?pastPrice(x):PT(x)+' · Satışta';return `<button type="button" class="hs-t" data-${at}="${i}"><span class="frame pl ${im?'ph':'noimg'}">${im?pimg(im,x.artist):''}</span>${im&&!x.book&&!isBk([,,,,,,,x.lot_id])?sib(x.artist):''}<b>${esc(t)}</b><i>${esc(p)}</i>${x.lebriz||x.past?'':costLine(x)}</button>`};
 function apDraw(s){const g=$('apG-'+s),L=AP.S[s]||[];if(!g||AP.n[s]>=L.length)return;const nx=L.slice(AP.n[s],AP.n[s]+40);g.insertAdjacentHTML('beforeend',nx.map((x,k)=>apTile(x,s+':'+(AP.n[s]+k))).join(''));AP.n[s]+=nx.length}
 function apMore(){const p=document.querySelector('#artistPage .lpane.on');if(p)apDraw(p.dataset.pane)}
 async function apFill(name,years){AP.name=name;AP.S={};AP.n={};let d;try{d=await bkData(name)}catch(e){d={live:[],old:[],lb:[]}}if(!$('apG-arsiv')||AP.name!==name)return;const has=x=>!!(x.images&&x.images[0]),ord=L=>[...L.filter(has),...L.filter(x=>!has(x))];AP.S={satis:ord(d.live),gecmis:ord(d.old),arsiv:ord(d.lb.filter(x=>!x.book))};let total=d.lb.filter(x=>x.book).length,first=null;for(const s of ['satis','gecmis','arsiv']){const n=AP.S[s].length,b=document.querySelector(`#artistPage [data-pt="${s}"]`),p=document.querySelector(`#artistPage [data-pane="${s}"]`);total+=n;AP.n[s]=0;if(!n){b&&b.remove();p&&p.remove();continue}$('apG-'+s).innerHTML='';b.insertAdjacentHTML('beforeend',` <span class="sn">${n.toLocaleString('tr-TR')}</span>`);first=first||b;apDraw(s)}if(first&&!document.querySelector('#artistPage [data-pt].on'))first.click();else if(!first){const t=document.querySelector('#artistPage [data-pt]');t&&t.click()}$('apSub').textContent=[years,total?total.toLocaleString('tr-TR')+' eser':''].filter(Boolean).join(' · ')}
@@ -2674,16 +2725,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fo]');if(b
 /* ===== Geçmiş Müzayedeler: one quiet row per house, or every past work of the favourite artists ===== */
 let HPT='';const PV={h:null,list:[],n:0};
 const pvLoad=()=>PV.h?Promise.resolve(PV.h):fetch('data/past_houses.json'+V).then(r=>r.ok?r.json():[]).then(d=>PV.h=d).catch(()=>[]);
-const pvTile=(t,site)=>{const im=IMG_BASE+'/i/'+t[1]+(t[1].includes('.')?'':'.jpg');return `<button type="button" class="hs-t" data-pvk="${esc(site+'|'+t[3])}" data-pva="${esc(t[0])}"><span class="frame pl ph">${pimg(im,t[0])}</span><b>${esc(t[0]||'Eser')}</b>${t[4]?`<i class="hs-tk">${esc(t[4])}</i>`:''}${t[5]?`<i class="hs-sz">${esc(t[5])}</i>`:''}<i>${t[2]?TL(t[2]):'—'}</i></button>`};
+const pvTile=(t,site)=>{const im=IMG_BASE+'/i/'+t[1]+(t[1].includes('.')?'':'.jpg');return `<button type="button" class="hs-t" data-pvk="${esc(site+'|'+t[3])}" data-pva="${esc(t[0])}"><span class="frame pl ph">${pimg(im,t[0])}</span>${sib(t[0])}<b>${esc(t[0]||'Eser')}</b>${t[4]?`<i class="hs-tk">${esc(t[4])}</i>`:''}${t[5]?`<i class="hs-sz">${esc(t[5])}</i>`:''}<i>${t[2]?TL(t[2]):'—'}</i></button>`};
 function pvMore(){const g=$('pvGrid');if(!g||PV.n>=PV.list.length)return;const nx=PV.list.slice(PV.n,PV.n+40);g.insertAdjacentHTML('beforeend',nx.map((x,k)=>apTile(x,PV.n+k,'pw')).join(''));PV.n+=nx.length}
 /* favourites on the past page: one row per auction house, like Müzayedeler; long rows grow as "more" is pressed */
 const PV_ROW=24;
-const pvFavTile=(x,i)=>{const im=x.images&&x.images[0],t=[x.title,x.description].find(v=>v&&norm(v)!=norm(x.artist||''))||'',zm=(t.slice(0,54)+' ').match(/\d\s*[x×X*]\s*\d/)?null:((x.title||'')+' '+(x.description||'')).match(/(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:cm)?\s*[x×X*]\s*(\d{1,4}(?:[.,]\d{1,2})?)/),sz=zm?zm[1]+'×'+zm[2]+' cm':'';return `<button type="button" class="hs-t" data-pw="${i}"><span class="frame pl ${im?'ph':'noimg'}">${im?pimg(im,x.artist):''}</span><b>${esc(x.artist||'Eser')}</b>${t?`<i class="hs-tk">${esc(t.length>56?t.slice(0,54)+'…':t)}</i>`:''}${sz?`<i class="hs-sz">${esc(sz)}</i>`:''}<i>${esc(pastPrice(x))}</i></button>`};
+const pvFavTile=(x,i)=>{const im=x.images&&x.images[0],t=[x.title,x.description].find(v=>v&&norm(v)!=norm(x.artist||''))||'',zm=(t.slice(0,54)+' ').match(/\d\s*[x×X*]\s*\d/)?null:((x.title||'')+' '+(x.description||'')).match(/(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:cm)?\s*[x×X*]\s*(\d{1,4}(?:[.,]\d{1,2})?)/),sz=zm?zm[1]+'×'+zm[2]+' cm':'';return `<button type="button" class="hs-t" data-pw="${i}"><span class="frame pl ${im?'ph':'noimg'}">${im?pimg(im,x.artist):''}</span>${im?sib(x.artist):''}<b>${esc(x.artist||'Eser')}</b>${t?`<i class="hs-tk">${esc(t.length>56?t.slice(0,54)+'…':t)}</i>`:''}${sz?`<i class="hs-sz">${esc(sz)}</i>`:''}<i>${esc(pastPrice(x))}</i></button>`};
 const pvFavMoreBtn=(s,left)=>`<button type="button" class="hs-more" data-pvx="${esc(s)}"><b>+${left.toLocaleString('tr-TR')}</b><span>Devamını göster</span></button>`;
 function pvFavRows(b){const hm=new Map();PV.list.forEach(x=>{const s=x.site||'';if(!hm.has(s))hm.set(s,[]);hm.get(s).push(x)});PV.list=[...hm.values()].flat();PV.n=PV.list.length;PV.rows={};let st=0;
  b.innerHTML='<div class="hs-list">'+[...hm].map(([s,L])=>{const r=PV.rows[s]={st,n:Math.min(PV_ROW,L.length),len:L.length};st+=L.length;const e=endLabel({end_date:L[0].end_date});return `<section class="hs"><button type="button" class="hs-h" data-pvh="${esc(s)}"><span><b>${esc(L[0].house||houseName(s))}</b><small>${L.length.toLocaleString('tr-TR')} eser</small></span><em>Tümünü gör</em></button>${L[0].auction||e?`<p class="hs-a">${L[0].auction?`<span>${esc(L[0].auction)}</span>`:''}${e?`<time>${esc(e)}</time>`:''}</p>`:''}<div class="hs-r">${L.slice(0,r.n).map((x,k)=>pvFavTile(x,r.st+k)).join('')}${L.length>r.n?pvFavMoreBtn(s,L.length-r.n):''}</div></section>`}).join('')+'</div>'}
 /* Geçmiş Müzayedeler searched from the header: auction houses whose name or auction matches, and the finished lots of matching artists */
-async function pvSearch(b){const q0=PV.q,q=norm(q0).split(' ').filter(Boolean),bar=`<p class="pv-q"><span>“<b>${esc(q0)}</b>” için sonuçlar</span><button type="button" data-pvq>Temizle</button></p>`;
+async function pvSearch(b){const q0=PV.q,qL=tkFull(q0.toLocaleUpperCase('tr')),q=norm(/üzerine/.test(qL)?qL:q0).split(' ').filter(Boolean),bar=`<p class="pv-q"><span>“<b>${esc(q0)}</b>” için sonuçlar</span><button type="button" data-pvq>Temizle</button></p>`;
  await arLite().catch(()=>{});const arts=((ARL&&ARL.ar)||[]).filter(a=>q.every(w=>a.s.includes(w))).slice(0,30),h=await pvLoad(),hs=h.filter(r=>q.every(w=>norm(houseName(r.s)+' '+(r.a||'')).includes(w)));
  const parts=await Promise.all([...new Set(arts.flatMap(a=>[a.n,...a.v]))].slice(0,120).map(n=>artistPast(n).catch(()=>[])));if(view!='past'||PV.q!==q0)return;
  const nowT=Date.now(),m=new Map();parts.flat().forEach(x=>{const d=endOf(x);if(x.image&&(!d||d<=nowT))m.set(x.key,x)});PV.list=[...m.values()].sort((x,y)=>(y.end_date||'').localeCompare(x.end_date||''));
@@ -2716,7 +2767,7 @@ const bkDots=b=>b.up?`<button type="button" class="bk-dots" data-bkm="${esc(b.id
 let BKM=null;const bkMenuClose=()=>{$('bkMenu').hidden=true;BKM=null};
 document.addEventListener('click',e=>{const d=e.target.closest('[data-bkm]'),m=$('bkMenu');if(d){e.preventDefault();e.stopPropagation();if(BKM===d.dataset.bkm&&!m.hidden){bkMenuClose();return}BKM=d.dataset.bkm;const r=d.getBoundingClientRect();m.hidden=false;const up=r.bottom+m.offsetHeight+12>innerHeight;m.style.top=(up?r.top-m.offsetHeight-6:r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.right-m.offsetWidth,innerWidth-m.offsetWidth-8))+'px';return}if(!m.hidden&&!e.target.closest('#bkMenu'))bkMenuClose()},true);
 function bkReload(id){BKP=null;BKI=null;BKL=null;for(const k in BKC)delete BKC[k];if(view==='kitap'&&id)openKitap(id,true);else if(view==='kitap')show('books');else if(view==='books')booksRender()}
-async function bkEdit(id){bkMenuClose();const b=(await booksAll().catch(()=>[])).find(x=>x.id===id);if(!b)return;$('bkEdA').value=b.artist||'';$('bkEdT').value=b.t||'';$('bkEdY').value=b.y||'';$('bkEdP').value=b.pub||'';$('bkEdMsg').textContent='';$('bkEd').dataset.id=id;$('bkEd').hidden=false;document.body.style.overflow='hidden';$('bkEdT').focus()}
+async function bkEdit(id){bkMenuClose();const b=(await booksAll().catch(()=>[])).find(x=>x.id===id);if(!b)return;$('bkEdA').value=b.artist||'';$('bkEdT').value=b.t||'';$('bkEdY').value=b.y||'';$('bkEdP').value=b.pub||'';$('bkEdH').textContent=b.artist||'Kitabı düzenle';$('bkEdS').textContent=b.t||'';$('bkEdMsg').textContent='';$('bkEd').dataset.id=id;$('bkEd').hidden=false;document.body.style.overflow='hidden';$('bkEdA').focus()}
 const bkEdClose=()=>{$('bkEd').hidden=true;document.body.style.overflow=''};
 $('bkEd').onclick=e=>{if(e.target.id==='bkEd')bkEdClose()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('bkEd').hidden)bkEdClose();if(!$('bkMenu').hidden)bkMenuClose()}});addEventListener('scroll',()=>{if(!$('bkMenu').hidden)bkMenuClose()},{passive:true});
@@ -2727,7 +2778,7 @@ $('bkEdForm').onsubmit=async e=>{e.preventDefault();const id=$('bkEd').dataset.i
 async function bkDel(id){bkMenuClose();const b=(await booksAll().catch(()=>[])).find(x=>x.id===id);if(!b||!confirm(`“${b.t}” (${b.artist}) silinsin mi?\n\nKitap, eserleri ve PDF'i kalıcı olarak kaldırılır. Bu geri alınamaz.`))return;
  try{await igFetch('/books/'+encodeURIComponent(id)+'/delete',{method:'POST'});bkReload();toast('Kitap silindi.')}
  catch(err){toast(err.message)}}
-const openPick=()=>{$('pickM').classList.add('open');document.body.style.overflow='hidden';$('pickQ').value='';pickRender();$('pickQ').focus();Promise.all([ready,artLoad(),lbLoad().catch(()=>{})]).then(()=>{if($('pickM').classList.contains('open'))pickRender()});ovOpen('pick')};
+const openPick=()=>{$('pickM').classList.add('open');document.body.style.overflow='hidden';$('pickQ').value='';pickRender();if(matchMedia('(hover:hover)').matches)$('pickQ').focus();Promise.all([ready,artLoad(),lbLoad().catch(()=>{})]).then(()=>{if($('pickM').classList.contains('open'))pickRender()});ovOpen('pick')};
 const closePick=()=>{$('pickM').classList.remove('open');document.body.style.overflow=''};
 const dismissPick=()=>ovClose('pick',closePick);
 $('pickOpen').onclick=openPick;$('pickX').onclick=dismissPick;$('pickDone').onclick=dismissPick;
@@ -2742,20 +2793,22 @@ function pickIndex(){if(PK&&PK.n==D.lots.length&&PK.ar==!!AR&&PK.lb==!!LB)return
  if(LB)LB.artists.forEach(a=>add(a.n,[],0,a));
  list.forEach(r=>{r.live=live[r.k]||0;if(!r.lb&&LB){const m=lbMatch(r.n);if(m)r.lb=m}});
  PK={n:D.lots.length,ar:!!AR,lb:!!LB,list};return list}
-function pickRow(a){const on=isFav(a.n);const meta=[a.live?`${a.live.toLocaleString('tr-TR')} eser şu an`:'şu an eseri yok',a.c>a.live?`${a.c.toLocaleString('tr-TR')} kayıt`:''].filter(Boolean).join(' · ');
- return `<div class="prow${on?' on':''}" data-star="${esc(a.n)}" role="button" tabindex="0"><span class="pstar" aria-hidden="true"></span><span class="pt"><b>${esc(a.n)}</b><span class="pm">${meta}</span></span><a href="#artist=${encodeURIComponent(a.n)}" data-artist="${esc(a.n)}" title="Sanatçı sayfası">Sayfa →</a></div>`}
-function pickRender(keep){const pl=$('pickList'),top=keep?pl.scrollTop:0;const raw=$('pickQ').value.trim(),q=norm(raw).split(' ').filter(Boolean);const L=pickIndex();
- $('pickFavs').innerHTML=favArt.size?[...favArt].sort((a,b)=>a.localeCompare(b,'tr')).map(n=>`<span class="chip">★ ${esc(n)} <button type="button" class="star on" data-star="${esc(n)}" title="Favorilerden çıkar" aria-label="${esc(n)} favorilerden çıkar" style="font-size:14px">✕</button></span>`).join(''):'<span class="muted" style="font-size:13px">Henüz favori sanatçı yok.</span>';
- let h='';
- if(!q.length){const top=L.filter(a=>a.live).sort((a,b)=>b.live-a.live||a.n.localeCompare(b.n,'tr')).slice(0,40);
-  h=`<h5>Şu an en çok eseri olan sanatçılar</h5>`+top.map(pickRow).join('')+`<p class="muted" style="font-size:13px">${L.length.toLocaleString('tr-TR')} sanatçı arasında arayın.</p>`}
+/* one list: your artists first, then names to add. A row keeps its place when it is tapped, so nothing jumps */
+let PKFAV=[];
+const pickRow=a=>{const on=isFav(a.n),m=a.live?`Şu an ${a.live.toLocaleString('tr-TR')} eser satışta`:a.c?`${a.c.toLocaleString('tr-TR')} kayıt`:'';
+ return `<button type="button" class="fa-r${on?' on':''}" data-star="${esc(a.n)}" aria-pressed="${on}"><span><b>${esc(a.n)}</b>${m?`<small>${m}</small>`:''}</span><i>${on?'✓ Eklendi':'Ekle'}</i></button>`};
+function pickRender(keep){const pl=$('pickList'),top=keep?pl.scrollTop:0,raw=$('pickQ').value.trim(),q=norm(raw).split(' ').filter(Boolean),L=pickIndex(),by=new Map(L.map(a=>[a.k,a]));
+ if(!keep&&!q.length)PKFAV=[...favArt].sort((a,b)=>AR_ABC.compare(a,b));
+ $('pickN').textContent=favArt.size?favArt.size.toLocaleString('tr-TR')+' sanatçı seçili':'';let h='';
+ if(!q.length){const mine=new Set(PKFAV.map(fk));
+  if(PKFAV.length)h+='<h3>Favorileriniz</h3>'+PKFAV.map(n=>pickRow({...(by.get(fk(n))||{c:0,live:0}),n})).join('');
+  h+='<h3>Şu an en çok eseri olanlar</h3>'+L.filter(a=>a.live&&!mine.has(a.k)&&!/anonim|imza|okunama|belirsiz|bilinmeyen/.test(norm(a.n))).sort((a,b)=>b.live-a.live||a.n.localeCompare(b.n,'tr')).slice(0,40).map(pickRow).join('')}
  else{const r=[];for(const a of L){let sc=0,ok=true;for(const t of q){if(!a.s.includes(t)){ok=false;break}sc+=(' '+a.s).includes(' '+t)?2:1}if(ok){if(norm(a.n).startsWith(q[0]))sc+=3;r.push([sc+Math.log10(1+a.live)*2+Math.log10(1+a.c)*.5,a])}}
   if(r.length<5&&q.join('').length>=4){const hit=new Set(r.map(x=>x[1]));for(const a of L){if(hit.has(a))continue;const ws=a.s.split(' ');if(q.every(t=>t.length<4||ws.some(w=>w&&lev(t,w.slice(0,t.length+1),1)<=1)))r.push([0,a])}}
   r.sort((x,y)=>y[0]-x[0]||x[1].n.localeCompare(y[1].n,'tr'));
-  h=r.length?`<h5>${r.length.toLocaleString('tr-TR')} sanatçı</h5>`+r.slice(0,60).map(x=>pickRow(x[1])).join('')+(r.length>60?'<p class="muted" style="font-size:13px">Daha fazlası için yazmaya devam edin.</p>':''):'<p class="muted">Eşleşen sanatçı yok.</p>';
-  if(raw.length>=3&&!isFav(raw)&&!r.some(x=>norm(x[1].n)==norm(raw)))h+=`<button type="button" class="btn addname" data-star="${esc(raw)}">★ “${esc(raw)}” adını favorilere ekle</button>`}
+  h=r.length?r.slice(0,60).map(x=>pickRow(x[1])).join('')+(r.length>60?'<p>Daha fazlası için yazmaya devam edin.</p>':''):'<p>Eşleşen sanatçı yok.</p>';
+  if(raw.length>=3&&!r.some(x=>norm(x[1].n)==norm(raw)))h+=pickRow({n:raw,c:0,live:0})}
  pl.innerHTML=h;pl.scrollTop=top}
-$('pickList').addEventListener('keydown',e=>{const r=e.target.closest('.prow');if(r&&(e.key=='Enter'||e.key==' ')){e.preventDefault();r.click()}});
 $('pickQ').addEventListener('input',()=>pickRender());
 /* Ekle: one entry that offers a link or (for admins) a PDF catalogue; after adding, the form gives way to a short note with a link to where it went */
 const addPanel=p=>{['Pick','Link','Pdf','Done'].forEach(k=>$('add'+k).hidden=k.toLowerCase()!==p);document.querySelectorAll('#addM .add-back').forEach(b=>b.hidden=!PDF.on);
@@ -3011,7 +3064,7 @@ const bookFile=s=>BKC[s]||(BKC[s]=Promise.all([bkGet(`data/books/${s}.json`+V).c
  return{artist:bk.artist,books:[...bk.books.filter(b=>!b.up),...l.books.map(b=>({...b,up:true}))],works:[...bk.works.filter(w=>!old.has(w.b)),...l.works]}}).catch(e=>{delete BKC[s];throw e}));
 const bookOf=async name=>{const slug=(await bookIdx())[akey(name)];if(!slug)return null;return bookFile(slug)};
 const bookPdf=(id,p)=>`${IMG_BASE}/b/${id}.pdf${p?'#page='+p:''}`;
-const bookItem=(w,bk,name)=>{const b=bk.books.find(x=>x.id===w.b),im=`${IMG_BASE}/i/${w.i}.jpg`;return{lebriz:1,book:1,key:'bk|'+w.id,images:[im],image:im,artist:w.a||name,title:w.t||'',description:[w.t,w.k].filter(Boolean).join(' · '),size:w.s||'',year:w.y||'',house:b.t+' ('+b.y+')',bookT:b.t+' ('+b.y+')',bookPub:b.pub,bookP:w.p,url:b.pdf===false?'':bookPdf(w.b,w.p)}};
+const bookItem=(w,bk,name)=>{const b=bk.books.find(x=>x.id===w.b),im=`${IMG_BASE}/i/${w.i}.jpg`;return{lebriz:1,book:1,key:'bk|'+w.id,images:[im],image:im,artist:w.a||name,title:w.t||'',description:[w.t,tkFull(w.k)].filter(Boolean).join(' · '),size:w.s||'',year:w.y||'',house:b.t+' ('+b.y+')',bookT:b.t+' ('+b.y+')',bookPub:b.pub,bookP:w.p,url:b.pdf===false?'':bookPdf(w.b,w.p)}};
 async function bkData(name){await ready;try{await lbLoad()}catch(e){}const a=lbMatch(name),k=akey(name);let past=null;
  if(typeof artistPast=='function')past=await artistPast(name).catch(()=>null);   /* per-artist shard when there is one */
  if(!past)past=((await loadPast().catch(()=>[]))||[]).filter(x=>x.artist&&(a?lbMatch(x.artist)===a:akey(x.artist)==k));
@@ -3020,7 +3073,7 @@ async function bkData(name){await ready;try{await lbLoad()}catch(e){}const a=lbM
  const live=[...new Set(liveAll)].filter(l=>l.images[0]).sort((x,y)=>(x._e||9e15)-(y._e||9e15));
  const old=past.filter(x=>x.image).sort((x,y)=>(y.end_date||'').localeCompare(x.end_date||''));
  const cat=a?await lbCat(a.id).catch(()=>null):null,lw=(cat&&cat.works)||[];
- const lb=lw.filter(lbPlate).map(w=>{const im=mir(w.i);return{lebriz:1,key:'lb|'+w.c,images:[im],image:im,artist:name,title:w.t||'',description:[w.t,w.k].filter(Boolean).join(' · '),size:w.s||'',year:w.y||'',house:'Arşiv',url:w.p||''}}).sort((x,y)=>(!!y.title-!!x.title)||(y.year||'').localeCompare(x.year||''));
+ const lb=lw.filter(lbPlate).map(w=>{const im=mir(w.i);return{lebriz:1,key:'lb|'+w.c,images:[im],image:im,artist:name,title:w.t||'',description:[w.t,tkFull(w.k)].filter(Boolean).join(' · '),size:w.s||'',year:w.y||'',house:'Arşiv',url:w.p||''}}).sort((x,y)=>(!!y.title-!!x.title)||(y.year||'').localeCompare(x.year||''));
  if(a){const nm=u=>((u||'').match(/iName=([^&]+)/i)||[])[1],have=new Set(lw.map(w=>(nm(w.i)||'').toLowerCase()));(await lbMore('a'+a.id)).forEach(w=>{if(have.has(w.n))return;have.add(w.n);const im=mir(w.u);lb.push({lebriz:1,key:'lb|'+w.n,images:[im],image:im,artist:name,house:'Arşiv',...lbMoreItem(w,name)})})}
  const bk=await bookOf(name).catch(()=>null);if(bk)bk.works.forEach(w=>lb.push(bookItem(w,bk,name)));
  return{live,old,lb,lbRec:lw.length}}
@@ -3141,8 +3194,8 @@ const pc32=v=>{v=v-((v>>>1)&0x55555555);v=(v&0x33333333)+((v>>>2)&0x33333333);re
 function isFind(ix,fp){if(isWsrc!==ix){const n=ix.length/24|0;isW=new Uint32Array(n*4);for(let j=0;j<n;j++)for(let w=0;w<4;w++){const p=j*24+8+w*4;isW[j*4+w]=((ix[p]<<24)|(ix[p+1]<<16)|(ix[p+2]<<8)|ix[p+3])>>>0}isWsrc=ix}const f0=((fp[0]<<24)|(fp[1]<<16)|(fp[2]<<8)|fp[3])>>>0,f1=((fp[4]<<24)|(fp[5]<<16)|(fp[6]<<8)|fp[7])>>>0,f2=((fp[8]<<24)|(fp[9]<<16)|(fp[10]<<8)|fp[11])>>>0,f3=((fp[12]<<24)|(fp[13]<<16)|(fp[14]<<8)|fp[15])>>>0,W=isW,hit=[];for(let j=0,q=0;q<W.length;j++,q+=4){let d=pc32(W[q]^f0)+pc32(W[q+1]^f1);if(d>IS_NEAR)continue;d+=pc32(W[q+2]^f2);if(d>IS_NEAR)continue;d+=pc32(W[q+3]^f3);if(d<=IS_NEAR){const p=j*24;let k='';for(let i=0;i<8;i++)k+=ix[p+i].toString(16).padStart(2,'0');hit.push({k,d})}}return hit.sort((x,y)=>x.d-y.d)}
 async function isSource(n){const x=arItem(n),r=AX.R[n];if(String(r[7]).startsWith('bk:')){const bk=await bookOf(x.artist).catch(()=>null),w=bk&&bk.works.find(y=>'bk:'+y.id===r[7]);if(w){const o=bookItem(w,bk,x.artist);return{o,url:o.url,house:o.bookT,auction:'',page:o.bookP,pdf:1}}}let o=x;if(r[5]==1&&byKey[x.key])o=byKey[x.key];else if(r[5]==0){const L=x.artist?await artistPast(x.artist).catch(()=>[]):await loadPast().catch(()=>[]);o=(L||[]).find(y=>y.key===x.key)||x}return{o,url:o.url||(r[8]?r[8].replace('im_/','/'):''),house:o.house||AX.hs[r[1]],auction:o.auction||''}}
 async function isSearch(file,sweep){const res=$('isRes'),say=(a,b)=>{res.innerHTML=`<div class="is-msg"><b>${esc(a)}</b>${b?`<span>${esc(b)}</span>`:''}</div>`};if(!file||!/^image\//.test(file.type||'image/')){say('Bu dosya okunamadı','Lütfen bir görsel seçin.');return}
- const pv=$('isPrev');if(!sweep){if(pv.src.startsWith('blob:'))URL.revokeObjectURL(pv.src);pv.src=URL.createObjectURL(file);pv.hidden=false;$('isAsk').querySelector('b').textContent='Başka görsel seçin';say('Aranıyor…')}else say('Daha ayrıntılı aranıyor…');
- if(!sweep){IS_HITS=[];const v=await visSearch(file).catch(()=>null);if(v&&v.n&&await visShow(v))return}   /* the picture model first; the exact in-browser search only when it is unreachable */
+ const pv=$('isPrev');if(!sweep){if(pv.src.startsWith('blob:'))URL.revokeObjectURL(pv.src);pv.src=URL.createObjectURL(file);pv.hidden=false;$('isAsk').querySelector('b').textContent='Başka görsel seçin';say(IS_ART?`${IS_ART} ${IS_SCOPE==='bk'?'kitaplarında':'müzayede kayıtlarında'} aranıyor…`:'Aranıyor…')}else say('Daha ayrıntılı aranıyor…');
+ if(!sweep){IS_HITS=[];const v=await visSearch(file).catch(()=>null);if(file!==IS_FILE)return;if(v&&v.none)return isNone();if(v&&v.n&&await visShow(v))return}   /* the picture model first; the exact in-browser search only when it is unreachable */
  try{const raw=await createImageBitmap(file),bq=Math.min(1,720/Math.max(raw.width,raw.height)),bmp=document.createElement('canvas');bmp.width=Math.max(16,Math.round(raw.width*bq));bmp.height=Math.max(16,Math.round(raw.height*bq));{const bx=bmp.getContext('2d');bx.imageSmoothingQuality='high';bx.drawImage(raw,0,0,bmp.width,bmp.height)}raw.close&&raw.close();const[ix]=await Promise.all([isLoad(),arLoad(),ready]);if(!sweep)isDet.clear();const by=new Map();AX.R.forEach((r,n)=>{if(r[6]){const k=r[6].slice(0,16);if(!by.has(k))by.set(k,[]);by.get(k).push(n)}});
   const lo=document.createElement('canvas'),ls=Math.min(1,256/Math.max(bmp.width,bmp.height));lo.width=Math.max(16,Math.round(bmp.width*ls));lo.height=Math.max(16,Math.round(bmp.height*ls));{const lx=lo.getContext('2d');lx.imageSmoothingQuality='high';lx.drawImage(bmp,0,0,lo.width,lo.height)}
   const near=new Map();for(const r of (sweep?isSweep(bmp):isRegions(bmp))){const small=imgSmall(isCut(lo,r.map(v=>v*ls)));for(const h of isFind(ix,imgPrint(small))){if(!by.has(h.k))continue;const o=near.get(h.k);if(!o)near.set(h.k,{k:h.k,d:h.d,S:[{s:small,r,d:h.d}]});else{if(h.d<o.d)o.d=h.d;if(h.d<=o.d+3&&o.S.length<6)o.S.push({s:small,r,d:h.d})}}}
@@ -3163,26 +3216,54 @@ const VIS_API='https://vis-1622-936085250839.europe-west3.run.app',VIS_HI=.78,VI
 const isBy=()=>{if(ISBY&&ISBY.src===AX)return ISBY.m;const m=new Map();AX.R.forEach((r,n)=>{if(r[6]){const k=r[6].slice(0,16);if(!m.has(k))m.set(k,[]);m.get(k).push(n)}});ISBY={src:AX,m};return m};
 /* the service may find the work in a picture the site no longer lists (an old or hidden listing): then it is asked again
    without those, so the work's other pictures are checked too */
-async function visSearch(file){const[img]=await Promise.all([aiJpeg(file),arLoad().then(arBooks),ready]),bk=isBookKeys(),gone=new Set();let d;
- for(let i=0;i<3;i++){const body=IS_SCOPE==='bk'?{img,keys:bk.filter(k=>!gone.has(k))}:{img,exclude:[...bk,...gone]};const r=await fetch(VIS_API+'/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);d=await r.json();
+async function visSearch(file){const[img]=await Promise.all([aiJpeg(file),arLoad().then(arBooks),ready]),bk=isBookKeys(),own=IS_ART?isKeys():null,gone=new Set();let d;if(own&&!own.length)return{none:true};
+ for(let i=0;i<3;i++){const body=own||IS_SCOPE==='bk'?{img,keys:(own||bk).filter(k=>!gone.has(k))}:{img,exclude:[...bk,...gone]};const r=await fetch(VIS_API+'/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);d=await r.json();
   const same=(d.hits||[]).filter(h=>h.same);if(!same.length||same.some(h=>visRows([h.k]).length))break;same.forEach(h=>gone.add(h.k))}
  return d}
 /* Görsel ile ara looks either in the books or in the auctions, never both at once */
 let IS_SCOPE=LS.get('mr_iss','bk')==='au'?'au':'bk',ISBK=null;
-const inScope=n=>String(AX.R[n][7]).startsWith('bk:')===(IS_SCOPE==='bk');
+/* a chosen artist narrows the search to their own works (their books and catalogues, or their auction lots) */
+let IS_ART='',IS_AIX=null;const isAix=()=>{if(!IS_ART)return null;if(!IS_AIX||IS_AIX.n!==AX.A.length){const k=akey(IS_ART),s=new Set();AX.A.forEach((a,i)=>{if(akey(a)===k)s.add(i)});IS_AIX={n:AX.A.length,s}}return IS_AIX.s};
+const inScope=n=>{const r=AX.R[n],a=isAix();return isBk(r)===(IS_SCOPE==='bk')&&(!a||a.has(r[0]))};
+const isKeys=()=>{const k=new Set();AX.R.forEach((r,n)=>{if(r[6]&&inScope(n))k.add(r[6].slice(0,16))});return[...k]};
 const isBookKeys=()=>{if(ISBK&&ISBK.src===AX)return ISBK.k;const k=new Set();AX.R.forEach(r=>{if(r[6]&&String(r[7]).startsWith('bk:'))k.add(r[6].slice(0,16))});ISBK={src:AX,k:[...k]};return ISBK.k};
 const visRows=keys=>{const by=isBy(),out=[];keys.forEach(k=>(by.get(k)||[]).forEach(n=>{if(inScope(n)&&!out.includes(n))out.push(n)}));return out};
 const isSegPaint=()=>$('isSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.iss===IS_SCOPE));
 const isScope=sc=>{if(sc===IS_SCOPE)return;IS_SCOPE=sc;LS.set('mr_iss',sc);isSegPaint();if(IS_FILE){$('isAi').innerHTML='';isSearch(IS_FILE)}};
 $('isSeg').onclick=e=>{const b=e.target.closest('[data-iss]');if(b)isScope(b.dataset.iss)};isSegPaint();
-$('isRes').addEventListener('click',e=>{const b=e.target.closest('[data-iss-go]');if(b)isScope(b.dataset.issGo)});
+$('isRes').addEventListener('click',e=>{if(e.target.closest('[data-is-all]')){isArtSet('');return}const b=e.target.closest('[data-iss-go]');if(b)isScope(b.dataset.issGo)});
+/* the artist has nothing in the chosen place: say so, and offer to look everywhere instead of quietly doing it */
+const isNone=()=>{$('isRes').innerHTML=`<div class="is-msg"><b>${esc(IS_ART)} için ${IS_SCOPE==='bk'?'sitede kitap yok':'müzayede kaydı yok'}</b><span><button type="button" class="btn" data-is-all>${IS_SCOPE==='bk'?'Tüm kitaplarda ara':'Tüm müzayedelerde ara'}</button></span></div>`;$('isRes').dataset.rows='[]'};
+function isArtSet(n,quiet){IS_ART=n||'';IS_AIX=null;$('isArtQ').value=IS_ART;$('isArtX').hidden=!IS_ART;isArtHide();if(!quiet&&IS_FILE){$('isAi').innerHTML='';isSearch(IS_FILE)}}
+const isArtHide=()=>{$('isArtL').hidden=true;$('isArtQ').setAttribute('aria-expanded','false')};
+/* names to choose from: the artists who have books, or everyone in the guide when looking in the auctions */
+async function isArtList(){const q0=$('isArtQ').value.trim(),q=q0===IS_ART?[]:norm(q0).split(' ').filter(Boolean),sc=IS_SCOPE;let L;if($('isArtL').hidden){$('isArtL').innerHTML='<p>Yükleniyor…</p>';$('isArtL').hidden=false}
+ if(sc==='bk'){const m=new Map();(await booksAll().catch(()=>[])).forEach(b=>m.set(b.artist,(m.get(b.artist)||0)+1));L=[...m].map(([n,c])=>({n,s:norm(n),m:c+' kitap'}))}
+ else{await Promise.all([ready,artLoad().catch(()=>{})]);L=pickIndex().map(a=>({n:a.n,s:a.s,c:a.c+a.live,m:a.c?a.c.toLocaleString('tr-TR')+' kayıt':''}));if(!q.length)L=L.sort((x,y)=>y.c-x.c).slice(0,30)}
+ if(sc!==IS_SCOPE||document.activeElement!==$('isArtQ'))return;const M=L.filter(a=>q.every(w=>a.s.includes(w))).slice(0,60);
+ $('isArtL').innerHTML=M.length?M.map(a=>`<button type="button" role="option" data-isa="${esc(a.n)}"><b>${esc(a.n)}</b><small>${esc(a.m)}</small></button>`).join(''):`<p>${sc==='bk'?'Bu adla kitabı olan sanatçı yok.':'Bu adla sanatçı yok.'}</p>`;$('isArtL').hidden=false;$('isArtQ').setAttribute('aria-expanded','true')}
+$('isArtQ').addEventListener('focus',()=>{$('isArtQ').select();isArtList()});$('isArtQ').addEventListener('input',isArtList);
+$('isArtQ').addEventListener('blur',()=>setTimeout(()=>{isArtHide();if(!$('isArtQ').value.trim()&&IS_ART)isArtSet('');else $('isArtQ').value=IS_ART},180));
+$('isArtQ').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('isArtL').querySelector('[data-isa]');if(b&&!$('isArtL').hidden){e.preventDefault();isArtSet(b.dataset.isa);$('isArtQ').blur()}}else if(e.key==='Escape')$('isArtQ').blur()});
+$('isArtL').addEventListener('pointerdown',e=>{if(e.target.closest('[data-isa]')&&e.pointerType==='mouse')e.preventDefault()});
+$('isArtL').addEventListener('click',e=>{const b=e.target.closest('[data-isa]');if(b){isArtSet(b.dataset.isa);$('isArtQ').blur()}});
+$('isArtX').onclick=()=>isArtSet('');
+/* the small picture icon under an artwork: the same picture, looked for in that artist's books */
+let BKS_T=0;
+async function bkFind(src,artist){const t=++BKS_T;closeM();show('img');scrollTo({top:0});IS_FILE=null;IS_SCOPE='bk';isSegPaint();isArtSet(artist,true);$('isAi').innerHTML='';
+ const pv=$('isPrev');pv.src=src;pv.hidden=false;$('isAsk').querySelector('b').textContent='Başka görsel seçin';$('isRes').innerHTML='<div class="is-msg"><b>Aranıyor…</b></div>';
+ try{const r=await fetch(src);if(!r.ok)throw new Error(r.status);const b=await r.blob();if(t!==BKS_T||IS_FILE)return;IS_FILE=new File([b],'eser.jpg',{type:/^image\//.test(b.type)?b.type:'image/jpeg'});isSearch(IS_FILE)}
+ catch(e){if(t===BKS_T&&!IS_FILE)$('isRes').innerHTML='<div class="is-msg"><b>Eserin görseli alınamadı</b><span>Bağlantınızı kontrol edip yeniden deneyin.</span></div>'}}
+const bksGo=e=>{const b=e.target.closest&&e.target.closest('[data-bks]');if(!b||(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();
+ const im=b.dataset.src?null:b.closest('.card,.hs-t,.sat-card').querySelector('.frame img,.sat-ph img'),src=b.dataset.src||(im&&(im.dataset.o||im.currentSrc||im.src));if(src)bkFind(src,b.dataset.bks);else toast('Bu eserin görseli yok')};
+document.addEventListener('click',bksGo,true);document.addEventListener('keydown',bksGo,true);
 /* the answer: the work found alone; when not sure, the closest work, then the two that look most like it. A book's picture within a hair of the best score comes
    first (books before auctions). When the model is not sure, the AI checks for signed-in visitors on its own. */
 async function isMatch(k,others,head,sub){const m=visRows([].concat(k)).slice(0,3),seen=new Set(m),sim=[];for(const o of others){const n=visRows([o])[0];if(n!=null&&!seen.has(n)){seen.add(n);sim.push(n)}if(sim.length>=2)break}await isShow([...m,...sim],head,sub,'',m.length)}
 async function visShow(v){const hits=v.hits.filter(h=>visRows([h.k]).length);if(!hits.length)return false;IS_HITS=hits.slice(0,16).map(h=>h.k);
  const top=hits[0].s,next=(hits.find(h=>h.s<top-.01)||{s:0}).s,checked=v.sure!==undefined,sure=checked?!!hits[0].same:top>=VIS_HI&&top-next>=VIS_GAP,best=hits[0];   /* checked: the service compared the photo point by point; the same work comes first */
  await isMatch([best.k,...hits.filter(h=>h.same&&h.k!==best.k).map(h=>h.k)],sure?[]:hits.filter(h=>!h.same&&h.k!==best.k).map(h=>h.k),sure?'Eşleşme':'En yakın eser',sure?'':'Birebir aynı eser olduğundan emin değiliz.');if(!sure){isOther();aiRun()}return true}
-const isOther=()=>{const o=IS_SCOPE==='bk'?['au','Müzayedelerde ara','Kitaplarda']:['bk','Kitaplarda ara','Müzayedelerde'];$('isRes').insertAdjacentHTML('beforeend',`<p class="is-alt">${o[2]} birebir eşleşme bulunamadı. <button type="button" class="is-lnk" data-iss-go="${o[0]}">${o[1]}</button></p>`)};
+const isOther=()=>{const w=IS_ART?esc(IS_ART)+' ':'',o=IS_SCOPE==='bk'?['au','Müzayedelerde ara',w+(w?'kitaplarında':'Kitaplarda')]:['bk','Kitaplarda ara',w+(w?'müzayede kayıtlarında':'Müzayedelerde')];$('isRes').insertAdjacentHTML('beforeend',`<p class="is-alt">${o[2]} birebir eşleşme bulunamadı. ${IS_ART?`<button type="button" class="is-lnk" data-is-all>${IS_SCOPE==='bk'?'Tüm kitaplarda':'Tüm müzayedelerde'} ara</button> · `:''}<button type="button" class="is-lnk" data-iss-go="${o[0]}">${o[1]}</button></p>`)};
 /* a name as read from a signature ("M. Ayaz", "Ayaz") to the artist in the guide, when only one artist fits */
 const aiKnown=n=>{if(!n||!AR||!AR.byN)return null;if(AR.byN[n])return AR.byN[n].n;const k=akey(n);if(!AIK){AIK=new Map();for(const v in AR.byN)AIK.set(akey(v),AR.byN[v].n)}if(AIK.get(k))return AIK.get(k);
  const w=norm(n).split(' ').filter(Boolean);if(!w.length)return null;const sur=w[w.length-1],ini=w.length>1?w[0][0]:'';if(sur.length<3)return null;
@@ -3411,7 +3492,7 @@ function satView(){const r=curRoute||'';$('satTools').hidden=!!r&&r!=='satis';fo
 function satGo(h){pushNav(h);satView();window.scrollTo({top:0})}
 const satHead=(h,s)=>{$('satH').textContent=h;$('satSub').textContent=s};
 const satSkel=()=>'<div class="sat-grid">'+'<div class="skc skel"></div>'.repeat(4)+'</div>';
-const satCard=(x,acts)=>{const st=x.status!=='active'&&SATST[x.status],live=x.status==='active',det=[x.year,x.technique].filter(Boolean).join(' · '),sel=[x.seller_name,x.city].filter(Boolean).join(' · ');return `${acts?'<div class="sat-cw">':''}<a class="sat-card" href="#satis=${x.id}" data-sat-open="${x.id}"><span class="sat-ph">${satImg(x,(x.photos||[])[0],1,x.artist)}${st?`<em class="sat-tag ${st[1]}">${st[0]}</em>`:''}</span><b>${esc(x.artist||'Sanatçı belirtilmemiş')}</b><i>${esc(x.title||'')}</i>${det?`<small class="sat-cd">${esc(det)}</small>`:''}${x.size?`<small class="sat-cd">${esc(x.size)}</small>`:''}${sel?`<small class="sat-cs">Satıcı: ${esc(sel)}</small>`:''}<span class="sat-pr">${x.buy_price?satTL(x.buy_price):''}${x.offers?`<small>${x.buy_price?'ya da teklif':'Teklife açık'}</small>`:''}</span></a>${acts?`<div class="sat-acts sat-ca">${live&&x.offers?`<button type="button" class="btn pri" data-sat-cbuy="offer" data-lid="${x.id}">Teklif ver</button>`:live&&x.buy_price?`<button type="button" class="btn pri" data-sat-cbuy="buy" data-lid="${x.id}">Hemen Al</button>`:''}<button type="button" class="btn" data-sat-ask="${x.id}">Satıcıya sor</button></div></div>`:''}`};
+const satCard=(x,acts)=>{const st=x.status!=='active'&&SATST[x.status],live=x.status==='active',det=[x.year,tkFull(x.technique)].filter(Boolean).join(' · '),sel=[x.seller_name,x.city].filter(Boolean).join(' · ');return `${acts?'<div class="sat-cw">':''}<a class="sat-card" href="#satis=${x.id}" data-sat-open="${x.id}"><span class="sat-ph">${satImg(x,(x.photos||[])[0],1,x.artist)}${st?`<em class="sat-tag ${st[1]}">${st[0]}</em>`:''}</span><span class="bks-r"><b>${esc(x.artist||'Sanatçı belirtilmemiş')}</b>${acts&&(x.photos||[])[0]?sib(x.artist):''}</span><i>${esc(x.title||'')}</i>${det?`<small class="sat-cd">${esc(det)}</small>`:''}${x.size?`<small class="sat-cd">${esc(x.size)}</small>`:''}${sel?`<small class="sat-cs">Satıcı: ${esc(sel)}</small>`:''}<span class="sat-pr">${x.buy_price?satTL(x.buy_price):''}${x.offers?`<small>${x.buy_price?'ya da teklif':'Teklife açık'}</small>`:''}</span></a>${acts?`<div class="sat-acts sat-ca">${live&&x.offers?`<button type="button" class="btn pri" data-sat-cbuy="offer" data-lid="${x.id}">Teklif ver</button>`:live&&x.buy_price?`<button type="button" class="btn pri" data-sat-cbuy="buy" data-lid="${x.id}">Hemen Al</button>`:''}<button type="button" class="btn" data-sat-ask="${x.id}">Satıcıya sor</button></div></div>`:''}`};
 async function satList(){satHead('Satış','Onaylı satıcılardan doğrudan satılık eserler');const box=$('satBody');box.innerHTML=satSkel();
  try{SAT=(await satGet('/market')).items}catch(e){box.innerHTML=`<p class="sat-empty">${esc(e.message)}</p>`;return}
  if(SAT.length)return satPaintList();box.innerHTML=`<div class="sat-none"><h2>Henüz satışta eser yok</h2><p>Onaylı satıcıların eserleri burada görünecek.</p><p class="sat-fine">Eser satmak için: <a href="#satici" data-go="seller">Hesabım → Satıcı sayfam</a></p></div>`;satPaintPics(box)}
@@ -3558,42 +3639,11 @@ if(/[?&]oobCode=/.test(location.search))ready.then(()=>acctAction()).catch(()=>{
 /* ===== Instagram (members chosen with auth/roles.py): connect, pull artworks from professional accounts, review =====
    All Instagram work happens in the ig-1622 service (igsvc/); this page only shows it. The service never hands the
    browser a token: it checks the member's sign-in and keeps the Instagram connection encrypted on its side. */
-const IG_API='https://ig-1622-936085250839.europe-west3.run.app';const IG={on:false,st:null,items:[],msg:'',err:false,busy:'',since:'',until:''};
-/* The Instagram API gives no app anyone's follow lists, not even your own. Instagram's own "Download your information"
-   does: the zip (or its JSON / HTML files) is read here, on this device; only the usernames an admin picks go to the server. */
-const IGFL={following:[],followers:[],tab:'following',q:'',sel:new Set()};
-try{const v=JSON.parse(localStorage.getItem('igFL')||'null');if(v&&Array.isArray(v.following)){IGFL.following=v.following;IGFL.followers=v.followers||[]}}catch(e){}
-const IG_NAME=/^[a-z0-9._]{1,30}$/;
-function igNames(text,kind){const out=new Set(),add=v=>{v=String(v||'').trim().replace(/^@/,'').toLowerCase();if(IG_NAME.test(v))out.add(v)},fromHref=h=>{const m=/instagram\.com\/(?:_u\/)?([A-Za-z0-9._]+)/i.exec(h||'');if(m&&!/^(accounts|explore|p|reel|stories|direct)$/i.test(m[1]))add(m[1])};
- if(kind=='html'){text.replace(/href="([^"]+)"/g,(_,h)=>{fromHref(h);return ''});return [...out]}
- let d;try{d=JSON.parse(text)}catch(e){return []}
- const walk=o=>{if(Array.isArray(o))return o.forEach(walk);if(!o||typeof o!='object')return;if(Array.isArray(o.string_list_data)){if(o.title)add(o.title);o.string_list_data.forEach(x=>{if(x.value)add(x.value);else fromHref(x.href)});return}Object.values(o).forEach(walk)};walk(d);return [...out]}
-async function igUnzip(buf){const v=new DataView(buf),u8=new Uint8Array(buf),files=[];let e=-1;for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-70000);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
- if(e<0)throw new Error('Bu bir zip dosyası değil gibi görünüyor.');let p=v.getUint32(e+16,true);const n=v.getUint16(e+10,true),dec=new TextDecoder();
- for(let k=0;k<n&&v.getUint32(p,true)===0x02014b50;k++){const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),el=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true),name=dec.decode(u8.subarray(p+46,p+46+nl));p+=46+nl+el+cl;
-  if(!/(^|\/)(following|followers(_\d+)?)\.(json|html)$/i.test(name))continue;const st=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true),raw=u8.subarray(st,st+cs);
-  let text;if(m===0)text=dec.decode(raw);else if(m===8)text=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();else continue;files.push({name,text})}
- return files}
-async function igReadFiles(list){const got={following:new Set(),followers:new Set()};
- for(const f of list){let files=[];if(/\.zip$/i.test(f.name))files=await igUnzip(await f.arrayBuffer());else files=[{name:f.name,text:await f.text()}];
-  for(const x of files){const base=x.name.split('/').pop(),kind=/\.html?$/i.test(base)?'html':'json',which=/^following/i.test(base)?'following':/^followers/i.test(base)?'followers':'';if(!which)continue;igNames(x.text,kind).forEach(n=>got[which].add(n))}}
- if(!got.following.size&&!got.followers.size)throw new Error('Dosyada takip listesi bulunamadı. Instagram’dan “Takipçiler ve takip edilenler” bölümünü indirip yükleyin.');
- IGFL.following=[...got.following].sort();IGFL.followers=[...got.followers].sort();IGFL.tab=IGFL.following.length?'following':'followers';IGFL.sel.clear();
- try{localStorage.setItem('igFL',JSON.stringify({following:IGFL.following,followers:IGFL.followers}))}catch(e){}}
-const igFlBox=()=>{const has=IGFL.following.length||IGFL.followers.length;
- return `<div class="ig-fl"><h3>16/22 hesabının takip listesi</h3>`
- +(has?'':`<p>Instagram, takip listelerini uygulamalara vermiyor; ama hesabınızın verisini size indirtiyor. Instagram’da <b>Hesaplar Merkezi → Bilgileriniz ve izinler → Bilgilerinizi indirin</b> yolunu izleyin, yalnızca <b>Takipçiler ve takip edilenler</b>’i seçin, biçim olarak JSON’u seçip dosyayı cihazınıza indirin. Gelen zip dosyasını buraya yükleyin.</p><p class="ig-safe">Dosya bu cihazda açılır ve sunucuya gönderilmez; sunucuya yalnızca seçtiğiniz kullanıcı adları gider.</p>`)
- +`<div class="ig-fl-go"><label class="btn${has?'':' pri'}" for="igFlFile">${has?'Yeni dosya yükle':'Instagram verisini yükle'}</label><input type="file" id="igFlFile" accept=".zip,.json,.html,application/zip,application/json,text/html" multiple></div>`
- +(has?`<div class="ig-fl-bar"><div class="ig-fl-seg">${IGFL.following.length?`<button type="button" data-fltab="following" class="${IGFL.tab=='following'?'on':''}">Takip ettikleri ${IGFL.following.length}</button>`:''}${IGFL.followers.length?`<button type="button" data-fltab="followers" class="${IGFL.tab=='followers'?'on':''}">Takipçiler ${IGFL.followers.length}</button>`:''}</div><input class="fld" id="igFlQ" placeholder="Hesap ara" value="${esc(IGFL.q)}" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Listede ara"></div><div class="ig-fl-list" id="igFlList"></div><div class="ig-fl-go" id="igFlGo"></div>`:'')+'</div>'};
-function igFlPaint(){const box=$('igFlList');if(!box)return;const pages=new Set((IG.st&&IG.st.pages)||[]),q=IGFL.q.trim().toLowerCase().replace(/^@/,''),L=IGFL[IGFL.tab].filter(n=>!q||n.includes(q)),show=L.slice(0,400);
- box.innerHTML=show.length?show.map(n=>pages.has(n)?`<label class="dis"><input type="checkbox" checked disabled>@${esc(n)}<small>listede</small></label>`:`<label><input type="checkbox" data-fl="${esc(n)}"${IGFL.sel.has(n)?' checked':''}>@${esc(n)}</label>`).join('')+(L.length>show.length?`<label class="dis">… ${L.length-show.length} hesap daha; aramayla daraltın</label>`:''):'<label class="dis">Bu aramaya uyan hesap yok.</label>';
- const free=L.filter(n=>!pages.has(n)),all=free.length&&free.every(n=>IGFL.sel.has(n));
- $('igFlGo').innerHTML=`<button type="button" class="btn" data-igact="flall">${all?'Seçimi kaldır':'Görünenlerin hepsini seç'}</button><button type="button" class="btn pri" data-igact="fladd"${IGFL.sel.size?'':' disabled'}>Seçilenleri ekle${IGFL.sel.size?' ('+IGFL.sel.size+')':''}</button>`}
+const IG_API='https://ig-1622-936085250839.europe-west3.run.app';const IG={on:false,st:null,items:[],msg:'',err:false,busy:'',since:'',until:'',name:'',cal:false,calM:'',pick:false};
 const igTokForm=()=>PDF.on?`<div class="ig-tok"><label for="igTok">Meta erişim anahtarı</label><input class="fld" id="igTok" type="password" autocomplete="off" spellcheck="false" placeholder="EAA…"><p class="ig-safe">Graph API Explorer’da instagram_basic, pages_show_list ve business_management izinleriyle alınan anahtar. Doğrudan sunucuya gider, şifrelenerek saklanır ve bir daha gösterilmez.</p><div class="acct-row"><button type="button" class="btn pri" data-igact="token">Anahtarı kaydet</button></div></div>`:'';
-const igRange=()=>`<div class="ig-range"><span>Tarih aralığı</span><input class="fld" type="date" id="igSince" value="${esc(IG.since)}" aria-label="Başlangıç tarihi"><span>–</span><input class="fld" type="date" id="igUntil" value="${esc(IG.until)}" aria-label="Bitiş tarihi"></div><p class="ig-safe" style="margin-top:6px">Tarih seçmezseniz hesabın son 25 gönderisine bakılır.</p>`;
 async function igFetch(path,opt){const t=await colTok();if(!t)throw new Error('Oturumunuz bu cihazda kapanmış. Hesabım’dan yeniden giriş yapıp tekrar deneyin.');const r=await fetch(IG_API+path,{...(opt||{}),headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Bağlantı kurulamadı. Yeniden deneyin.');return d}
 async function igCheck(){if(!ACCT||acctWaiting()){$('igSec').hidden=true;$('pdfSec').hidden=true;return}try{const{auth}=await fbLoad();if(!auth.currentUser)return;const r=await auth.currentUser.getIdTokenResult(true);PDF.on=r.claims.admin===true;IG.on=r.claims.ig===true||PDF.on}catch(e){IG.on=false;PDF.on=false}$('igSec').hidden=!IG.on;$('atIg').hidden=!IG.on;if(IG.on)igLoad();if(PDF.on)pdfLoad();else $('pdfSec').hidden=true}
-async function igLoad(){try{IG.st=await igFetch('/ig/status');IG.items=IG.st.connected?(await igFetch('/ig/items?status=pending')).items:[]}catch(e){IG.msg=e.message;IG.err=true}igPaint()}
+async function igLoad(){try{IG.st=await igFetch('/ig/status');IG.items=IG.st.connected?(await igFetch('/ig/items?status=pending')).items:[];IG.items.forEach(x=>{if(x.art)x.art.medium=tkFull(x.art.medium)})}catch(e){IG.msg=e.message;IG.err=true}igPaint()}
 const igMsg=(m,err)=>{IG.msg=m||'';IG.err=!!err;igPaint()};
 function igPaint(){const s=IG.st,b=$('igBody');if(!b)return;const msg=`<p class="acct-msg${IG.err?' err':''}" role="status" aria-live="polite">${esc(IG.msg)}</p>`;
  if(!s){b.innerHTML='<p>Yükleniyor…</p>'+msg;return}
@@ -3601,46 +3651,56 @@ function igPaint(){const s=IG.st,b=$('igBody');if(!b)return;const msg=`<p class=
  if(!s.connected&&PDF.on){b.innerHTML='<p>Instagram’dan eser çekmek için bir Instagram profesyonel hesabına bağlı Meta erişim anahtarını girin.</p>'+igTokForm()+(s.configured?'<div class="acct-row"><button type="button" class="btn" data-igact="connect">Ya da Meta ile bağlan</button></div>':'')+msg;return}
  if(!s.configured){b.innerHTML='<p>Instagram bağlantısı henüz hazırlanıyor. Hazır olduğunda burada “Instagram hesabını bağla” düğmesi çıkacak.</p>'+safe+msg;return}
  if(!s.connected){b.innerHTML='<p>Instagram profesyonel (işletme ya da içerik üreticisi) hesabınızı bağlayın; sonra galerilerin ve sanatçıların herkese açık hesaplarından eserleri çekebilirsiniz.</p>'+safe+'<div class="acct-row"><button type="button" class="btn pri" data-igact="connect">Instagram hesabını bağla</button></div>'+msg;return}
- const busy=IG.busy;
- const left=s.exp?Math.floor((s.exp*1000-Date.now())/864e5):null;
- b.innerHTML=`<div class="ig-who"><span>@${esc(s.igUser||'')} bağlı${s.secret?' · anahtar sunucuda saklı':left!=null?` · anahtar ${left<1?'bugün bitiyor':left+' gün geçerli'}`:''}</span>${s.secret?'':'<button type="button" class="acct-txt" data-igact="disconnect">Bağlantıyı kaldır</button>'}</div>`
-  +(s.ai?'':'<p class="ig-safe">Eser tanıma henüz hazırlanıyor; hesap ekleyebilirsiniz, çekme birazdan açılacak.</p>')
-  +'<p>Bir Instagram hesabı yazın; seçtiğiniz tarih aralığındaki gönderilerden yalnızca resim, heykel, baskı gibi eserler alınır, bilgileri gönderi açıklamasından doldurulur.</p>'+igRange()+`<div class="ig-go"><input class="fld" id="igName" placeholder="@kullaniciadi" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Instagram kullanıcı adı"><button type="button" class="btn pri" data-igact="go"${busy?' disabled':''}>Eserleri çek</button></div>`+msg
-  +`<div class="ig-h"><h3>Takip edilen hesaplar <small>${(s.pages||[]).length||''}</small></h3>${(s.pages||[]).length>1?`<button type="button" class="btn" data-igact="all"${busy?' disabled':''}>${busy==='*'?'Çekiliyor…':'Hepsini çek'}</button>`:''}</div>`
-  +'<p class="ig-safe">“Hepsini çek” bu listedeki hesapların hepsine, seçtiğiniz tarih aralığında sırayla bakar.</p>'
-  +`<div class="ig-pages">${(s.pages||[]).map(p=>`<div class="ig-pg"><b>@${esc(p)}</b><button type="button" class="btn pri" data-igact="pull" data-ig="${esc(p)}"${busy?' disabled':''}>${busy===p?'İnceleniyor…':'Eserleri çek'}</button><button type="button" class="acct-txt" data-igact="remove" data-ig="${esc(p)}" aria-label="@${esc(p)} hesabını listeden çıkar">Çıkar</button></div>`).join('')||'<p>Henüz hesap eklemediniz.</p>'}</div>`
-  
-  +`<div class="ig-rev"><h3>İncelemeyi bekleyen eserler <small>${IG.items.length}</small></h3>`
-  +(IG.items.length?`<div class="ig-items">${IG.items.map(it=>{const a=it.art||{},f=(k,l)=>`<label for="ig-${k}-${esc(it.id)}">${l}</label><input class="fld" id="ig-${k}-${esc(it.id)}" data-k="${k}" value="${esc(a[k]||'')}">`;return `<article class="ig-it" data-igid="${esc(it.id)}"><img src="${esc(IMG_BASE+'/t/'+it.img)}" alt="" loading="lazy"><div>${f('artist','Sanatçı')}${f('title','Eser adı')}${f('medium','Teknik')}${f('size','Ölçü')}${f('year','Yıl')}<p><a href="${esc(it.permalink)}" target="_blank" rel="noopener">@${esc(it.src)} · Instagram’da aç ↗</a></p><div class="acct-row"><button type="button" class="btn pri" data-igact="approve">Arşive ekle</button><button type="button" class="btn" data-igact="reject">Gizle</button></div></div></article>`}).join('')}</div>`:'<p>Şu an bekleyen eser yok. Bir hesabın yanındaki “Eserleri çek”e dokunun.</p>')
-  +(s.counts&&s.counts.approved?`<p class="acct-sync">${s.counts.approved} eser arşive eklendi.</p>`:'')+'</div>'}
+ const busy=IG.busy,left=s.exp?Math.floor((s.exp*1000-Date.now())/864e5):null,P=s.pages||[],n=IG.items.length,miss=IG.items.filter(x=>!((x.art||{}).artist||'').trim()).length;
+ b.innerHTML=`<div class="igx-form"><label class="igx-at"><span>@</span><input id="igName" value="${esc(IG.name)}" placeholder="hesap adı" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Instagram hesap adı"></label><button type="button" class="igx-when" data-igact="cal" aria-expanded="${IG.cal}">${IGCAL_I}<span>${esc(igWhen())}</span></button><button type="button" class="btn pri" data-igact="go"${busy||!s.ai?' disabled':''}>${busy?'Çekiliyor…':'Eserleri çek'}</button></div>`
+  +(IG.cal?igCal():'')
+  +(P.length?`<div class="igx-acc"><span>Hesaplar</span>${P.map(p=>`<span class="igx-chip${busy===p?' on':''}"><button type="button" data-igact="pull" data-ig="${esc(p)}"${busy?' disabled':''}>@${esc(p)}</button><button type="button" data-igact="remove" data-ig="${esc(p)}" aria-label="@${esc(p)} hesabını listeden çıkar">×</button></span>`).join('')}${P.length>1?`<button type="button" class="igx-all" data-igact="all"${busy?' disabled':''}>Hepsinden çek</button>`:''}</div>`:'')
+  +(s.ai?'':'<p class="acct-msg">Eser tanıma henüz hazırlanıyor.</p>')+(busy?'<div class="igx-run"><i></i></div>':'')+msg
+  +(n?`<div class="igx-head"><h3>${n.toLocaleString('tr-TR')} yeni eser</h3><button type="button" class="btn pri" data-igact="addall"${IG.adding||miss===n?' disabled':''}>${IG.adding?'Ekleniyor…':'Hepsini arşive ekle'}</button></div>${miss?`<p class="igx-note">${miss} eserin sanatçısı gönderide yazmıyor. Üstüne dokunup adını yazın; yazılmayanlar burada bekler.</p>`:''}<div class="igx-grid">${IG.items.map(it=>{const a=it.art||{},d=[a.size,a.year].filter(Boolean).join(' · ');return `<button type="button" class="igx-w" data-igopen="${esc(it.id)}"><span class="igx-ph"><img src="${esc(IMG_BASE+'/t/'+it.img)}" alt="" loading="lazy"></span>${a.artist?`<b>${esc(a.artist)}</b>`:'<b class="no">Sanatçı adını yazın</b>'}${a.title?`<em>${esc(a.title)}</em>`:''}${a.medium?`<small>${esc(a.medium)}</small>`:''}${d?`<small>${esc(d)}</small>`:''}</button>`}).join('')}</div>`:'')
+  +`<p class="igx-who">@${esc(s.igUser||'')} bağlı${left!=null&&!s.secret?` · anahtar ${left<1?'bugün bitiyor':left+' gün geçerli'}`:''}${s.counts&&s.counts.approved?` · ${s.counts.approved.toLocaleString('tr-TR')} eser arşivde`:''}${s.secret?'':' · <button type="button" data-igact="disconnect">Bağlantıyı kaldır</button>'}</p>`}
+/* the date range: one calendar, first tap the start, second tap the end */
+const IGCAL_I='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></svg>';
+const igIso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),igD=v=>new Date(v+'T12:00'),igDay=(v,y)=>igD(v).toLocaleDateString('tr-TR',{day:'numeric',month:'short',...(y?{year:'numeric'}:{})});
+const igWhen=()=>!IG.since?'Son 25 gönderi':!IG.until||IG.until===IG.since&&!IG.pick?igDay(IG.since,1)+(IG.pick?' – …':''):igDay(IG.since,IG.since.slice(0,4)!==IG.until.slice(0,4))+' – '+igDay(IG.until,1);
+function igCal(){const t=new Date(),now=igIso(t),two=innerWidth>=760,m0=igD((IG.calM||now.slice(0,7))+'-01');
+ const month=(d,i)=>{const y=d.getFullYear(),m=d.getMonth(),pad=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();let c='';for(let k=0;k<pad;k++)c+='<span></span>';
+  for(let k=1;k<=n;k++){const v=igIso(new Date(y,m,k)),a=v===IG.since,z=v===IG.until,mid=IG.since&&IG.until&&v>IG.since&&v<IG.until;c+=`<button type="button" data-igd="${v}"${v>now?' disabled':''} class="${[a&&'a',z&&'z',mid&&'mid',v===now&&'now'].filter(Boolean).join(' ')}" aria-label="${igD(v).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})}"${a||z?' aria-pressed="true"':''}>${k}</button>`}
+  return `<div class="igx-m"><h4>${d.toLocaleDateString('tr-TR',{month:'long',year:'numeric'})}</h4><div class="igx-d">${['Pt','Sa','Ça','Pe','Cu','Ct','Pz'].map(x=>`<i>${x}</i>`).join('')}${c}</div></div>`};
+ const first=two?new Date(m0.getFullYear(),m0.getMonth()-1,1):m0,last=now.slice(0,7)===igIso(m0).slice(0,7);
+ return `<div class="igx-cal"><div class="igx-pre">${[['','Son 25 gönderi'],['1','Son 1 ay'],['3','Son 3 ay'],['12','Son 1 yıl']].map(x=>`<button type="button" data-igpre="${x[0]}">${x[1]}</button>`).join('')}</div><div class="igx-ms"><button type="button" class="igx-nav" data-igm="-1" aria-label="Önceki ay">‹</button>${month(first)}${two?month(m0):''}<button type="button" class="igx-nav" data-igm="1" aria-label="Sonraki ay"${last?' disabled':''}>›</button></div><div class="igx-ce"><span>${IG.pick?'Bitiş gününü seçin':IG.since?esc(igWhen()):'Başlangıç gününü seçin'}</span><button type="button" class="btn" data-igact="calok">Tamam</button></div></div>`}
+$('igBody').addEventListener('click',e=>{const d=e.target.closest('[data-igd]'),m=e.target.closest('[data-igm]'),r=e.target.closest('[data-igpre]');
+ if(d){const v=d.dataset.igd;if(!IG.pick||v<IG.since){IG.since=v;IG.until='';IG.pick=true}else{IG.until=v;IG.pick=false}igPaint()}
+ else if(m){const c=igD((IG.calM||igIso(new Date()).slice(0,7))+'-01');c.setMonth(c.getMonth()+ +m.dataset.igm);IG.calM=igIso(c).slice(0,7);igPaint()}
+ else if(r){const k=+r.dataset.igpre,t=new Date();IG.pick=false;if(!k)IG.since=IG.until='';else{IG.until=igIso(t);t.setMonth(t.getMonth()-k);IG.since=igIso(t)}IG.calM='';IG.cal=false;igPaint()}});
+$('igBody').addEventListener('input',e=>{if(e.target.id==='igName')IG.name=e.target.value});
+/* one work: a tap opens its details; saved at once, or taken out of the list */
+const igEdClose=()=>{$('igEd').hidden=true;document.body.style.overflow=''};
+function igEdOpen(id){const it=IG.items.find(x=>x.id===id);if(!it)return;const a=it.art||{};$('igEd').dataset.id=id;$('igEdImg').src=IMG_BASE+'/i/'+it.img;['artist','title','medium','size','year'].forEach(k=>$('igEd-'+k).value=a[k]||'');$('igEdL').href=it.permalink||'#';$('igEdL').textContent='@'+it.src+' · Instagram’da aç ↗';$('igEdMsg').textContent='';$('igEd').hidden=false;document.body.style.overflow='hidden';if(!a.artist)$('igEd-artist').focus()}
+$('igBody').addEventListener('click',e=>{const w=e.target.closest('[data-igopen]');if(w)igEdOpen(w.dataset.igopen)});
+$('igEd').onclick=e=>{if(e.target.id==='igEd')igEdClose()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('igEd').hidden)igEdClose()});
+$('igEdForm').onsubmit=async e=>{e.preventDefault();const id=$('igEd').dataset.id,it=IG.items.find(x=>x.id===id),body={};['artist','title','medium','size','year'].forEach(k=>body[k]=$('igEd-'+k).value.trim());body.medium=tkFull(body.medium);
+ try{await igFetch('/ig/items/'+encodeURIComponent(id),{method:'POST',body:JSON.stringify(body)});if(it)it.art={...(it.art||{}),...body};igEdClose();igPaint()}catch(err){$('igEdMsg').textContent=err.message}};
+$('igEdRm').onclick=async()=>{const id=$('igEd').dataset.id;try{await igFetch('/ig/items/'+encodeURIComponent(id),{method:'POST',body:JSON.stringify({action:'reject'})});IG.items=IG.items.filter(x=>x.id!==id);igEdClose();igPaint()}catch(err){$('igEdMsg').textContent=err.message}};
+async function igAddAll(){if(IG.adding)return;IG.adding=true;igMsg('');try{const d=await igFetch('/ig/items/all',{method:'POST',body:JSON.stringify({ids:IG.items.map(x=>x.id)})}),ok=new Set(d.added);IG.items=IG.items.filter(x=>!ok.has(x.id));if(IG.st.counts)IG.st.counts.approved=(IG.st.counts.approved||0)+ok.size;IG.msg=`${ok.size} eser arşive eklendi; Arşiv’de en geç birkaç saat içinde görünür.`;IG.err=false}catch(err){IG.msg=err.message;IG.err=true}IG.adding=false;igPaint()}
 $('igBody').addEventListener('click',async e=>{const btn=e.target.closest('[data-igact]');if(!btn)return;const act=btn.dataset.igact,name=btn.dataset.ig;
  try{if(act==='connect'){igMsg('Instagram’a yönlendiriliyorsunuz…');const d=await igFetch('/ig/connect',{method:'POST'});location.href=d.url;return}
   if(act==='disconnect'){if(!confirm('Instagram bağlantısı kaldırılsın mı? İncelediğiniz eserler kalır.'))return;await igFetch('/ig/disconnect',{method:'POST'});igMsg('Instagram bağlantısı kaldırıldı.');return igLoad()}
-  if(act==='add'){const v=$('igName').value.trim().replace(/^@/,'');if(!v)return;const d=await igFetch('/ig/pages',{method:'POST',body:JSON.stringify({username:v})});IG.st.pages=d.pages;igMsg('');return}
+  if(act==='cal'||act==='calok'){IG.cal=act==='cal'&&!IG.cal;if(!IG.cal&&IG.pick){IG.until=IG.until||IG.since;IG.pick=false}igPaint();return}
+  if(act==='addall')return igAddAll();
   if(act==='remove'){const d=await igFetch('/ig/pages',{method:'POST',body:JSON.stringify({username:name,remove:true})});IG.st.pages=d.pages;igPaint();return}
-  if(act==='go'){const v=$('igName').value.trim().replace(/^@/,'').toLowerCase();if(!v)return;if(!(IG.st.pages||[]).includes(v)){const d=await igFetch('/ig/pages',{method:'POST',body:JSON.stringify({username:v})});IG.st.pages=d.pages}return igPull(v)}
+  if(act==='go'){const v=$('igName').value.trim().replace(/^.*instagram\.com\//i,'').replace(/^@/,'').replace(/[/?#].*$/,'').toLowerCase();if(!v){$('igName').focus();return}IG.name='';IG.cal=false;if(IG.pick){IG.until=IG.since;IG.pick=false}if(!(IG.st.pages||[]).includes(v)){const d=await igFetch('/ig/pages',{method:'POST',body:JSON.stringify({username:v})});IG.st.pages=d.pages}return igPull(v)}
   if(act==='token'){const t=$('igTok').value.trim();if(!t)return;igMsg('Anahtar Meta’da kontrol ediliyor…');const d=await igFetch('/ig/token',{method:'POST',body:JSON.stringify({token:t})});$('igTok').value='';IG.msg=`@${d.igUser} bağlandı · anahtar ${d.days} gün geçerli.`;IG.err=false;return igLoad()}
   if(act==='pull')return igPull(name);
-  if(act==='all'){const L=[...(IG.st.pages||[])];let n=0;for(const p of L){await igPull(p,`${++n}/${L.length} · `);if(IG.err)break}IG.busy='';return igPaint()}
-  const card=btn.closest('[data-igid]');if(card&&(act==='approve'||act==='reject')){const body={action:act};card.querySelectorAll('[data-k]').forEach(i=>body[i.dataset.k]=i.value);await igFetch('/ig/items/'+encodeURIComponent(card.dataset.igid),{method:'POST',body:JSON.stringify(body)});IG.items=IG.items.filter(x=>x.id!==card.dataset.igid);if(act==='approve'&&IG.st.counts)IG.st.counts.approved=(IG.st.counts.approved||0)+1;igMsg(act==='approve'?'Eser arşive eklendi.':'Eser gizlendi.')}}
+  if(act==='all'){const L=[...(IG.st.pages||[])];let n=0;for(const p of L){await igPull(p,`${++n}/${L.length} · `);if(IG.err)break}IG.busy='';return igPaint()}}
  catch(err){IG.busy='';igMsg(err.message,true)}});
 $('igBody').addEventListener('keydown',e=>{if(e.target.id==='igName'&&e.key==='Enter'){e.preventDefault();$('igBody').querySelector('[data-igact="go"]').click()}});
 $('pdfSec').after($('igSec'));
-{const ip=igPaint;igPaint=function(){ip();igFlPaint()}}
-$('igBody').addEventListener('input',e=>{if(e.target.id==='igFlQ'){IGFL.q=e.target.value;igFlPaint()}});
-$('igBody').addEventListener('change',async e=>{const t=e.target;if(t.dataset&&t.dataset.fl){t.checked?IGFL.sel.add(t.dataset.fl):IGFL.sel.delete(t.dataset.fl);igFlPaint();return}
- if(t.id==='igFlFile'&&t.files.length){igMsg('Dosya okunuyor…');try{await igReadFiles([...t.files]);IG.msg=`${IGFL.following.length} takip edilen, ${IGFL.followers.length} takipçi bulundu. Eser çekilecek hesapları seçin.`;IG.err=false}catch(err){IG.msg=err.message;IG.err=true}igPaint()}});
-$('igBody').addEventListener('click',async e=>{const tb=e.target.closest('[data-fltab]');if(tb){IGFL.tab=tb.dataset.fltab;igPaint();return}const b=e.target.closest('[data-igact=flall],[data-igact=fladd]');if(!b)return;e.stopPropagation();
- const pages=new Set((IG.st&&IG.st.pages)||[]),q=IGFL.q.trim().toLowerCase().replace(/^@/,''),free=IGFL[IGFL.tab].filter(n=>(!q||n.includes(q))&&!pages.has(n));
- if(b.dataset.igact==='flall'){const all=free.length&&free.every(n=>IGFL.sel.has(n));free.forEach(n=>all?IGFL.sel.delete(n):IGFL.sel.add(n));igFlPaint();return}
- try{const d=await igFetch('/ig/pages',{method:'POST',body:JSON.stringify({usernames:[...IGFL.sel]})});const k=IGFL.sel.size;IG.st.pages=d.pages;IGFL.sel.clear();IG.msg=`${k} hesap listeye eklendi. Tarih seçip “Hepsini çek” ile eserlerini çekebilirsiniz.`;IG.err=false}catch(err){IG.msg=err.message;IG.err=true}igPaint()},true);   /* its own tab now, next to Kataloglarım, not inside Ayarlar */
-$('igBody').addEventListener('change',e=>{if(e.target.id==='igSince')IG.since=e.target.value;if(e.target.id==='igUntil')IG.until=e.target.value});
 /* one pull can run past the service's time limit: it answers with where to go on, and this keeps asking until the range is done */
 async function igPull(name,pre){pre=pre||'';if(IG.since&&IG.until&&IG.since>IG.until){igMsg('Başlangıç tarihi bitişten sonra olamaz.',true);return}
- const rng=IG.since||IG.until?` (${IG.since||'…'} – ${IG.until||'bugün'})`:'';let tot={checked:0,artworks:0,seen:0},after='';IG.busy=name;
+ const rng='';let tot={checked:0,artworks:0,seen:0},after='';IG.busy=name;
  try{for(let i=0;i<40;i++){igMsg(`${pre}@${name}${rng} inceleniyor… ${tot.seen?tot.seen+' gönderiye bakıldı · '+tot.artworks+' eser bulundu':'bu birkaç dakika sürebilir'}`);
   const d=await igFetch('/ig/pull',{method:'POST',body:JSON.stringify({username:name,since:IG.since,until:IG.until,after})});tot.checked+=d.checked;tot.artworks+=d.artworks;tot.seen+=d.seen||0;if(!d.more)break;after=d.after||''}
-  IG.busy='';IG.msg=tot.checked?`@${name}${rng}: ${tot.checked} yeni gönderi incelendi · ${tot.artworks} eser bulundu; aşağıda incelemenizi bekliyor.`:`@${name}${rng}: yeni gönderi yok${tot.seen?'; bu gönderiler daha önce incelenmiş':''}.`;IG.err=false}
+  IG.busy='';IG.msg=tot.checked?`@${name}${rng}: ${tot.checked} yeni gönderi incelendi · ${tot.artworks} eser bulundu.`:`@${name}${rng}: yeni gönderi yok${tot.seen?'; bu gönderiler daha önce incelenmiş':''}.`;IG.err=false}
  catch(err){IG.busy='';IG.msg=err.message+(tot.artworks?` (${tot.artworks} eser bulunmuştu, aşağıda)`:'');IG.err=true}
  return igLoad()}
 /* coming back from Meta's login */
@@ -3657,7 +3717,7 @@ async function pdfLoad(){try{PDF.jobs=(await igFetch('/pdf/jobs')).jobs}catch(e)
  clearTimeout(PDF.poll);if(view==='acct'&&PDF.jobs.some(j=>j.status==='queued'||j.status==='processing'))PDF.poll=setTimeout(pdfLoad,8000)}
 function pdfPaint(){acctStats();const b=$('pdfBody');if(!b)return;
  const prog=j=>{const m=/(\d+)\s*\/\s*(\d+)/.exec(j.progress||'');return m?`<div class="pdf-prog"><i style="width:${Math.round(m[1]/m[2]*100)}%"></i></div>`:''};
- const row=j=>`<article class="pdf-job" data-job="${esc(j.id)}">${j.cover?`<img src="${esc(IMG_BASE+'/t/'+j.cover+'.jpg')}" alt="" loading="lazy">`:'<span></span>'}<div><b>${esc(j.title)}</b><small>${esc(j.artist)}${j.year?' · '+esc(j.year):''}${j.pages?' · '+j.pages+' sayfa':''}${j.works?' · '+j.works+' eser':''}</small>
+ const row=j=>`<article class="pdf-job" data-job="${esc(j.id)}">${j.cover?`<img src="${esc(IMG_BASE+'/t/'+j.cover+'.jpg')}" alt="" loading="lazy">`:'<span></span>'}<div><b>${esc(j.artist)}</b><small>${esc(j.title)}${j.year?' · '+esc(j.year):''}${j.pages?' · '+j.pages+' sayfa':''}${j.works?' · '+j.works+' eser':''}</small>
   <span class="pdf-st ${esc(j.status)}">${esc(PDF_ST[j.status]||j.status)}${j.progress?' · '+esc(j.progress):''}</span>${prog(j)}
   ${j.status==='review'&&j.check?`<span class="pdf-chk">${j.check} eser kontrolünüzü bekliyor</span>`:''}${j.error&&j.status!=='review'?`<small>${esc(j.error)}</small>`:''}
   ${j.status==='review'||j.status==='published'?`<button type="button" class="btn${j.status==='review'?' pri':''} pdf-go" data-pdf="open">${j.status==='review'?'İncele ve yayınla':'Eserleri gör'}</button>`:''}
@@ -3704,15 +3764,15 @@ $('revX').onclick=dismissRev;
 function revPaint(){const j=REV.job;if(!j)return;const bk=j.book||{},ws=j.works||[],nq=ws.filter(w=>w.q).length;
  if(REV.f==='q'&&!nq)REV.f='all';
  $('revK').textContent=(j.status==='published'?'Yayında':'İnceleme')+' · '+ws.length+' eser'+(nq?' · '+nq+' kontrol bekliyor':'');
- $('revT').textContent=bk.t||j.title;
+ $('revT').textContent=[j.artist,bk.t||j.title].filter(Boolean).join(' · ');
  const bf=(k,l,v)=>`<div><label for="rb-${k}">${l}</label><input class="fld" id="rb-${k}" data-bf="${k}" value="${esc(v||'')}" autocomplete="off"></div>`;
  const fld=(w,k,l,ph)=>`<label for="rw-${k}-${esc(w.id)}">${l}</label><input class="fld" id="rw-${k}-${esc(w.id)}" data-wf="${k}" value="${esc(w[k]||'')}" placeholder="${ph||''}" autocomplete="off">`;
  const card=w=>`<article class="rv${w.q?' q':''}" data-w="${esc(w.id)}">
   <a class="rv-img" href="${esc(IMG_BASE+'/i/'+w.i+'.jpg')}" target="_blank" rel="noopener" aria-label="Büyük görsel, sayfa ${w.p}"><img src="${esc(IMG_BASE+'/t/'+w.i+'.jpg')}" alt="" loading="lazy"><span class="rv-p">Sayfa ${w.p}</span></a>
   <div class="rv-f">${w.q?`<p class="rv-flag">Kontrol edin · ${esc(w.n||'Emin olunamadı')}</p>`:w.ok?'<p class="rv-ok">✓ Kontrol edildi</p>':''}
-   ${fld(w,'t','Eser adı','Örn. İsimsiz')}${fld(w,'k','Teknik','Örn. Tuval üzerine yağlıboya')}
+   ${fld({...w,a:w.a||j.artist},'a','Sanatçı',j.artist)}${fld(w,'t','Eser adı','Örn. İsimsiz')}${fld(w,'k','Teknik','Örn. Tuval üzerine yağlıboya')}
    <div class="rv-two"><div>${fld(w,'s','Ölçü','150 x 120 cm')}</div><div>${fld(w,'y','Yıl','2008')}</div></div>
-   <details${w.a||w.te||w.ke?' open':''}><summary>İngilizce bilgiler ve sanatçı</summary>${fld(w,'te','Eser adı (İngilizce)')}${fld(w,'ke','Teknik (İngilizce)')}${fld(w,'a','Sanatçı (kataloğun sanatçısı değilse)')}</details>
+   <details${w.te||w.ke?' open':''}><summary>İngilizce bilgiler</summary>${fld(w,'te','Eser adı (İngilizce)')}${fld(w,'ke','Teknik (İngilizce)')}</details>
    <div class="rv-acts">${w.q?'<button type="button" class="btn pri" data-rv="ok">Doğru</button>':''}<button type="button" class="rv-x" data-rv="rm">Eseri çıkar</button></div></div></article>`;
  const list=REV.f==='q'?ws.filter(w=>w.q):ws;
  $('revBody').innerHTML=`<div class="rev-book">${bk.c?`<img src="${esc(IMG_BASE+'/t/'+bk.c+'.jpg')}" alt="Kapak">`:'<span></span>'}<div class="rev-bf">${bf('artist','Sanatçı',j.artist)}${bf('title','Kitap adı',bk.t||j.title)}${bf('year','Yıl',bk.y||j.year)}${bf('publisher','Yayınevi ya da galeri',bk.pub||j.pub)}</div></div>
@@ -3726,9 +3786,9 @@ $('revBody').addEventListener('click',async e=>{const f=e.target.closest('[data-
  REV.busy=true;try{if(b.dataset.rv==='ok'){await revEdit({work:wid,ok:true});delete w.q;delete w.n;w.ok=1;revSay('✓ Kaydedildi')}
   else{await revEdit({work:wid,remove:true});REV.job.works=ws.filter(x=>x!==w);revSay('Eser çıkarıldı')}
   revPaint()}catch(err){revSay(err.message,true)}finally{REV.busy=false}});
-$('revBody').addEventListener('change',async e=>{const i=e.target;if(!(i.dataset.wf||i.dataset.bf))return;const v=i.value.trim();
+$('revBody').addEventListener('change',async e=>{const i=e.target;if(!(i.dataset.wf||i.dataset.bf))return;let v=i.value.trim();if(i.dataset.wf==='a'&&(!v||akey(v)===akey(REV.job.artist||''))){v='';i.value=REV.job.artist||''}   /* empty or the book's own artist: nothing to note on the work */
  let body;if(i.dataset.wf){const wid=i.closest('[data-w]').dataset.w,w=REV.job.works.find(x=>x.id===wid);body={work:wid,[i.dataset.wf]:v};if(w){if(v)w[i.dataset.wf]=v;else delete w[i.dataset.wf]}}
- else{body={[i.dataset.bf]:v};const bk=REV.job.book=REV.job.book||{};if(i.dataset.bf==='artist')REV.job.artist=v;else bk[{title:'t',year:'y',publisher:'pub'}[i.dataset.bf]]=v;if(i.dataset.bf==='title')$('revT').textContent=v}
+ else{body={[i.dataset.bf]:v};const bk=REV.job.book=REV.job.book||{};if(i.dataset.bf==='artist')REV.job.artist=v;else bk[{title:'t',year:'y',publisher:'pub'}[i.dataset.bf]]=v;$('revT').textContent=[REV.job.artist,bk.t||REV.job.title].filter(Boolean).join(' · ')}
  try{await revEdit(body);i.classList.add('saved');revSay('✓ Kaydedildi')}catch(err){revSay(err.message,true)}});
 $('revPub').onclick=async()=>{const j=REV.job;if(!j)return;const id=REV.id;
  try{if(j.status==='published'){if(!confirm('Katalog yayından kaldırılsın mı? Site birkaç saat içinde güncellenir.'))return;await igFetch('/pdf/'+id+'/unpublish',{method:'POST'});j.status='review';revPaint();revSay('Yayından kaldırıldı');return}
