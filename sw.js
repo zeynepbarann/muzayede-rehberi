@@ -1,7 +1,7 @@
 /* 16/22 service worker: makes the site installable and shows the last opened page when there is no connection.
    It never keeps the auction data: lists and prices always come fresh from the network. */
-const CACHE = "shell-v1";
-const SHELL = ["./", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "favicon.svg"];
+const CACHE = "shell-v2";
+const SHELL = ["./", "manifest.webmanifest", "icons/icon-192.png?v=2", "icons/icon-512.png?v=2", "favicon.svg?v=2"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
