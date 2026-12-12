@@ -90,9 +90,9 @@ def write_artists(A, rows, meta):
                 e[4] = row[8] if len(row) > 8 else ""
     out = {k: meta[k] for k in ("v", "works", "with_images", "past", "live", "lebriz")}
     out["N"] = [e if e[4] else e[:4] if e[3] else e[:3] for e in per.values() if e[0]]
-    arc = {}   # the same list counting only the Arşiv section: the old art guide and printed books
+    arc = {}   # the same list counting only the Arşiv section: the old art guide and printed books (Instagram has its own page)
     for row, _ in rows:
-        if row[5] != 2:
+        if row[5] != 2 or str(row[7]).startswith("ig:"):
             continue
         e = arc.setdefault(row[0], [A[row[0]], 0, 0, "", ""])
         e[1] += 1
@@ -242,7 +242,8 @@ def build():
             y = re.match(r"\d{4}", w.get("y") or b.get("y") or "")
             add(bk["artist"], "Katalog: " + b["t"] + " (" + b["y"] + ")", int(y.group(0)) * 100 + 1 if y else 0, 0,
                 " ".join(v for v in (w.get("k"), w.get("s"), b["t"], b.get("pub")) if v), 2, w["i"], "bk:" + w["id"])
-    # artworks admins pulled from Instagram and approved (ig-1622 service, /ig/public); the picture is already in the bucket
+    # artworks admins pulled from Instagram and approved (ig-1622 service, /ig/public); the picture is already in the bucket.
+    # They are shown on Sosyal Medya, not in Arşiv; they are listed here so that the image search knows them.
     try:
         import urllib.request
         with urllib.request.urlopen("https://ig-1622-936085250839.europe-west3.run.app/ig/public", timeout=60) as r:

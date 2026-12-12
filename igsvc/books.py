@@ -8,6 +8,7 @@
   Every admin sees and changes only the catalogues they uploaded (job "by" = their uid); another admin's answer 404.
   5. POST /pdf/<id>/publish  status "published"; the PDF is copied to books/<book id>.pdf for the image door's /b/ route
   6. POST /books/<book id>/edit|delete   the ⋯ menu on a published book (admins)
+     POST /books/<book id>/work          the ⋯ menu on one of its works: correct it, remove it, or remove a whole page
   7. GET /books/<book id>/pdf   a 30-minute direct link to books/<id>.pdf, for PDFs over Cloud Run's 32 MB answer limit
                              (the image door sends those here)
   8. GET /books/published    public: what books_sync.py (GitHub Actions, every 3 hours) writes into data/books, so the
@@ -35,6 +36,17 @@ def slug(s):
 
 def clean(v, n=300):
     return re.sub(r"\s+", " ", str(v or "")).strip()[:n]
+
+
+def fill(w, b):
+    """Write the corrected details onto one work; an emptied field goes."""
+    for k in FIELDS:
+        if isinstance(b.get(k), str):
+            v = clean(b[k], 200)
+            if v:
+                w[k] = v
+            else:
+                w.pop(k, None)
 
 
 def register(app, member, db, bucket):
@@ -147,13 +159,7 @@ def register(app, member, db, bucket):
             if b.get("remove"):
                 works = [x for x in works if x is not w]
             else:
-                for k in FIELDS:
-                    if isinstance(b.get(k), str):
-                        v = clean(b[k], 200)
-                        if v:
-                            w[k] = v
-                        else:
-                            w.pop(k, None)
+                fill(w, b)
                 if b.get("ok") is True:   # the admin confirmed this work: the check flag goes
                     w.pop("q", None)
                     w.pop("n", None)
@@ -253,6 +259,37 @@ def register(app, member, db, bucket):
         upd["book"] = book
         ref.update(upd)
         return jsonify(ok=True, book={k: book.get(k, "") for k in ("id", "t", "y", "pub")}, artist=upd.get("artist", d.get("artist", "")))
+
+    @app.post("/books/<book_id>/work")
+    def book_work(book_id):
+        """One work of a published book: {work, t, k, s, y, a} corrects it, {work, remove} takes it out, {page, remove}
+        takes out every work cut from that page. The catalogue PDF itself stays as it is."""
+        uid = member("admin")
+        ref, d = by_book(book_id, uid)
+        if not d:
+            return jsonify(error="Bu kitap buradan düzenlenemez."), 404
+        b = request.get_json(silent=True) or {}
+        works = d.get("works") or []
+        if b.get("remove") is True and isinstance(b.get("page"), int):
+            left = [w for w in works if w.get("p") != b["page"]]
+        elif b.get("work"):
+            w = next((x for x in works if x.get("id") == b["work"]), None)
+            if b.get("remove") is True:
+                left = [x for x in works if x is not w]
+            else:
+                left = works
+                if w:
+                    fill(w, b)
+            if not w:
+                return jsonify(error="Eser bulunamadı."), 404
+        else:
+            return jsonify(error="Eser seçilmedi."), 400
+        if b.get("remove") is True and len(left) == len(works):
+            return jsonify(error="Eser bulunamadı."), 404
+        if not left:
+            return jsonify(error="Kitapta en az bir eser kalmalı. Tamamını kaldırmak için kitabı silin."), 400
+        ref.update({"works": left, "book": {**(d.get("book") or {}), "n": len(left)}})
+        return jsonify(ok=True, works=len(left), removed=len(works) - len(left))
 
     @app.post("/books/<book_id>/delete")
     def book_delete(book_id):

@@ -9,6 +9,8 @@ The bucket stays private: nobody can list it or reach it directly. This service 
 
 Not mirrored yet? If ?u= really hashes to <hash>, the request is redirected to the original URL, so the site keeps working while
 the backfill runs. A ?u= that does not match is ignored, so this cannot be used to redirect people to arbitrary sites.
+With &cors=1 (the image search, which must read the picture itself) it is fetched here instead of redirected, because the
+auction houses' own servers do not let our page read their files; only the hosts in ORIGINALS are ever fetched.
 
 Auth comes from the Cloud Run service account through the metadata server; there is no key file."""
 import http.server, io, json, os, re, threading, time, urllib.error, urllib.parse, urllib.request
@@ -24,6 +26,8 @@ IG = os.environ.get("IG_API", "https://ig-1622-936085250839.europe-west3.run.app
 META = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token"
 THUMB = 520
 CACHE = "public, max-age=31536000, immutable"
+ORIGINALS = {"d38vousazc6cao.cloudfront.net", "img.artam.com", "www.galamuzayede.com", "sanatsalmuzayede.com", "www.kuzgun.art", "www.artmezat.com"}
+MAX_ORIGINAL = 20 * 1024 * 1024
 _tok = {"v": None, "exp": 0}
 _bids = {"body": None, "at": 0}   # state/bids.json (bids.py, every 20 minutes), kept a minute so busy hours cost one read
 _resize = threading.BoundedSemaphore(2)   # decoding large pictures is the only memory-hungry step
@@ -87,6 +91,33 @@ def gcs_keep(name, data):
         pass
 
 
+class _SameHosts(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        u = urllib.parse.urlsplit(newurl)
+        if u.scheme != "https" or u.hostname not in ORIGINALS or u.port not in (None, 443):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_opener = urllib.request.build_opener(_SameHosts)
+
+
+def original(src):
+    """(bytes, type) of a picture still on its auction house's server, or None. Known hosts and real pictures only."""
+    u = urllib.parse.urlsplit(src)
+    if u.scheme != "https" or u.hostname not in ORIGINALS or u.port not in (None, 443):
+        return None
+    try:
+        with _opener.open(urllib.request.Request(src, headers={"User-Agent": "Mozilla/5.0"}), timeout=20) as r:
+            kind = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if kind not in ("image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"):
+                return None
+            data = r.read(MAX_ORIGINAL + 1)
+            return (data, kind) if len(data) <= MAX_ORIGINAL else None
+    except Exception:
+        return None
+
+
 def make_thumb(data):
     with _resize:
         im = Image.open(io.BytesIO(data))
@@ -127,7 +158,7 @@ class H(http.server.BaseHTTPRequestHandler):
         host = (urllib.parse.urlsplit(origin).hostname or "").lower()
         if origin and (not REFERERS or any(host == h or host.endswith("." + h) for h in REFERERS)):   # the image search compares pixels
             self.send_header("Access-Control-Allow-Origin", origin)
-            self.send_header("Vary", "Origin")
+        self.send_header("Vary", "Origin")   # always: a browser must not hand the copy it kept for showing to the image search
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)
@@ -140,8 +171,12 @@ class H(http.server.BaseHTTPRequestHandler):
         return any(host == h or host.endswith("." + h) for h in REFERERS)
 
     def to_original(self, key, query, small):
-        src = (urllib.parse.parse_qs(query).get("u") or [""])[0]
+        q = urllib.parse.parse_qs(query)
+        src = (q.get("u") or [""])[0]
         if src.startswith(("http://", "https://")) and img_key(src) == key:
+            if q.get("cors") == ["1"]:
+                got = original(src)
+                return self.image(*got) if got else self.plain(404, "not found")
             if small:  # MüzayedeApp's host keeps its own light copy
                 src = re.sub(r"(/Product/\d+)/1500/", r"\1/400/", src)
             return self.plain(302, "not mirrored yet", {"Location": src, "Cache-Control": "public, max-age=3600"})

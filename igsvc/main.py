@@ -504,7 +504,7 @@ EDITABLE = ("artist", "title", "medium", "size", "year")
 
 
 def publish(it, art, uid):
-    """One work into Arşiv: what everyone sees of it, with the link to its post."""
+    """One work onto Sosyal Medya: what everyone sees of it, with the link to its post."""
     return db().collection("ig_public").document(it["mediaId"]), {
         "src": it["src"], "permalink": it["permalink"], "ts": it.get("ts", ""), "img": it["img"],
         "art": {k: art.get(k, "") for k in ("kind",) + EDITABLE}, "by": uid, "at": int(time.time())}
@@ -512,7 +512,7 @@ def publish(it, art, uid):
 
 @app.post("/ig/items/all")
 def review_all():
-    """"Hepsini arşive ekle": every waiting work that has an artist goes into Arşiv; the others stay until one is written."""
+    """"Hepsini yayınla": every waiting work that has an artist goes onto Sosyal Medya; the others stay until one is written."""
     uid = cid(member())
     only = (request.get_json(silent=True) or {}).get("ids")   # what the person had on screen, so nothing unseen is added
     if not isinstance(only, list):
@@ -570,14 +570,47 @@ def review(item_id):
 
 @app.get("/ig/public")
 def public():
-    """Approved artworks, for Arşiv. Open to everyone: only what members chose to publish, with the source link."""
-    out = [s.to_dict() for s in db().collection("ig_public").stream()]
+    """Approved artworks, for Sosyal Medya. Open to everyone: only what members chose to publish, with the source link."""
+    out = [{"id": s.id, **s.to_dict()} for s in db().collection("ig_public").stream()]
     for o in out:
         o.pop("by", None)
         if o.get("art"):
             o["art"]["medium"] = full_tech(o["art"].get("medium", ""))
     out.sort(key=lambda x: x.get("ts", ""), reverse=True)
     return jsonify(items=out)
+
+
+@app.post("/ig/public/<media_id>")
+def public_edit(media_id):
+    """The ⋯ menu on a published post: correct its details, or {"action": "delete"} to take it off the site. Admins may
+    change every post, an invited member only their own. A deleted post stays marked as looked at, so the next pull does
+    not bring it back."""
+    uid = cid(member())
+    ref = db().collection("ig_public").document(media_id) if re.fullmatch(r"[0-9_]{3,60}", media_id) else None
+    snap = ref.get() if ref else None
+    d = snap.to_dict() if snap and snap.exists else None
+    if not d or not (request.environ.get("member_admin") or d.get("by") == uid):
+        return jsonify(error="Eser bulunamadı."), 404
+    b = request.get_json(silent=True) or {}
+    item = db().collection("ig_items").document(f"{d.get('by')}_{media_id}")
+    kept = item.get().exists
+    now = int(time.time())
+    if b.get("action") == "delete":
+        if kept:
+            item.update({"status": "rejected", "reviewed": now})
+        ref.delete()
+        return jsonify(ok=True)
+    art = dict(d.get("art") or {})
+    for k in EDITABLE:
+        if isinstance(b.get(k), str):
+            art[k] = b[k].strip()[:300]
+    art["medium"] = full_tech(art.get("medium", ""))
+    if not art.get("artist"):
+        return jsonify(error="Sanatçı adı boş olamaz."), 400
+    ref.update({"art": art})
+    if kept:
+        item.update({"art": art, "reviewed": now})
+    return jsonify(ok=True, art=art)
 
 
 import books  # catalogue PDFs uploaded by admins
