@@ -8,14 +8,18 @@ score over those crops. The closest pictures are then compared with the photo po
 how many spots agree, and a picture with at least match.SURE of them is the same work, put first ("sure"). The photo
 is used for this one search and not stored. The index (state/vis/*.bin, filled by
 embed_job.py) is loaded at start and reloaded when the job has added pictures. A picture the site asks about that the daily
-job has not read yet (a book published today) is read and added here at once (add_missing).
+job has not read yet (a book published today) is read and added here at once (add_missing) and kept in
+state/vis/new-*.bin until the job has it. The pictures' spots are kept in state/spots (match.SPOTS): the job fills them
+in for the books, and a picture checked here for the first time is added.
+
+  POST /learn {"keys": [...]}   a book was just published: read its pictures now, before anyone searches it
 """
-import base64, binascii, collections, concurrent.futures as cf, os, threading, time
+import base64, binascii, collections, concurrent.futures as cf, hashlib, os, re, threading, time
 
 import numpy as np
-import torch
 from flask import Flask, jsonify, request
 from google.cloud import storage
+from PIL import Image
 
 import match, vis
 
@@ -24,10 +28,23 @@ ORIGINS = {"https://1622art.com", "https://www.1622art.com", "https://zeynepbara
 TOP = 40
 FIRST = 20   # how many of the closest pictures get the point-by-point check at first
 CHECK = 120  # … and in the wider look (a small painting in a room photo can rank ~80th by likeness)
+HEX = re.compile(r"[0-9a-f]{16}").fullmatch
 app = Flask(__name__)
 IDX = {"keys": [], "pos": {}, "m": np.zeros((0, vis.DIM), np.float32), "sig": None, "at": 0}
 _lock = threading.Lock()
-torch.set_num_threads(os.cpu_count() or 2)
+
+
+_pool = cf.ThreadPoolExecutor(16)
+_fresh = set()   # pictures read here (add_missing), not yet by the daily job
+COUNT = {"read": 0, "made": 0}
+_bucket = None
+
+
+def bucket():
+    global _bucket
+    if _bucket is None:
+        _bucket = storage.Client().bucket(BUCKET)
+    return _bucket
 
 
 def load(force=False):
@@ -35,35 +52,36 @@ def load(force=False):
     if not force and time.time() - IDX["at"] < 600:
         return
     IDX["at"] = time.time()
-    blobs = [b for b in storage.Client().list_blobs(BUCKET, prefix="state/vis/") if b.name.endswith(".bin")]
+    blobs = [b for b in bucket().list_blobs(prefix="state/vis/") if b.name.endswith(".bin")]
     sig = tuple(sorted((b.name, b.generation) for b in blobs))
     if sig == IDX["sig"]:
         return
-    rows = {}
-    for b in blobs:
-        rows.update(vis.unpack(b.download_as_bytes()))
-    keys = sorted(rows)
-    m = np.stack([rows[k] for k in keys]).astype(np.float32) if keys else np.zeros((0, vis.DIM), np.float32)
+    got = list(_pool.map(lambda b: vis.table(b.download_as_bytes()), blobs)) or [vis.table(b"")]
+    names, first = np.unique(np.concatenate([k for k, _ in got]), return_index=True)
+    m = np.concatenate([v for _, v in got])[first].astype(np.float32)
+    keys = [f"{int(k):016x}" for k in names]
+    with _lock:   # pictures read here that the stored files do not have yet
+        old, pos = IDX["keys"], IDX["pos"]
+        have = set(keys) if old else ()
+        extra = [k for k in old if k in _fresh and k not in have]
+        if extra:
+            m = np.vstack([m, IDX["m"][[pos[k] for k in extra]]])
+            keys += extra
     with _lock:
         IDX.update(keys=keys, pos={k: i for i, k in enumerate(keys)}, m=m, sig=sig)
     print(f"index loaded: {len(keys)} pictures", flush=True)
 
 
-_bucket = None
 _feat = collections.OrderedDict()   # picture name → its spots, for the most recently checked pictures
 _flock = threading.Lock()
-_pool = cf.ThreadPoolExecutor(8)
 
 
 def picture(k):
     """An archive picture's bytes from the bucket (i/<name>.jpg, or another extension); None if it is not there."""
-    global _bucket
-    if _bucket is None:
-        _bucket = storage.Client().bucket(BUCKET)
     try:
-        return _bucket.blob(f"i/{k}.jpg").download_as_bytes()
+        return bucket().blob(f"i/{k}.jpg").download_as_bytes()
     except Exception:
-        other = next(iter(_bucket.list_blobs(prefix=f"i/{k}.", max_results=1)), None)
+        other = next(iter(bucket().list_blobs(prefix=f"i/{k}.", max_results=1)), None)
         return other.download_as_bytes() if other else None
 
 
@@ -106,6 +124,9 @@ def add_missing(ks):
         with _lock:
             keys = IDX["keys"] + [k for k, _ in ok]
             IDX.update(keys=keys, pos={k: i for i, k in enumerate(keys)}, m=np.vstack([IDX["m"], vs.astype(np.float32)]))
+            _fresh.update(k for k, _ in ok)
+        data = vis.pack({k: v for (k, _), v in zip(ok, vs)})
+        keep(f"state/vis/new-{hashlib.sha1(data).hexdigest()[:12]}.bin", data)
         print(f"added {len(ok)} new pictures in {time.time() - t0:.1f}s ({len(new) - len(ok)} unreadable)", flush=True)
 
 
@@ -115,16 +136,36 @@ def spots(k):
         if k in _feat:
             _feat.move_to_end(k)
             return _feat[k]
+    f, made = None, True
     try:
-        data = picture(k)
-        f = match.features(vis.open_rgb(data, draft=900), 900) if data else None
+        f, made = match.unpack(bucket().blob(match.SPOTS + k).download_as_bytes()), False
     except Exception:
-        f = None
+        try:
+            data = picture(k)
+            f = match.features(vis.open_rgb(data, draft=900), 900) if data else None
+            if data:
+                keep(match.SPOTS + k, match.pack(f))
+        except Exception:
+            pass
+    COUNT["made" if made else "read"] += 1
     with _flock:
         _feat[k] = f
-        while len(_feat) > 250:
+        while len(_feat) > 1500:   # about 0.5 GB
             _feat.popitem(last=False)
     return f
+
+
+_keep = cf.ThreadPoolExecutor(4)
+
+
+def keep(name, data):
+    """Stores something worked out here for the next search or the next start; a search never waits for it."""
+    def go():
+        try:
+            bucket().blob(name).upload_from_string(data, content_type="application/octet-stream")
+        except Exception as e:
+            print("not stored:", name, e, flush=True)
+    _keep.submit(go)
 
 
 @app.after_request
@@ -159,7 +200,7 @@ def search():
     qf = _pool.submit(match.features, im)   # the photo's spots, worked out while the model looks
     only = d.get("keys")
     if isinstance(only, list):
-        add_missing([k for k in only[:20000] if isinstance(k, str) and len(k) == 16 and all(c in "0123456789abcdef" for c in k)])
+        add_missing([k for k in only[:20000] if isinstance(k, str) and HEX(k)])
     with _lock:
         keys, pos, m = IDX["keys"], IDX["pos"], IDX["m"]
     if not keys:
@@ -175,14 +216,19 @@ def search():
         rows = [i for i, k in enumerate(keys) if k not in gone]
         keys, m = [keys[i] for i in rows], m[rows]
     ag = {}
+    was = dict(COUNT)
 
     def check(s, n):
-        """The n closest by likeness, each not yet checked compared point by point; True once the same work is found."""
-        top = np.argpartition(-s, min(n, len(s) - 1))[:n]
-        todo = [int(i) for i in top if int(i) not in ag]
+        """The n closest by likeness, closest first, each not yet checked compared point by point; stops and answers True
+        once the same work is found (the group it is found in is finished, so its other photographs come along)."""
+        todo = [int(i) for i in np.argsort(-s)[:n] if int(i) not in ag]
         f = qf.result()
-        ag.update(zip(todo, _pool.map(lambda i: match.agree(f, spots(keys[i])), todo)))
-        return any(v >= match.SURE for v in ag.values())
+        for a in range(0, len(todo), 20):
+            part = todo[a:a + 20]
+            ag.update(zip(part, _pool.map(lambda i: match.agree(f, spots(keys[i])), part)))
+            if any(ag[i] >= match.SURE for i in part):
+                return True
+        return False
 
     # first look: the photo as it is, levelled and colour-corrected, and the closest FIRST pictures checked; most
     # photos end here. Otherwise a wider look: turned, small windows, and CHECK pictures checked.
@@ -193,7 +239,8 @@ def search():
     if not found:
         s = np.maximum(s, (m @ vis.embed(vis.more_views(im)).T).max(1))
         check(s, CHECK)
-    print(f"search: look {t1 - t0:.2f}s, check {t2 - t1:.2f}s, {'found' if found else f'wider look {time.time() - t2:.2f}s'}", flush=True)
+    print(f"search: look {t1 - t0:.2f}s, check {t2 - t1:.2f}s, {'found' if found else f'wider look {time.time() - t2:.2f}s'}; "
+          f"spots read {COUNT['read'] - was['read']}, worked out {COUNT['made'] - was['made']}", flush=True)
     top = np.argpartition(-s, min(TOP, len(s) - 1))[:TOP]
     top = list({*map(int, top), *ag})
     # the same work first (most agreeing spots), then the rest by likeness
@@ -202,10 +249,29 @@ def search():
     return jsonify(hits=hits, sure=bool(hits) and hits[0].get("v", 0) >= match.SURE, n=len(keys))
 
 
+@app.route("/learn", methods=["OPTIONS", "POST"])
+def learn():
+    """Only reads pictures the site itself already stores, a few hundred at a time, so anyone may ask."""
+    if request.method == "OPTIONS":
+        return "", 204
+    if request.headers.get("Origin", "") not in ORIGINS:
+        return jsonify(error="Origin"), 403
+    load()
+    ks = [k for k in ((request.get_json(silent=True) or {}).get("keys") or [])[:400] if isinstance(k, str) and HEX(k)]
+    add_missing(ks)
+    list(_pool.map(spots, ks))
+    return jsonify(ok=True)
+
+
 @app.get("/")
 def health():
     load()
     return jsonify(ok=True, n=len(IDX["keys"]))
 
 
+# ready before the first visitor: the index and the model side by side, and the model's first (slow) run done
+_t = time.time()
+_warm = _pool.submit(lambda: vis.embed([Image.new("RGB", (64, 64))] * 8))
 load(force=True)
+_warm.result()
+print(f"ready in {time.time() - _t:.1f}s", flush=True)

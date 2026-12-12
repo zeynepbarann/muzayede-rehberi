@@ -8,16 +8,15 @@ Stored in the bucket as state/vis/<parts>-<part>.bin: b"VIS1", the vector length
 8-byte name and the vector as float16. Each part holds the pictures whose name falls to it (name mod parts), so several
 job tasks can fill the index side by side.
 """
-import io, struct
+import io, os, struct
 
 import numpy as np
-import torch
+import onnxruntime as ort
 from PIL import Image, ImageFile, ImageFilter, ImageOps
-from transformers import AutoModel
 
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 Image.MAX_IMAGE_PIXELS = 120_000_000
-MODEL = "facebook/dinov2-small"
+MODEL = os.environ.get("VIS_MODEL", "/models/dinov2-small.onnx")   # made by export_model.py; its vectors equal PyTorch's
 SIDE = 224
 DIM = 768
 MEAN = np.array([0.485, 0.456, 0.406], np.float32)
@@ -28,7 +27,10 @@ _model = None
 def model():
     global _model
     if _model is None:
-        _model = AutoModel.from_pretrained(MODEL).eval()
+        o = ort.SessionOptions()
+        o.intra_op_num_threads = os.cpu_count() or 2
+        o.add_session_config_entry("session.intra_op.allow_spinning", "0")   # idle threads leave the cores to the spot checks
+        _model = ort.InferenceSession(MODEL, o, providers=["CPUExecutionProvider"])
     return _model
 
 
@@ -52,13 +54,7 @@ def tensor(im):
 
 def embed(images):
     """L2-normalised float32 vectors, one per PIL picture."""
-    x = torch.from_numpy(np.stack([tensor(im) for im in images]))
-    with torch.inference_mode():
-        h = model()(pixel_values=x).last_hidden_state
-        cls = torch.nn.functional.normalize(h[:, 0], dim=-1)
-        pat = torch.nn.functional.normalize(h[:, 1:].mean(1), dim=-1)
-        v = torch.nn.functional.normalize(torch.cat([cls, pat], -1), dim=-1)
-    return v.numpy()
+    return model().run(None, {"x": np.stack([tensor(im) for im in images]).astype(np.float32)})[0]
 
 
 def content_box(im):
@@ -131,12 +127,15 @@ def pack(rows):
     return b"".join(body)
 
 
-def unpack(b):
+def table(b):
+    """bytes → (names as an array of 8-byte values, their float16 vectors), without a Python step per picture."""
     if not b or b[:4] != b"VIS1":
-        return {}
+        return np.zeros(0, ">u8"), np.zeros((0, DIM), np.float16)
     dim = struct.unpack("<H", b[4:6])[0]
-    step = 8 + dim * 2
-    out = {}
-    for i in range(6, len(b) - (len(b) - 6) % step, step):
-        out[b[i:i + 8].hex()] = np.frombuffer(b[i + 8:i + step], np.float16)
-    return out
+    a = np.frombuffer(b, np.dtype([("k", ">u8"), ("v", "<f2", (dim,))]), (len(b) - 6) // (8 + dim * 2), 6)
+    return a["k"], a["v"]
+
+
+def unpack(b):
+    k, v = table(b)
+    return {f"{int(n):016x}": v[i] for i, n in enumerate(k)}

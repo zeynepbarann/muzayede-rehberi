@@ -7,6 +7,8 @@ hundreds of spots, whatever the light, colour cast, tilt, turn, frame or wall; t
 artist in the same style, agree on almost none. Both pictures are compared in grey with local contrast levelled
 (CLAHE), so a warm lamp, a blue daylight cast, glare or a dim room does not matter.
 """
+import io
+
 import cv2
 import numpy as np
 
@@ -35,7 +37,39 @@ def features(im, side=1100):
         return None
     k = 200 / max(g.shape)
     small = cv2.GaussianBlur(cv2.resize(g, (max(1, int(g.shape[1] * k)), max(1, int(g.shape[0] * k))), interpolation=cv2.INTER_AREA), (3, 3), 0)
-    return np.float32([p.pt for p in kp]), des, small, k
+    return np.float32([p.pt for p in kp]), des.astype(np.uint8), small, k   # SIFT's numbers are whole, 0–255: nothing is lost
+
+
+# An archive picture's spots are worked out once and kept in the bucket (SPOTS + name): finding them is most of a search's
+# work. Raise the number in SPOTS when features() changes, so old ones are not read.
+SPOTS = "state/spots/1/"
+
+
+def pack(f):
+    b = io.BytesIO()
+    np.savez(b, p=f[0], d=f[1], s=f[2], k=f[3]) if f else np.savez(b)
+    return b.getvalue()
+
+
+def unpack(b):
+    z = np.load(io.BytesIO(b))
+    return (z["p"], z["d"], z["s"], float(z["k"])) if "p" in z else None
+
+
+def pairs(a, b):
+    """For each spot of a, its closest spot in b, kept when clearly closer than the second closest (distance under 0.78 of
+    it). The same pairs as OpenCV's brute-force matcher, about six times faster."""
+    a, b = a.astype(np.float32), b.astype(np.float32)
+    g = a @ b.T
+    g *= -2
+    g += (b * b).sum(1)
+    n, r = (a * a).sum(1), np.arange(len(a))
+    i = g.argmin(1)
+    x = g[r, i] + n
+    g[r, i] = np.inf
+    y = g.min(1) + n
+    keep = np.flatnonzero(np.sqrt(np.maximum(x, 0)) < 0.78 * np.sqrt(np.maximum(y, 0)))
+    return keep, i[keep]
 
 
 def looks(q, c, h):
@@ -62,12 +96,10 @@ def agree(q, c, detail=False):
     below SURE unless the two also look alike once lined up."""
     if q is None or c is None:
         return (0, 0, 0.0) if detail else 0
-    pairs = cv2.BFMatcher(cv2.NORM_L2).knnMatch(q[1], c[1], k=2)
-    good = [m for m, n in (p for p in pairs if len(p) == 2) if m.distance < 0.78 * n.distance]
+    good, to = pairs(q[1], c[1])
     if len(good) < 8:
         return (0, len(good), 0.0) if detail else 0
-    a = q[0][[m.queryIdx for m in good]]
-    b = c[0][[m.trainIdx for m in good]]
+    a, b = q[0][good], c[0][to]
     h, mask = cv2.findHomography(a, b, cv2.RANSAC, 6.0, maxIters=2000, confidence=0.995)
     if mask is None or h is None:
         return (0, len(good), 0.0) if detail else 0

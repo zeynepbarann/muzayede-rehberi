@@ -17,7 +17,7 @@ Safety
 Configuration (environment / Secret Manager): META_APP_ID, META_APP_SECRET, ANTHROPIC_API_KEY, TOKEN_KEY, STATE_KEY,
 SELF_URL (this service's address, for Meta's redirect). Until the Meta app exists, /ig/status reports configured=false.
 """
-import base64, hashlib, hmac, json, os, re, time, urllib.parse
+import base64, concurrent.futures as cf, hashlib, hmac, json, os, re, time, urllib.parse
 
 import anthropic
 import requests
@@ -222,7 +222,7 @@ def status():
     q = db().collection("ig_items").where("owner", "==", uid)
     counts = {s: sum(1 for _ in q.where("status", "==", s).select([]).stream()) for s in ("pending", "approved")}
     return jsonify(configured=configured() or bool(FERNET and c.get("manual")) or bool(c.get("secret")), ai=bool(CLAUDE), connected=bool(c.get("tok")),
-                   igUser=c.get("igUser", ""), pages=c.get("pages", []), counts=counts, exp=c.get("exp", 0), manual=bool(c.get("manual") or c.get("secret")),
+                   igUser=c.get("igUser", ""), pages=c.get("pages", []), artists=c.get("artists") or {}, counts=counts, exp=c.get("exp", 0), manual=bool(c.get("manual") or c.get("secret")),
                    secret=bool(c.get("secret")),
                    tokenOk=bool(FERNET))
 
@@ -256,7 +256,7 @@ def callback():
         old = conn(uid) or {}
         db().collection("ig_conn").document(uid).set({
             "tok": FERNET.encrypt(t.encode()).decode(), "igId": ig["id"], "igUser": ig.get("username", ""),
-            "pages": old.get("pages", []), "at": int(time.time()), "exp": int(time.time()) + int(long.get("expires_in", 5184000))})
+            "pages": old.get("pages", []), "artists": old.get("artists") or {}, "at": int(time.time()), "exp": int(time.time()) + int(long.get("expires_in", 5184000))})
         return back("bagli")
     except Exception:
         return back("hata")
@@ -297,7 +297,7 @@ def set_token():
     old = conn(uid) or {}
     db().collection("ig_conn").document(uid).set({
         "tok": FERNET.encrypt(t.encode()).decode(), "igId": ig["id"], "igUser": ig.get("username", ""),
-        "pages": old.get("pages", []), "at": int(time.time()), "exp": exp, "manual": True})
+        "pages": old.get("pages", []), "artists": old.get("artists") or {}, "at": int(time.time()), "exp": exp, "manual": True})
     return jsonify(ok=True, igUser=ig.get("username", ""), days=max(0, (exp - int(time.time())) // 86400))
 
 
@@ -312,7 +312,7 @@ def disconnect():
             requests.delete(GRAPH + "/me/permissions", params={"access_token": tok(c)}, timeout=20)
         except Exception:
             pass
-        db().collection("ig_conn").document(uid).set({"pages": c.get("pages", [])})
+        db().collection("ig_conn").document(uid).set({"pages": c.get("pages", []), "artists": c.get("artists") or {}})
     return jsonify(ok=True)
 
 
@@ -350,9 +350,8 @@ SYSTEM = (
     "Fill in artist, title, technique, size, year and price only from the caption or labels visible in the picture; never "
     "guess. Keep names and titles exactly as written. Write the technique (medium) out in full, in Turkish, as a sentence "
     "would: 'Tuval üzerine yağlıboya', never the shorthand 'TÜYB', never in capitals; translate an English technique. "
-    "When the caption names no artist but the account is clearly the artist's own page, use the account's name as the "
-    "artist; never do this for a gallery, auction house, museum, shop or collector. Write names that are all in capitals "
-    "with normal capitalisation. Use an empty string for anything not stated.")
+    "When the caption and the picture name no artist, leave artist empty: the account's own artist is filled in "
+    "afterwards. Write names that are all in capitals with normal capitalisation. Use an empty string for anything not stated.")
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -383,6 +382,107 @@ def classify(image, mime, username, caption, shown=""):
     return json.loads(text) if text else None
 
 
+# ---------- whose account it is ----------
+WHOSE = (
+    "You are given an Instagram account from the Turkish art world: its username, its profile name and its biography. "
+    "Decide whether the account belongs to one artist (their own page, or a page, estate or foundation devoted only to "
+    "their work). Answer one_artist false for a gallery, auction house, museum, art fair, shop, magazine, collector or "
+    "anyone showing several artists' work, even when it carries a person's name (a gallerist, 'X Sanat Galerisi'). "
+    "When it is one artist's, give their name as it would stand in a catalogue: first name and surname, with proper Turkish "
+    "letters and normal capitals, without titles, emojis or words such as art, studio, official, resmi, atölye. Take the "
+    "name from the profile name; when that does not carry it, read it out of the username (yalcingokcebag is Yalçın "
+    "Gökçebağ) or the biography. If no full name can be read, leave it empty; never invent one.")
+WHOSE_SCHEMA = {"type": "object", "properties": {"one_artist": {"type": "boolean"}, "artist": {"type": "string"}},
+                "required": ["one_artist", "artist"], "additionalProperties": False}
+
+
+def whose(username, shown="", bio=""):
+    """The artist an account belongs to, read from its username and profile; "" for a gallery or anyone else's. None: no answer."""
+    msg = CLAUDE.beta.messages.create(
+        model=MODEL, max_tokens=2000,
+        betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+        output_config={"effort": "low", "format": {"type": "json_schema", "schema": WHOSE_SCHEMA}},
+        system=WHOSE,
+        messages=[{"role": "user", "content": f"Username: @{username}\nProfile name: {shown or '(none)'}\nBiography:\n{bio or '(none)'}"}])
+    text = next((b.text for b in msg.content if b.type == "text"), "") if msg.stop_reason == "end_turn" else ""
+    d = json.loads(text) if text else None
+    return None if d is None else d["artist"].strip()[:120] if d["one_artist"] else ""
+
+
+def set_whose(uid, name, artist, by):
+    db().collection("ig_conn").document(uid).set({"artists": {name: {"n": artist, "by": by}}}, merge=True)
+
+
+def learn(uid, name, shown, bio):
+    """The account's artist: what a person chose, else what was read from the profile (once; then remembered)."""
+    known = ((conn(uid) or {}).get("artists") or {}).get(name)
+    if known:
+        return known["n"]
+    try:
+        a = whose(name, shown, bio)
+    except Exception:
+        return ""
+    if a is None:
+        return ""
+    set_whose(uid, name, a, "auto")
+    return a
+
+
+def fill(uid, name, artist):
+    """Gives the account's artist to its works that name none, and to those that had it from the account before.
+    Returns how many works changed. Published works are corrected too, but never left without an artist."""
+    q = db().collection("ig_items").where("owner", "==", uid).where("src", "==", name)
+    batch, n, done = db().batch(), 0, 0
+    for snap in q.stream():
+        it = snap.to_dict()
+        art, st = dict(it.get("art") or {}), it.get("status")
+        own = (art.get("artist") or "").strip()
+        if st not in ("pending", "approved") or (own and not art.get("acc")) or own == artist or (st == "approved" and not artist):
+            continue
+        art["artist"], art["acc"] = artist, bool(artist)
+        batch.update(snap.reference, {"art": art})
+        if st == "approved":
+            ref, pub = publish(it, art, uid)
+            batch.set(ref, {"art": pub["art"]}, merge=True)
+        n, done = n + 2, done + 1
+        if n >= 400:
+            batch.commit()
+            batch, n = db().batch(), 0
+    if n:
+        batch.commit()
+    return done
+
+
+@app.post("/ig/pages/artist")
+def page_artist():
+    """{username, artist}: whose account it is, chosen by hand ("" = several artists). {find: [usernames]}: read it
+    from the profiles of the accounts nobody has said it for yet (a few at a time)."""
+    uid = cid(member())
+    d = request.get_json(silent=True) or {}
+    c = conn(uid) or {}
+    if isinstance(d.get("find"), list):
+        if not CLAUDE or not c.get("tok"):
+            return jsonify(artists={}, filled=0)
+        out, filled = {}, 0
+        for name in [n for n in map(str, d["find"][:5]) if n in c.get("pages", []) and n not in (c.get("artists") or {})]:
+            try:
+                bd = graph("/" + c["igId"], fields=f"business_discovery.username({name}){{username,name,biography}}", access_token=tok(c))["business_discovery"]
+            except Exception:
+                continue   # not a professional account, or the key has run out: asked again another day
+            a = learn(uid, name, bd.get("name", ""), bd.get("biography", ""))
+            known = ((conn(uid) or {}).get("artists") or {}).get(name)
+            if known:
+                out[name] = known
+                filled += fill(uid, name, a) if a else 0
+        return jsonify(artists=out, filled=filled)
+    name = str(d.get("username", "")).strip().lstrip("@").lower()
+    if not NAME.match(name) or not isinstance(d.get("artist"), str):
+        return jsonify(error="Geçerli bir Instagram kullanıcı adı yazın."), 400
+    artist = " ".join(d["artist"].split())[:120]
+    set_whose(uid, name, artist, "me")
+    return jsonify(artist={"n": artist, "by": "me"}, filled=fill(uid, name, artist))
+
+
 def picture(m):
     if m.get("media_type") == "IMAGE":
         return m.get("media_url")
@@ -390,6 +490,9 @@ def picture(m):
         kids = (m.get("children") or {}).get("data", [])
         return next((k.get("media_url") for k in kids if k.get("media_type") == "IMAGE"), None)
     return None   # videos are skipped
+
+
+READERS = 8   # posts read side by side
 
 
 @app.post("/ig/pull")
@@ -411,12 +514,13 @@ def pull():
     if after and not re.match(r"^[A-Za-z0-9_=-]+$", after):
         after = ""
     items = db().collection("ig_items")
-    checked = art = skipped = seen = 0
+    checked = art = skipped = seen = failed = 0
+    stopped = ""   # Meta stopped answering halfway: said, not passed over in silence
     started = time.time()
-    more, resume, account, done = False, "", name, False
+    more, resume, account, done, artist = False, "", name, False, None
     while not done:
         page = f".after({after})" if after else ""
-        fields = (f"business_discovery.username({name}){{username,name,media{page}.limit({50 if ranged else PULL_LIMIT})"
+        fields = (f"business_discovery.username({name}){{username,name,biography,media{page}.limit({50 if ranged else PULL_LIMIT})"
                   "{id,caption,media_type,media_url,permalink,timestamp,children{media_type,media_url}}}")
         try:
             bd = graph("/" + c["igId"], fields=fields, access_token=tok(c))["business_discovery"]
@@ -427,36 +531,51 @@ def pull():
             elif "expired" in msg or "Session has" in msg or "OAuthException" in msg:
                 msg = "Meta erişim anahtarının süresi dolmuş; Yönetim → Instagram’dan yeni anahtar girin."
             if checked or seen:
+                stopped = msg
                 break
             return jsonify(error=msg), 400
         account = bd.get("username", name)
+        if artist is None:
+            artist = learn(uid, name, bd.get("name", ""), bd.get("biography", ""))
+            if artist:
+                fill(uid, name, artist)
         media = bd.get("media") or {}
         nxt = ((media.get("paging") or {}).get("cursors") or {}).get("after", "")
+        todo = []
         for m in media.get("data", []):
-            if time.time() - started > 230:
-                more, resume, done = True, after, True   # this page again next time; finished posts are skipped
-                break
             t = (m.get("timestamp") or "")[:10]
             if until and t > until:
                 continue
             if since and t and t < since:
                 done = True
                 break
-            seen += 1
-            doc = items.document(f"{uid}_{m['id']}")
-            if doc.get().exists:
-                continue
-            checked += 1
-            res = _one(m, doc, uid, name, bd.get("name", ""))
-            art += res == "art"
-            skipped += res == "skip"
+            todo.append(m)
+        ref = {m["id"]: items.document(f"{uid}_{m['id']}") for m in todo}
+        have = {s.id for s in db().get_all(list(ref.values()), field_paths=["status"]) if s.exists} if ref else set()
+        new = [m for m in todo if ref[m["id"]].id not in have]
+        before, seen = seen, seen + len(todo) - len(new)
+        with cf.ThreadPoolExecutor(READERS) as ex:   # several posts at once: an account can have hundreds
+            for a in range(0, len(new), READERS):
+                if time.time() - started > 200:
+                    more, resume, done = True, after, True   # this page again next time; finished posts are skipped
+                    seen = before   # and it is counted then
+                    break
+                part = new[a:a + READERS]
+                got = list(ex.map(lambda m: _one(m, ref[m["id"]], uid, name, bd.get("name", ""), artist), part))
+                seen += len(part)
+                checked += len(part)
+                art += got.count("art")
+                skipped += got.count("skip")
+                failed += got.count("")
         if done or not ranged or not nxt or not media.get("data"):
             break
         after = nxt
-    return jsonify(checked=checked, artworks=art, skipped=skipped, seen=seen, account=account, more=more, after=resume)
+        if time.time() - started > 200:
+            more, resume, done = True, after, True
+    return jsonify(checked=checked, artworks=art, skipped=skipped, seen=seen, account=account, artist=artist or "", failed=failed, stopped=stopped, more=more, after=resume)
 
 
-def _one(m, doc, uid, name, shown=""):
+def _one(m, doc, uid, name, shown="", artist=""):
     """Read one post: keep it for review when the picture is an artwork. Returns "art", "skip" or "" (try again later)."""
     url = picture(m)
     base = {"owner": uid, "src": name, "mediaId": m["id"], "permalink": m.get("permalink", ""),
@@ -477,13 +596,16 @@ def _one(m, doc, uid, name, shown=""):
         doc.set({**base, "status": "skipped", "why": (res or {}).get("note", "")[:200]})
         return "skip"
     res["medium"] = full_tech(res.get("medium", ""))
+    acc = bool(artist) and not (res.get("artist") or "").strip()   # the post names no artist: the account's own
+    if acc:
+        res["artist"] = artist
     key = img_key("ig:" + m["id"])
     ext = {"image/png": "png", "image/webp": "webp", "image/gif": "gif"}.get(mime, "jpg")
     blob = bucket().blob(f"i/{key}.{ext}")
     blob.cache_control = "public, max-age=31536000, immutable"
     blob.upload_from_string(r.content, content_type=mime)
     doc.set({**base, "status": "pending", "caption": (m.get("caption") or "")[:2200], "img": f"{key}.{ext}",
-             "art": {k: res.get(k, "") for k in ("kind", "artist", "title", "medium", "size", "year", "price", "note")}})
+             "art": {"acc": acc, **{k: res.get(k, "") for k in ("kind", "artist", "title", "medium", "size", "year", "price", "note")}}})
     return "art"
 
 
@@ -495,9 +617,9 @@ def list_items():
     if st not in ("pending", "approved", "rejected"):
         st = "pending"
     q = db().collection("ig_items").where("owner", "==", uid).where("status", "==", st)
-    out = [{"id": s.id, **{k: v for k, v in s.to_dict().items() if k != "owner"}} for s in q.stream()]
+    out = [{"id": s.id, **{k: v for k, v in s.to_dict().items() if k not in ("owner", "caption")}} for s in q.stream()]
     out.sort(key=lambda x: x.get("ts", ""), reverse=True)
-    return jsonify(items=out[:300])
+    return jsonify(items=out[:1000], total=len(out))
 
 
 EDITABLE = ("artist", "title", "medium", "size", "year")
@@ -517,7 +639,7 @@ def review_all():
     only = (request.get_json(silent=True) or {}).get("ids")   # what the person had on screen, so nothing unseen is added
     if not isinstance(only, list):
         return jsonify(error="Eser seçilmedi."), 400
-    only = {str(i) for i in only[:300]}
+    only = {str(i) for i in only[:1000]}
     q = db().collection("ig_items").where("owner", "==", uid).where("status", "==", "pending")
     added, left, batch, n, now = [], 0, db().batch(), 0, int(time.time())
     for snap in q.stream():
@@ -552,6 +674,8 @@ def review(item_id):
         return jsonify(error="Eser bulunamadı."), 404
     it = snap.to_dict()
     art = dict(it.get("art") or {})
+    if isinstance(d.get("artist"), str) and d["artist"].strip() != (art.get("artist") or ""):
+        art["acc"] = False   # written by hand: a later change of the account's artist leaves it alone
     for k in EDITABLE:
         if isinstance(d.get(k), str):
             art[k] = d[k].strip()[:300]
