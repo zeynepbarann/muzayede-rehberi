@@ -1,5 +1,5 @@
 {
- "run": "2026-12-11 06:25",
+ "run": "2026-12-12 06:26",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -840,7 +840,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
+   "current_auctions": 2,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/agah-muzayede-161"
    ],
@@ -896,7 +896,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 2,
+   "current_auctions": 1,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/art-i-muzayede-433"
    ],
@@ -958,6 +958,16 @@
    "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
+  "muzayedeapp: Atelier Noir Gallery": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/atelier-noir-gallery-471"
+   ],
+   "note": "house page not found (no current auction on the portal?)"
+  },
   "muzayedeapp: Balaban Müzayede": {
    "auctions_found": 0,
    "read": 0,
@@ -1000,6 +1010,16 @@
    "lots": 0,
    "current_auctions": 0,
    "house_pages": [],
+   "note": "house page not found (no current auction on the portal?)"
+  },
+  "muzayedeapp: Biriz Art Project": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/biriz-art-project-429"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Boray Art Galeri": {
@@ -1066,7 +1086,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 16,
+   "current_auctions": 15,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/dunun-dunyasi-369"
    ],
@@ -1162,8 +1182,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/fetva-osmanli-281"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Fine-art Müzayede": {
@@ -1186,8 +1208,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/galeri-arts-133"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Galeri Dali": {
@@ -1390,9 +1414,17 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
+   "current_auctions": 0,
+   "house_pages": [],
+   "note": "house page not found (no current auction on the portal?)"
+  },
+  "muzayedeapp: More Art Müzayede": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
    "current_auctions": 1,
    "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/mali-muzayede-335"
+    "https://www.muzayedeapp.com/muzayede-evi/more-art-muzayede-457"
    ],
    "note": "house page not found (no current auction on the portal?)"
   },
@@ -1424,8 +1456,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/pingudu-muzayede-9"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Polart Müzayede": {
@@ -1440,10 +1474,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/puhu-mezat-431"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Rh Müzayede": {
@@ -1506,7 +1538,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
+   "current_auctions": 2,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/sessiz-muzayede-55"
    ],
@@ -1634,7 +1666,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
+   "current_auctions": 2,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/ulusoy-art-354"
    ],
