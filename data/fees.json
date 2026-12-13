@@ -2,7 +2,7 @@
 "at": "2026-11-24 11:42",
 "auctions": {
 "muzayedeapp: ANTİK TEŞVİKİYE MÜZAYEDE|ÇAĞDAŞ ESERLER MÜZAYEDESİ": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 15.0,
 "k": "all",
 "src": "başlayacaktır. Müzayedemizde uygulanan komisyon oranı %15, KDV oranı ise %20'dir. Ödeme süresi müzayede bitiminden sonra 7 iş günüdür LÜT"
@@ -14,7 +14,7 @@
 "src": "Sanat Kitapları Müzayedesi 2\" -Müzayede komisyonu %10'tir. KDV Komisyon tutarına %20 Eklenir. Önemli NOT!!! -Kazanılan eserlerin ödem"
 },
 "muzayedeapp: Ares Müzayede|163. Online Klasik ve Çağdaş Tablolar Müzayedesi": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 15.0,
 "k": "all",
 "src": "ŞİT tarafından onaylıdır. Müzayedemizde komisyon oranı %15 , KDV oranı ise %20 'dir. Ödemeler müzayede bitiminden sonra 7 (yedi) iş günü i"
@@ -32,7 +32,7 @@
 "src": "zayedemiz canlı olarak yayınlanacaktır. Komisyon oranımız %10 olarak belirlenmiştir. Ödeme süresi müzayede bitiminden itibaren 5 iş günüdür."
 },
 "muzayedeapp: ArtPoint Gallery|YIL SONU MÜZAYEDESİ": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 15.0,
 "k": "all",
 "src": "hizmeti uygulanır. MÜZAYEDEMİZİN ALICI KOMİSYONU %15 KDV ORANI %20'DİR. VERİLEN PEY GERİ ALINAMAZ. TÜM ESERLER HALİYLE SATIŞTADIR. Ç"
@@ -44,7 +44,7 @@
 "src": "zi yapmanızı rica ederiz. Müzayedemizde komisyon alınmamaktadır. KDV oranı ise %20'dir. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü iç"
 },
 "muzayedeapp: Artium Modern|81. Online Müzayede ''Kış Müzayedesi''": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 15.0,
 "k": "",
 "src": "eme süresi 10 saniye uzayacaktır. Alıcı komisyon oranımız %15'tir. Online müzayede kataloğunda yer alan eserlerin tanıtımı için verilen tüm b"
@@ -62,7 +62,7 @@
 "src": "Raporu ile bildirilir. Güncel fiyatlara %10 komisyon eklenecektir. 9. Online Resim Müzayedesi için, 28 Kasım 'a kadar pey verebilirs"
 },
 "muzayedeapp: Atelier Noir Gallery|Çağdaş / Modern Türk Resminden Tablolar ve Baskı Eserler": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 20.0,
 "k": "all",
 "src": "rün için %15 alıcı komisyonu uygulanır. Komisyon ve satış bedeli toplamına %20 KDV eklenir. Ödeme süresi, müzayedenin bitiminden itibaren 5 iş günüdür . Ödeme"
@@ -74,13 +74,13 @@
 "src": "ok. Beyond Auction BEYOND No.2 Müzayede komisyon oranımız %15'tir. Müzayedemiz, 21-30 Kasım 2026 tarihleri arasında pey alımına açıktır. Bu t"
 },
 "muzayedeapp: Biriz Art Project|6. Online Modern ve Çağdaş Sanat Eserleri Müzayedesi": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "all",
 "src": "üzayedesi Müzayedeevi, güncel fiyatlara %10 komisyon ekleyecektir Ödeme yöntemleri: Nakit / Banka havalesi %20 KDV güncel fiyatlara"
 },
 "muzayedeapp: Bit Mezat|195 Güzel,Efemera,Resim, Obje, Dergi, Kitap ve Taş Plak Müzayedesi": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 20.0,
 "k": "fee",
 "src": "ünlerden % 20 ürün KDV'si alınmaktadır. Komisyon Oranı: % 20 + KDV'dir. \"ÖDEME SÜRESİ MÜZAYEDE BİTİMİNDEN SONRA 5 İŞ GÜNÜDÜR.PEY VERMEDEN ÖN"
@@ -92,10 +92,16 @@
 "src": "r lot için bekleme süresi 20 saniyedir. Komisyon oranı %10 olup, komisyon bedeline ayrıca %20 KDV uygulanacaktır. NOT: Ödeme süresi 5 iş g"
 },
 "muzayedeapp: Dev Müzayede|50. ÖZEL SEÇKİ ESERLER MÜZAYEDESİ": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 15.0,
 "k": "in",
 "src": "acaktır. Müzayedemiz de uygulanan alıcı komisyon oranımız %15, KDV oranı ise %20 olarak uygulanmaktadır. Ödeme süresi müzayede bitiminden son"
+},
+"muzayedeapp: Dünün Dünyası|KARMA ESERLER Özgün Tablo Müzayedesi   ": {
+"at": "2026-12-13",
+"c": 9.0,
+"k": "all",
+"src": "kiyi keşfedin. KDV ürün fiyatına dahil. Komisyon %9 Tüm ürünlerde açılış fiyatı 1TL. Kredi kartıyla ödeme imkanı Şimdi Canlı Tamaml"
 },
 "muzayedeapp: Enmodern Müzayede|KÜN: İlk Pey, Tek Pey, Son Pey": {
 "at": "2026-11-25",
@@ -104,7 +110,7 @@
 "src": "eseri açılış fiyatıyla edinirsin. Alıcı komisyonu yoktur. Ödeyeceğin tutar, eserin açılış fiyatıdır. Seçki 48 saat yayında kalır. Her gü"
 },
 "muzayedeapp: Euphemia Müzayede|EUPHEMIA ART: Çağdaş / Modern Türk Resminden Tablolar ve Özgün Baskılar Aralık 2026": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 15.0,
 "k": "all",
 "src": "p alıcı tarafından kazanılan her ürünün komisyon oranı: %15'dir. ÖDEME SÜRESİ MÜZAYEDE BİTİMİNDEN SONRA 5 İŞ GÜNÜDÜR. Tüm ürünlerin kargoda"
@@ -116,7 +122,7 @@
 "src": "ariyle canlı müzayedemiz başlayacaktır. Komisyon Oranı: % 10 ÜRÜNLERE %20 KATMA DEĞER VERGİSİ EKLENECEKTİR!!! NOT: PEY SİLME, SATIŞ İPTALİ,"
 },
 "muzayedeapp: Exodia Mezat|SANAT KİTAPLARI MÜZAYEDESİ": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 20.0,
 "k": "all",
 "src": "ariyle canlı müzayedemiz başlayacaktır. Komisyon Oranı: % 20 KOMİSYONA %20 KATMA DEĞER VERGİSİ EKLENECEKTİR!!! NOT: PEY SİLME, SATIŞ İPTALİ,"
@@ -128,7 +134,7 @@
 "src": "lot 15 saniye daha uzayacaktır. Galeri Komisyonu %10 olarak uygulanmaktadır. Online müzayedeye katılanlar eserleri canlı olarak veya"
 },
 "muzayedeapp: Galeri Arts|Galeri Art's 110. Online  Müzayede": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "",
 "src": "lot 15 saniye daha uzayacaktır. Galeri Komisyonu %10 olarak uygulanmaktadır. Online müzayedeye katılanlar eserleri canlı olarak veya"
@@ -140,7 +146,7 @@
 "src": "ı satış anında Alıcı’dan Alıma Aracılık Komisyonu’na 10%+KDV hak kazanır. Bu değer, canlı müzayede sonucu oluşan kapanış değeri üzerinde"
 },
 "muzayedeapp: Galeri Linje|Galeri Linje - 2. Online Resim Müzayedesi": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "",
 "src": "eme süresi 10 saniye uzayacaktır. Alıcı komisyon oranımız %10'dur. Online müzayede kataloğunda yer alan eserlerin tanıtımı için verilen tüm b"
@@ -158,7 +164,7 @@
 "src": "TABLOLAR MÜZAYEDESİ HAN ANTİKA'DA ALICI KOMİSYONU %0 Müzayedemizde alıcı komisyonu yoktur ve hiçbir zaman olmayacaktır. KDV oranı %2"
 },
 "muzayedeapp: Hattusha ART|HATTUSHA ART 24. ÖZEL SECKİLER ONLİNE MÜZAYEDESİ": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 15.0,
 "k": "all",
 "src": "ık hizmeti hesaplanır ve tahsil edilir. Komisyon oranımız eser başına %15 , KDV oranı %20 dir. Kargolarınız yapılan ödemelerden itibaren bir hafta içeris"
@@ -176,13 +182,13 @@
 "src": "nline Klasik ve Çağdaş Resim Müzayedesi komisyon oranı % 10 ve %20 KDV olarak uygulanacaktır. Ödeme süresi müzayede bitiminden sonra 5 (Beş"
 },
 "muzayedeapp: Hepsi Antik|79.Online Pop Art Obje Müzayedesi ": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "all",
 "src": "ktır. 79.Online Pop Art Obje Müzayedesi komisyon oranı % 10 ve %20 KDV olarak uygulanacaktır. Ödeme süresi müzayede bitiminden sonra 5 (Beş"
 },
 "muzayedeapp: Hermes Müzayede|ÇAĞDAŞ & KLASİK ESERLER MÜZAYEDESİ": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "all",
 "src": "i 20 saniyedir. Müzayedemizde uygulanan komisyon oranı %10, KDV oranı ise %20'dir. Ödeme süresi müzayede bitiminden sonra 7 (yedi) iş günü"
@@ -194,7 +200,7 @@
 "src": "LERİ MÜZAYEDESİ Müzayedemizde uygulanan komisyon oranı %15, KDV oranı ise %20'dir. Ödeme süresi müzayede bitiminden sonra 7 (yedi) iş günü"
 },
 "muzayedeapp: Kadim Antik Art|ONLİNE MÜZAYEDE": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "all",
 "src": "ŞİT tarafından onaylıdır. Müzayedemizde komisyon oranı %10 , KDV oranı ise %20 'dir. Ödemeler müzayede bitiminden sonra 7 (yedi) iş günü i"
@@ -206,7 +212,7 @@
 "src": "yacaktır. 3. Online Resim Müzayedesinde komisyon oranı %10 ve %20 KDV olarak uygulanacaktır. Ödeme süresi müzayede bitiminden sonra 7 (Yed"
 },
 "muzayedeapp: More Art Müzayede|KARMA VE SEÇKİN ESERLER MÜZAYEDESİ": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "all",
 "src": "re 15 saniye uzayacaktır. Müzayedemizde komisyon oranı %10, KDV oranı ise %20'dir. Ödemeler müzayede bitiminden sonra en geç 5 (beş) iş gü"
@@ -224,7 +230,7 @@
 "src": "atışı Gerçekleşen Eserlerin Fiyatlarına % 10 Satış Komisyon Ekleyecektir. #2) Ödeme Yöntemi: Banka Havalesi veye Nakit Ödeme SATIN ALINAN Ü"
 },
 "muzayedeapp: Rana's Art Gallery|ZAMANLARIN KESİŞTİĞİ YERDE: Form, Bellek ve İfade": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "",
 "src": "rası olarak gerçekleştirilebilir. Alıcı komisyonu %10 olup, satış bedeli ve komisyon tutarının müzayedenin sona ermesinden itibaren 7"
@@ -247,14 +253,20 @@
 "k": "all",
 "src": "layabilirsiniz. Müzayedemizde uygulanan komisyon oranı %15, KDV oranı ise %20'dir. Ödeme süresi müzayede bitiminden sonraki 7 (yedi) iş gü"
 },
+"muzayedeapp: Rumeli Müzayede|YENİYIL TABLO VE OBJE MÜZAYEDESİ": {
+"at": "2026-12-13",
+"c": 15.0,
+"k": "all",
+"src": "tışımız yoktur. Müzayedemizde uygulanan komisyon oranı %15, KDV oranı ise %20'dir. Ödeme süresi müzayede bitiminden sonra 7 (yedi) iş günü"
+},
 "muzayedeapp: Sancak Müzayede|141. ONLINE MODERN, ÇAĞDAŞ TABLO ve OBJE MÜZAYEDESİ": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "all",
 "src": "Sanat Danışmanı Müzayedemizde uygulanan komisyon oranı %10, KDV oranı ise %20'dir. Ödeme süresi müzayede bitiminden sonra 7 iş günüdür. Aç"
 },
 "muzayedeapp: Sava Müzayede|Karma Eserler Müzayedesi (Obje, Efemera, Gravür ve Tablo)": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 20.0,
 "k": "all",
 "src": "ede evi komisyonu ile kapanış fiyatı ve komisyon tutarı toplamının %20'si kadar KDV eklenecektir. Katalogda yer alan eser tanımları, tarihsel bilgiler"
@@ -290,7 +302,19 @@
 "src": "zi yapmanızı rica ederiz. Müzayedemizde komisyon alınmamaktadır. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü içerisinde alınmaktadır."
 },
 "muzayedeapp: Sessiz Müzayede|YENİ YIL MÜZAYEDESİ III": {
-"at": "2026-12-12",
+"at": "2026-12-13",
+"c": 0.0,
+"k": "in",
+"src": "zi yapmanızı rica ederiz. Müzayedemizde komisyon alınmamaktadır. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü içerisinde alınmaktadır."
+},
+"muzayedeapp: Sessiz Müzayede|YENİ YIL MÜZAYEDESİ IV": {
+"at": "2026-12-13",
+"c": 0.0,
+"k": "in",
+"src": "zi yapmanızı rica ederiz. Müzayedemizde komisyon alınmamaktadır. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü içerisinde alınmaktadır."
+},
+"muzayedeapp: Sessiz Müzayede|YENİ YIL MÜZAYEDESİ V": {
+"at": "2026-12-13",
 "c": 0.0,
 "k": "in",
 "src": "zi yapmanızı rica ederiz. Müzayedemizde komisyon alınmamaktadır. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü içerisinde alınmaktadır."
@@ -302,7 +326,7 @@
 "src": "zayede 21:00 itibariyle başlayacaktır. *Komisyon Oranı: % 10 *Katma Değer Vergisi Oranı : %20 Şimdi Canlı Tamamlandı: 28 Kas, 21:02 Canlı: 2"
 },
 "muzayedeapp: Soyak Müzayede|40. ONLINE KARMA ESERLER VE SANAT KİTAPLARI MÜZAYEDESİ": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 30.0,
 "k": "",
 "src": "İTAPLARI MÜZAYEDESİ Kitap alımları için % 30 komisyon oranı uygulanmaktadır. Her lotun ekranda kalma süresi 25 saniyedir. Lotlar sıra"
@@ -314,7 +338,7 @@
 "src": "iyon Müzayedesi Müzayedemizde uygulanan komisyon oranı %10, KDV oranı %20'dir.Ödeme süresi müzayede bitiminden sonraki 7 iş günüdür,Açık a"
 },
 "muzayedeapp: The Hu Art|7.ONLINE ÇAĞDAŞ VE KLASIK ESERLER MÜZAYEDESI": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "all",
 "src": "arşılığında düzenlenebilmektedir. Alıcı komisyon oranımız %10'dur.Eserlerin müzayede bitiş rakamları üzerine ve komisyon rakamının üzerine %2"
@@ -356,7 +380,7 @@
 "src": "ariyle canlı müzayedemiz başlayacaktır. Komisyon Oranı: %10 \"ÖDEME SÜRESİ MÜZAYEDE BİTİMİNDEN SONRA 5 İŞ GÜNÜDÜR. (E.Ö)= ESER ÖLÇÜSÜ Şimdi"
 },
 "muzayedeapp: Zafer Özdem Art Project|resim gravür fotoğraf kitap porselen gümüş efemera afiş kartpostal harita heykel vazo kristall ": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "in",
 "src": "hildir, peylere ayrıca K.D.V. eklenmez, komisyon oranı %10 ve komisyon K.D.V'si %20. Eserler olduğu gibi haliyle satışa sunulur iade alınm"
@@ -380,7 +404,7 @@
 "src": "ye daha uzayacaktır. NOT: Müzayedemizde komisyon alınmamaktadır. KDV oranı ise %20'dir. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü iç"
 },
 "muzayedeapp: Çetinkaya Müzayede|ÇETİNKAYA SANAT - YENİ YIL ÖZEL RESİM MÜZAYEDESİ-2": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 0.0,
 "k": "all",
 "src": "ye daha uzayacaktır. NOT: Müzayedemizde komisyon alınmamaktadır. KDV oranı ise %20'dir. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü iç"
@@ -392,7 +416,7 @@
 "src": "ha uzayacaktır. Müzayedemizde uygulanan komisyon oranı %10, KDV oranı ise %20'dir. Ödeme süresi müzayede bitiminden sonra 7 iş günüdür, Aç"
 },
 "ranasartgallery.com|ZAMANLARIN KESİŞTİĞİ YERDE: Form, Bellek ve İfade": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "",
 "src": "rası olarak gerçekleştirilebilir. Alıcı komisyonu %10 olup, satış bedeli ve komisyon tutarının müzayedenin sona ermesinden itibaren 7"
@@ -424,7 +448,7 @@
 },
 "houses": {
 "anatoliamuzayede.com": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "",
 "src": "Komisyon: 10%"
@@ -442,7 +466,7 @@
 "src": "Komisyon: 10%"
 },
 "muzayedeapp: ANTİK TEŞVİKİYE MÜZAYEDE": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 15.0,
 "k": "all",
 "src": "başlayacaktır. Müzayedemizde uygulanan komisyon oranı %15, KDV oranı ise %20'dir. Ödeme süresi müzayede bitiminden sonra 7 iş günüdür LÜT"
@@ -454,7 +478,7 @@
 "src": "Sanat Kitapları Müzayedesi 2\" -Müzayede komisyonu %10'tir. KDV Komisyon tutarına %20 Eklenir. Önemli NOT!!! -Kazanılan eserlerin ödem"
 },
 "muzayedeapp: Ares Müzayede": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 15.0,
 "k": "all",
 "src": "ŞİT tarafından onaylıdır. Müzayedemizde komisyon oranı %15 , KDV oranı ise %20 'dir. Ödemeler müzayede bitiminden sonra 7 (yedi) iş günü i"
@@ -472,7 +496,7 @@
 "src": "zayedemiz canlı olarak yayınlanacaktır. Komisyon oranımız %10 olarak belirlenmiştir. Ödeme süresi müzayede bitiminden itibaren 5 iş günüdür."
 },
 "muzayedeapp: ArtPoint Gallery": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 15.0,
 "k": "all",
 "src": "hizmeti uygulanır. MÜZAYEDEMİZİN ALICI KOMİSYONU %15 KDV ORANI %20'DİR. VERİLEN PEY GERİ ALINAMAZ. TÜM ESERLER HALİYLE SATIŞTADIR. Ç"
@@ -484,7 +508,7 @@
 "src": "zi yapmanızı rica ederiz. Müzayedemizde komisyon alınmamaktadır. KDV oranı ise %20'dir. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü iç"
 },
 "muzayedeapp: Artium Modern": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 15.0,
 "k": "",
 "src": "eme süresi 10 saniye uzayacaktır. Alıcı komisyon oranımız %15'tir. Online müzayede kataloğunda yer alan eserlerin tanıtımı için verilen tüm b"
@@ -496,7 +520,7 @@
 "src": "Raporu ile bildirilir. Güncel fiyatlara %10 komisyon eklenecektir. 9. Online Resim Müzayedesi için, 28 Kasım 'a kadar pey verebilirs"
 },
 "muzayedeapp: Atelier Noir Gallery": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 20.0,
 "k": "all",
 "src": "rün için %15 alıcı komisyonu uygulanır. Komisyon ve satış bedeli toplamına %20 KDV eklenir. Ödeme süresi, müzayedenin bitiminden itibaren 5 iş günüdür . Ödeme"
@@ -508,13 +532,13 @@
 "src": "ok. Beyond Auction BEYOND No.2 Müzayede komisyon oranımız %15'tir. Müzayedemiz, 21-30 Kasım 2026 tarihleri arasında pey alımına açıktır. Bu t"
 },
 "muzayedeapp: Biriz Art Project": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "all",
 "src": "üzayedesi Müzayedeevi, güncel fiyatlara %10 komisyon ekleyecektir Ödeme yöntemleri: Nakit / Banka havalesi %20 KDV güncel fiyatlara"
 },
 "muzayedeapp: Bit Mezat": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 20.0,
 "k": "fee",
 "src": "ünlerden % 20 ürün KDV'si alınmaktadır. Komisyon Oranı: % 20 + KDV'dir. \"ÖDEME SÜRESİ MÜZAYEDE BİTİMİNDEN SONRA 5 İŞ GÜNÜDÜR.PEY VERMEDEN ÖN"
@@ -526,10 +550,16 @@
 "src": "r lot için bekleme süresi 20 saniyedir. Komisyon oranı %10 olup, komisyon bedeline ayrıca %20 KDV uygulanacaktır. NOT: Ödeme süresi 5 iş g"
 },
 "muzayedeapp: Dev Müzayede": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 15.0,
 "k": "in",
 "src": "acaktır. Müzayedemiz de uygulanan alıcı komisyon oranımız %15, KDV oranı ise %20 olarak uygulanmaktadır. Ödeme süresi müzayede bitiminden son"
+},
+"muzayedeapp: Dünün Dünyası": {
+"at": "2026-12-13",
+"c": 9.0,
+"k": "all",
+"src": "kiyi keşfedin. KDV ürün fiyatına dahil. Komisyon %9 Tüm ürünlerde açılış fiyatı 1TL. Kredi kartıyla ödeme imkanı Şimdi Canlı Tamaml"
 },
 "muzayedeapp: Enmodern Müzayede": {
 "at": "2026-11-25",
@@ -538,19 +568,19 @@
 "src": "eseri açılış fiyatıyla edinirsin. Alıcı komisyonu yoktur. Ödeyeceğin tutar, eserin açılış fiyatıdır. Seçki 48 saat yayında kalır. Her gü"
 },
 "muzayedeapp: Euphemia Müzayede": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 15.0,
 "k": "all",
 "src": "p alıcı tarafından kazanılan her ürünün komisyon oranı: %15'dir. ÖDEME SÜRESİ MÜZAYEDE BİTİMİNDEN SONRA 5 İŞ GÜNÜDÜR. Tüm ürünlerin kargoda"
 },
 "muzayedeapp: Exodia Mezat": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 20.0,
 "k": "all",
 "src": "ariyle canlı müzayedemiz başlayacaktır. Komisyon Oranı: % 20 KOMİSYONA %20 KATMA DEĞER VERGİSİ EKLENECEKTİR!!! NOT: PEY SİLME, SATIŞ İPTALİ,"
 },
 "muzayedeapp: Galeri Arts": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "",
 "src": "lot 15 saniye daha uzayacaktır. Galeri Komisyonu %10 olarak uygulanmaktadır. Online müzayedeye katılanlar eserleri canlı olarak veya"
@@ -562,7 +592,7 @@
 "src": "ı satış anında Alıcı’dan Alıma Aracılık Komisyonu’na 10%+KDV hak kazanır. Bu değer, canlı müzayede sonucu oluşan kapanış değeri üzerinde"
 },
 "muzayedeapp: Galeri Linje": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "",
 "src": "eme süresi 10 saniye uzayacaktır. Alıcı komisyon oranımız %10'dur. Online müzayede kataloğunda yer alan eserlerin tanıtımı için verilen tüm b"
@@ -574,7 +604,7 @@
 "src": "TABLOLAR MÜZAYEDESİ HAN ANTİKA'DA ALICI KOMİSYONU %0 Müzayedemizde alıcı komisyonu yoktur ve hiçbir zaman olmayacaktır. KDV oranı %2"
 },
 "muzayedeapp: Hattusha ART": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 15.0,
 "k": "all",
 "src": "ık hizmeti hesaplanır ve tahsil edilir. Komisyon oranımız eser başına %15 , KDV oranı %20 dir. Kargolarınız yapılan ödemelerden itibaren bir hafta içeris"
@@ -586,13 +616,13 @@
 "src": "Raporu ile bildirilir. Güncel fiyatlara %10 komisyon eklenecektir. Online Resim Müzayedesi için, 4 Aralık 'a kadar pey verebilirsini"
 },
 "muzayedeapp: Hepsi Antik": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "all",
 "src": "ktır. 79.Online Pop Art Obje Müzayedesi komisyon oranı % 10 ve %20 KDV olarak uygulanacaktır. Ödeme süresi müzayede bitiminden sonra 5 (Beş"
 },
 "muzayedeapp: Hermes Müzayede": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "all",
 "src": "i 20 saniyedir. Müzayedemizde uygulanan komisyon oranı %10, KDV oranı ise %20'dir. Ödeme süresi müzayede bitiminden sonra 7 (yedi) iş günü"
@@ -604,7 +634,7 @@
 "src": "LERİ MÜZAYEDESİ Müzayedemizde uygulanan komisyon oranı %15, KDV oranı ise %20'dir. Ödeme süresi müzayede bitiminden sonra 7 (yedi) iş günü"
 },
 "muzayedeapp: Kadim Antik Art": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "all",
 "src": "ŞİT tarafından onaylıdır. Müzayedemizde komisyon oranı %10 , KDV oranı ise %20 'dir. Ödemeler müzayede bitiminden sonra 7 (yedi) iş günü i"
@@ -616,7 +646,7 @@
 "src": "yacaktır. 3. Online Resim Müzayedesinde komisyon oranı %10 ve %20 KDV olarak uygulanacaktır. Ödeme süresi müzayede bitiminden sonra 7 (Yed"
 },
 "muzayedeapp: More Art Müzayede": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "all",
 "src": "re 15 saniye uzayacaktır. Müzayedemizde komisyon oranı %10, KDV oranı ise %20'dir. Ödemeler müzayede bitiminden sonra en geç 5 (beş) iş gü"
@@ -634,7 +664,7 @@
 "src": "atışı Gerçekleşen Eserlerin Fiyatlarına % 10 Satış Komisyon Ekleyecektir. #2) Ödeme Yöntemi: Banka Havalesi veye Nakit Ödeme SATIN ALINAN Ü"
 },
 "muzayedeapp: Rana's Art Gallery": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "",
 "src": "rası olarak gerçekleştirilebilir. Alıcı komisyonu %10 olup, satış bedeli ve komisyon tutarının müzayedenin sona ermesinden itibaren 7"
@@ -646,25 +676,25 @@
 "src": "zayede Eserlere son fiyatları üzerinden %10 müzayede komisyonu eklenecektir. Ödeme yöntemleri: Nakit / Banka havalesi %20 KDV güncel fiyatlar"
 },
 "muzayedeapp: Rumeli Müzayede": {
-"at": "2026-11-29",
+"at": "2026-12-13",
 "c": 15.0,
 "k": "all",
-"src": "layabilirsiniz. Müzayedemizde uygulanan komisyon oranı %15, KDV oranı ise %20'dir. Ödeme süresi müzayede bitiminden sonraki 7 (yedi) iş gü"
+"src": "tışımız yoktur. Müzayedemizde uygulanan komisyon oranı %15, KDV oranı ise %20'dir. Ödeme süresi müzayede bitiminden sonra 7 (yedi) iş günü"
 },
 "muzayedeapp: Sancak Müzayede": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "all",
 "src": "Sanat Danışmanı Müzayedemizde uygulanan komisyon oranı %10, KDV oranı ise %20'dir. Ödeme süresi müzayede bitiminden sonra 7 iş günüdür. Aç"
 },
 "muzayedeapp: Sava Müzayede": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 20.0,
 "k": "all",
 "src": "ede evi komisyonu ile kapanış fiyatı ve komisyon tutarı toplamının %20'si kadar KDV eklenecektir. Katalogda yer alan eser tanımları, tarihsel bilgiler"
 },
 "muzayedeapp: Sessiz Müzayede": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 0.0,
 "k": "in",
 "src": "zi yapmanızı rica ederiz. Müzayedemizde komisyon alınmamaktadır. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü içerisinde alınmaktadır."
@@ -676,7 +706,7 @@
 "src": "zayede 21:00 itibariyle başlayacaktır. *Komisyon Oranı: % 10 *Katma Değer Vergisi Oranı : %20 Şimdi Canlı Tamamlandı: 28 Kas, 21:02 Canlı: 2"
 },
 "muzayedeapp: Soyak Müzayede": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 30.0,
 "k": "",
 "src": "İTAPLARI MÜZAYEDESİ Kitap alımları için % 30 komisyon oranı uygulanmaktadır. Her lotun ekranda kalma süresi 25 saniyedir. Lotlar sıra"
@@ -688,7 +718,7 @@
 "src": "iyon Müzayedesi Müzayedemizde uygulanan komisyon oranı %10, KDV oranı %20'dir.Ödeme süresi müzayede bitiminden sonraki 7 iş günüdür,Açık a"
 },
 "muzayedeapp: The Hu Art": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "all",
 "src": "arşılığında düzenlenebilmektedir. Alıcı komisyon oranımız %10'dur.Eserlerin müzayede bitiş rakamları üzerine ve komisyon rakamının üzerine %2"
@@ -724,7 +754,7 @@
 "src": "ariyle canlı müzayedemiz başlayacaktır. Komisyon Oranı: %10 \"ÖDEME SÜRESİ MÜZAYEDE BİTİMİNDEN SONRA 5 İŞ GÜNÜDÜR. (E.Ö)= ESER ÖLÇÜSÜ Şimdi"
 },
 "muzayedeapp: Zafer Özdem Art Project": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "in",
 "src": "hildir, peylere ayrıca K.D.V. eklenmez, komisyon oranı %10 ve komisyon K.D.V'si %20. Eserler olduğu gibi haliyle satışa sunulur iade alınm"
@@ -736,7 +766,7 @@
 "src": "Alıcı komisyon oranımız %10 + KDV 'dir."
 },
 "muzayedeapp: Çetinkaya Müzayede": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 0.0,
 "k": "all",
 "src": "ye daha uzayacaktır. NOT: Müzayedemizde komisyon alınmamaktadır. KDV oranı ise %20'dir. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü iç"
@@ -754,7 +784,7 @@
 "src": "Komisyon: 10%"
 },
 "ranasartgallery.com": {
-"at": "2026-12-12",
+"at": "2026-12-13",
 "c": 10.0,
 "k": "",
 "src": "rası olarak gerçekleştirilebilir. Alıcı komisyonu %10 olup, satış bedeli ve komisyon tutarının müzayedenin sona ermesinden itibaren 7"
