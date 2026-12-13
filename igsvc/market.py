@@ -38,6 +38,8 @@ import datetime, io, re, secrets, time
 
 from flask import Response, jsonify, request
 
+from kept import Kept
+
 ID = re.compile(r"^[0-9a-f]{16}$")
 UID = re.compile(r"^[A-Za-z0-9]{10,128}$")
 MAX_PHOTOS, MAX_BYTES = 20, 25 * 1024 * 1024
@@ -152,9 +154,21 @@ def register(app, member, db, bucket):
     # ---------- public
     @app.get("/market")
     def market_list():
+        return jsonify(items=ON_SALE.read(), plans=PLANS)
+
+    def on_sale():
         rows = [public(s.id, s.to_dict()) for s in listings().where("status", "==", "active").stream()]
         rows.sort(key=lambda r: r.get("published", 0), reverse=True)
-        return jsonify(items=rows, plans=PLANS)
+        return rows
+
+    ON_SALE = Kept(bucket, "state/market.json", on_sale, ttl=3600)
+
+    @app.after_request
+    def market_changed(resp):
+        """Anything a seller, buyer or admin changed: the list of works on sale is worked out again for the next reader."""
+        if request.method in ("POST", "DELETE") and resp.status_code == 200 and request.path.startswith("/market/"):
+            ON_SALE.old()
+        return resp
 
     @app.get("/market/l/<lid>")
     def market_one(lid):

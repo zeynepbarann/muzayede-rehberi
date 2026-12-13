@@ -21,6 +21,8 @@ import requests
 from flask import jsonify, redirect, request
 from google.auth.transport import requests as greq
 
+from kept import Kept
+
 MAX_MB = 300
 JOB = "projects/gen-lang-client-0825727455/locations/europe-west3/jobs/pdf-1622"
 FIELDS = ("t", "k", "s", "y", "a", "te", "ke")   # title, technique, size, year, artist (when not the book's), English title/technique
@@ -132,6 +134,10 @@ def register(app, member, db, bucket):
     @app.get("/pdf/jobs")
     def pdf_jobs():
         uid = member("admin")
+        ids = [i for i in request.args.get("ids", "").split(",") if re.fullmatch(r"[a-f0-9]{12}", i)][:20]
+        if ids:   # how far the books being read have come: only those, not the whole list again every few seconds
+            snaps = [s for s in db().get_all([jobs().document(i) for i in ids]) if s.exists and s.to_dict().get("by") == uid]
+            return jsonify(jobs=[summary(s.id, s.to_dict()) for s in snaps])
         out = [summary(s.id, s.to_dict()) for s in jobs().where("by", "==", uid).stream()]
         out.sort(key=lambda x: x["at"], reverse=True)
         return jsonify(jobs=out[:200])
@@ -323,8 +329,7 @@ def register(app, member, db, bucket):
         r.headers["Cache-Control"] = "private, max-age=600"
         return r
 
-    @app.get("/books/published")
-    def books_published():
+    def published():
         """Every published catalogue, grouped by artist, in the data/books format."""
         out = {}
         for s in jobs().where("status", "==", "published").stream():
@@ -336,4 +341,17 @@ def register(app, member, db, bucket):
             a = out.setdefault(slug(d["artist"]), {"artist": d["artist"], "books": [], "works": []})
             a["books"].append(book)
             a["works"] += [{k: w[k] for k in PUBLIC if w.get(k) not in ("", None)} for w in d.get("works") or []]
-        return jsonify(v=1, artists=out)
+        return out
+
+    PUBLISHED = Kept(bucket, "state/books-published.json", published, ttl=3600)
+
+    @app.get("/books/published")
+    def books_published():
+        return jsonify(v=1, artists=PUBLISHED.read())
+
+    @app.after_request
+    def books_changed(resp):
+        """Any change to a book that went through: the published list is worked out again for the next reader."""
+        if request.method == "POST" and resp.status_code == 200 and re.match(r"/books/|/pdf/[a-f0-9]{12}/(edit|publish|unpublish|delete)$", request.path):
+            PUBLISHED.old()
+        return resp

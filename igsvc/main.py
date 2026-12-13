@@ -17,16 +17,18 @@ Safety
 Configuration (environment / Secret Manager): META_APP_ID, META_APP_SECRET, ANTHROPIC_API_KEY, TOKEN_KEY, STATE_KEY,
 SELF_URL (this service's address, for Meta's redirect). Until the Meta app exists, /ig/status reports configured=false.
 """
-import base64, concurrent.futures as cf, hashlib, hmac, json, os, re, time, urllib.parse
+import base64, concurrent.futures as cf, datetime, hashlib, hmac, json, os, re, time, urllib.parse, zoneinfo
 
 import anthropic
 import requests
 from cryptography.fernet import Fernet, InvalidToken
 from flask import Flask, jsonify, redirect, request
+from google.api_core.exceptions import ResourceExhausted
 from google.auth.transport import requests as greq
 from google.cloud import firestore, storage
 from google.oauth2 import id_token
 
+from kept import Kept
 from tech_names import full as full_tech
 
 FIREBASE_PROJECT = "art1622-web"
@@ -134,6 +136,17 @@ def denied(e):
     return jsonify(error=str(e)), 403
 
 
+@app.errorhandler(ResourceExhausted)
+def used_up(e):
+    """The database's free reads for the day are gone; they come back at midnight in California."""
+    print("firestore:", str(e)[:200], flush=True)
+    now = datetime.datetime.now(zoneinfo.ZoneInfo("America/Los_Angeles"))
+    back = datetime.datetime.combine(now.date() + datetime.timedelta(days=1), datetime.time(), now.tzinfo)
+    tr = zoneinfo.ZoneInfo("Europe/Istanbul")
+    day = "Bugün" if back.astimezone(tr).date() == now.astimezone(tr).date() else "Yarın"
+    return jsonify(error=f"Sitenin günlük veri sınırı doldu. {day} saat {back.astimezone(tr):%H.%M}’de yeniden açılacak."), 503
+
+
 def sign_state(uid):
     body = base64.urlsafe_b64encode(json.dumps({"u": uid, "e": int(time.time()) + 600}).encode()).decode().rstrip("=")
     mac = base64.urlsafe_b64encode(hmac.new(STATE_KEY, body.encode(), hashlib.sha256).digest()).decode().rstrip("=")
@@ -214,13 +227,41 @@ def tok(c):
         raise RuntimeError("Instagram bağlantısı okunamadı; yeniden bağlayın.")
 
 
+# ---------- the two lists that are read again and again (kept.py) ----------
+def _public():
+    return {s.id: s.to_dict() for s in db().collection("ig_public").stream()}
+
+
+def _waiting_q(uid):
+    return db().collection("ig_items").where("owner", "==", uid).where("status", "==", "pending")
+
+
+PUB = Kept(bucket, "state/ig/public.json", _public)   # {media id: what everyone sees on Sosyal Medya}
+_waiting = {}
+
+
+def waiting(uid):
+    """{id: work} of this person's works still waiting to be published."""
+    if uid not in _waiting:
+        _waiting[uid] = Kept(bucket, f"state/ig/waiting-{uid}.json", lambda: {
+            s.id: {k: v for k, v in s.to_dict().items() if k not in ("owner", "caption")} for s in _waiting_q(uid).stream()})
+    return _waiting[uid]
+
+
+def how_many(q):
+    return int(q.count().get()[0][0].value)   # one read for every thousand records
+
+
 # ---------- connecting Instagram ----------
 @app.get("/ig/status")
 def status():
     uid = cid(member())
     c = conn(uid) or {}
-    q = db().collection("ig_items").where("owner", "==", uid)
-    counts = {s: sum(1 for _ in q.where("status", "==", s).select([]).stream()) for s in ("pending", "approved")}
+    W = waiting(uid)
+    if not W.check(how_many(_waiting_q(uid))):
+        W.read()
+    PUB.check(how_many(db().collection("ig_public")))
+    counts = {"pending": len(W.read()), "approved": sum(1 for p in PUB.read().values() if p.get("by") == uid)}
     return jsonify(configured=configured() or bool(FERNET and c.get("manual")) or bool(c.get("secret")), ai=bool(CLAUDE), connected=bool(c.get("tok")),
                    igUser=c.get("igUser", ""), pages=c.get("pages", []), artists=c.get("artists") or {}, counts=counts, exp=c.get("exp", 0), manual=bool(c.get("manual") or c.get("secret")),
                    secret=bool(c.get("secret")),
@@ -431,8 +472,10 @@ def learn(uid, name, shown, bio):
 def fill(uid, name, artist):
     """Gives the account's artist to its works that name none, and to those that had it from the account before.
     Returns how many works changed. Published works are corrected too, but never left without an artist."""
-    q = db().collection("ig_items").where("owner", "==", uid).where("src", "==", name)
+    q = (db().collection("ig_items").where("owner", "==", uid).where("src", "==", name)
+         .where("status", "in", ["pending", "approved"]))
     batch, n, done = db().batch(), 0, 0
+    wait, pubs = {}, {}
     for snap in q.stream():
         it = snap.to_dict()
         art, st = dict(it.get("art") or {}), it.get("status")
@@ -444,12 +487,19 @@ def fill(uid, name, artist):
         if st == "approved":
             ref, pub = publish(it, art, uid)
             batch.set(ref, {"art": pub["art"]}, merge=True)
+            pubs[ref.id] = pub["art"]
+        else:
+            wait[snap.id] = art
         n, done = n + 2, done + 1
         if n >= 400:
             batch.commit()
             batch, n = db().batch(), 0
     if n:
         batch.commit()
+    if wait:
+        waiting(uid).change(lambda L: [L[i].update(art=a) for i, a in wait.items() if i in L])
+    if pubs:
+        PUB.change(lambda L: [L[i].update(art=a) for i, a in pubs.items() if i in L])
     return done
 
 
@@ -537,7 +587,7 @@ def pull():
         account = bd.get("username", name)
         if artist is None:
             artist = learn(uid, name, bd.get("name", ""), bd.get("biography", ""))
-            if artist:
+            if artist and name not in (c.get("artists") or {}):   # just learned: its earlier works get the name too
                 fill(uid, name, artist)
         media = bd.get("media") or {}
         nxt = ((media.get("paging") or {}).get("cursors") or {}).get("after", "")
@@ -561,7 +611,12 @@ def pull():
                     seen = before   # and it is counted then
                     break
                 part = new[a:a + READERS]
-                got = list(ex.map(lambda m: _one(m, ref[m["id"]], uid, name, bd.get("name", ""), artist), part))
+                kept = {}
+                try:
+                    got = list(ex.map(lambda m: _one(m, ref[m["id"]], uid, name, bd.get("name", ""), artist, kept), part))
+                finally:
+                    if kept:
+                        waiting(uid).change(lambda L: L.update(kept))
                 seen += len(part)
                 checked += len(part)
                 art += got.count("art")
@@ -575,8 +630,9 @@ def pull():
     return jsonify(checked=checked, artworks=art, skipped=skipped, seen=seen, account=account, artist=artist or "", failed=failed, stopped=stopped, more=more, after=resume)
 
 
-def _one(m, doc, uid, name, shown="", artist=""):
-    """Read one post: keep it for review when the picture is an artwork. Returns "art", "skip" or "" (try again later)."""
+def _one(m, doc, uid, name, shown="", artist="", kept=None):
+    """Read one post: keep it for review when the picture is an artwork. Returns "art", "skip" or "" (try again later).
+    What was kept is also put into `kept`, for the list of waiting works."""
     url = picture(m)
     base = {"owner": uid, "src": name, "mediaId": m["id"], "permalink": m.get("permalink", ""),
             "ts": m.get("timestamp", ""), "at": int(time.time())}
@@ -604,8 +660,11 @@ def _one(m, doc, uid, name, shown="", artist=""):
     blob = bucket().blob(f"i/{key}.{ext}")
     blob.cache_control = "public, max-age=31536000, immutable"
     blob.upload_from_string(r.content, content_type=mime)
-    doc.set({**base, "status": "pending", "caption": (m.get("caption") or "")[:2200], "img": f"{key}.{ext}",
-             "art": {"acc": acc, **{k: res.get(k, "") for k in ("kind", "artist", "title", "medium", "size", "year", "price", "note")}}})
+    it = {**base, "status": "pending", "img": f"{key}.{ext}",
+          "art": {"acc": acc, **{k: res.get(k, "") for k in ("kind", "artist", "title", "medium", "size", "year", "price", "note")}}}
+    doc.set({**it, "caption": (m.get("caption") or "")[:2200]})
+    if kept is not None:
+        kept[doc.id] = {k: v for k, v in it.items() if k != "owner"}
     return "art"
 
 
@@ -616,8 +675,11 @@ def list_items():
     st = request.args.get("status", "pending")
     if st not in ("pending", "approved", "rejected"):
         st = "pending"
-    q = db().collection("ig_items").where("owner", "==", uid).where("status", "==", st)
-    out = [{"id": s.id, **{k: v for k, v in s.to_dict().items() if k not in ("owner", "caption")}} for s in q.stream()]
+    if st == "pending":
+        out = [{"id": i, **it} for i, it in waiting(uid).read().items()]
+    else:
+        q = db().collection("ig_items").where("owner", "==", uid).where("status", "==", st).limit(1000)
+        out = [{"id": s.id, **{k: v for k, v in s.to_dict().items() if k not in ("owner", "caption")}} for s in q.stream()]
     out.sort(key=lambda x: x.get("ts", ""), reverse=True)
     return jsonify(items=out[:1000], total=len(out))
 
@@ -640,27 +702,30 @@ def review_all():
     if not isinstance(only, list):
         return jsonify(error="Eser seçilmedi."), 400
     only = {str(i) for i in only[:1000]}
-    q = db().collection("ig_items").where("owner", "==", uid).where("status", "==", "pending")
-    added, left, batch, n, now = [], 0, db().batch(), 0, int(time.time())
-    for snap in q.stream():
-        if snap.id not in only:
+    added, left, now, todo = [], 0, int(time.time()), []
+    for iid, it in waiting(uid).read().items():
+        if iid not in only:
             continue
-        it = snap.to_dict()
         art = dict(it.get("art") or {})
         art["medium"] = full_tech(art.get("medium", ""))
         if not (art.get("artist") or "").strip():
             left += 1
             continue
-        ref, pub = publish(it, art, uid)
-        batch.update(snap.reference, {"status": "approved", "art": art, "reviewed": now})
-        batch.set(ref, pub)
-        added.append(snap.id)
-        n += 2
-        if n >= 400:
+        todo.append((iid, art, *publish(it, art, uid)))
+    pubs = {}
+    try:
+        for a in range(0, len(todo), 200):
+            part, batch = todo[a:a + 200], db().batch()
+            for iid, art, ref, pub in part:
+                batch.update(db().collection("ig_items").document(iid), {"status": "approved", "art": art, "reviewed": now})
+                batch.set(ref, pub)
             batch.commit()
-            batch, n = db().batch(), 0
-    if n:
-        batch.commit()
+            added += [t[0] for t in part]
+            pubs.update({t[2].id: t[3] for t in part})
+    finally:
+        if added:
+            waiting(uid).change(lambda L: [L.pop(i, None) for i in added])
+            PUB.change(lambda L: L.update(pubs))
     return jsonify(added=added, left=left)
 
 
@@ -684,18 +749,24 @@ def review(item_id):
         ref.update({"status": "approved", "art": art, "reviewed": int(time.time())})
         ref2, pub = publish(it, art, uid)
         ref2.set(pub)
+        waiting(uid).change(lambda L: L.pop(item_id, None))
+        PUB.change(lambda L: L.update({it["mediaId"]: pub}))
     elif action == "reject":
         ref.update({"status": "rejected", "reviewed": int(time.time())})
         db().collection("ig_public").document(it["mediaId"]).delete()
+        waiting(uid).change(lambda L: L.pop(item_id, None))
+        if it.get("status") == "approved":
+            PUB.change(lambda L: L.pop(it["mediaId"], None))
     else:
         ref.update({"art": art})
+        waiting(uid).change(lambda L: L[item_id].update(art=art) if item_id in L else None)
     return jsonify(ok=True)
 
 
 @app.get("/ig/public")
 def public():
     """Approved artworks, for Sosyal Medya. Open to everyone: only what members chose to publish, with the source link."""
-    out = [{"id": s.id, **s.to_dict()} for s in db().collection("ig_public").stream()]
+    out = [{"id": i, **p} for i, p in PUB.read().items()]
     for o in out:
         o.pop("by", None)
         if o.get("art"):
@@ -723,6 +794,7 @@ def public_edit(media_id):
         if kept:
             item.update({"status": "rejected", "reviewed": now})
         ref.delete()
+        PUB.change(lambda L: L.pop(media_id, None))
         return jsonify(ok=True)
     art = dict(d.get("art") or {})
     for k in EDITABLE:
@@ -734,6 +806,7 @@ def public_edit(media_id):
     ref.update({"art": art})
     if kept:
         item.update({"art": art, "reviewed": now})
+    PUB.change(lambda L: L[media_id].update(art=art) if media_id in L else None)
     return jsonify(ok=True, art=art)
 
 
