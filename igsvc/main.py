@@ -555,7 +555,8 @@ def pull():
         return jsonify(error="Geçerli bir Instagram kullanıcı adı yazın."), 400
     if not c or not c.get("tok"):
         return jsonify(error="Önce Instagram hesabınızı bağlayın."), 400
-    if not CLAUDE:
+    hand = bool(d.get("hand"))   # only fetched: the posts are read by a person or in a Claude chat (/ig/unread, /ig/read)
+    if not CLAUDE and not hand:
         return jsonify(error="Eser tanıma henüz hazırlanıyor."), 503
     day = lambda v: v if re.match(r"^\d{4}-\d{2}-\d{2}$", str(v or "")) else ""
     since, until = day(d.get("since")), day(d.get("until"))   # optional date range, YYYY-MM-DD, both days included
@@ -585,7 +586,9 @@ def pull():
                 break
             return jsonify(error=msg), 400
         account = bd.get("username", name)
-        if artist is None:
+        if artist is None and hand:
+            artist = ((c.get("artists") or {}).get(name) or {}).get("n", "")
+        elif artist is None:
             artist = learn(uid, name, bd.get("name", ""), bd.get("biography", ""))
             if artist and name not in (c.get("artists") or {}):   # just learned: its earlier works get the name too
                 fill(uid, name, artist)
@@ -601,7 +604,8 @@ def pull():
                 break
             todo.append(m)
         ref = {m["id"]: items.document(f"{uid}_{m['id']}") for m in todo}
-        have = {s.id for s in db().get_all(list(ref.values()), field_paths=["status"]) if s.exists} if ref else set()
+        have = {s.id for s in db().get_all(list(ref.values()), field_paths=["status"])
+                if s.exists and (hand or s.to_dict().get("status") != "unread")} if ref else set()
         new = [m for m in todo if ref[m["id"]].id not in have]
         before, seen = seen, seen + len(todo) - len(new)
         with cf.ThreadPoolExecutor(READERS) as ex:   # several posts at once: an account can have hundreds
@@ -610,15 +614,23 @@ def pull():
                     more, resume, done = True, after, True   # this page again next time; finished posts are skipped
                     seen = before   # and it is counted then
                     break
+                if stopped:
+                    done = True
+                    break
                 part = new[a:a + READERS]
                 kept = {}
                 try:
-                    got = list(ex.map(lambda m: _one(m, ref[m["id"]], uid, name, bd.get("name", ""), artist, kept), part))
+                    got = list(ex.map(lambda m: _hold(m, ref[m["id"]], uid, name) if hand else
+                                      _one(m, ref[m["id"]], uid, name, bd.get("name", ""), artist, kept), part))
                 finally:
                     if kept:
                         waiting(uid).change(lambda L: L.update(kept))
-                seen += len(part)
-                checked += len(part)
+                if "credit" in got:   # nothing can be read without it: said at once, not tried on every post
+                    stopped = "Yapay zekâ kredisi bitti; kredi eklenince yeniden başlatın."
+                    done = True
+                    got = [g for g in got if g != "credit"]
+                seen += len(got)
+                checked += len(got)
                 art += got.count("art")
                 skipped += got.count("skip")
                 failed += got.count("")
@@ -627,48 +639,129 @@ def pull():
         after = nxt
         if time.time() - started > 200:
             more, resume, done = True, after, True
-    return jsonify(checked=checked, artworks=art, skipped=skipped, seen=seen, account=account, artist=artist or "", failed=failed, stopped=stopped, more=more, after=resume)
+    return jsonify(shown=bd.get("name", ""), bio=bd.get("biography", ""), checked=checked, artworks=art, skipped=skipped, seen=seen, account=account, artist=artist or "", failed=failed, stopped=stopped, more=more, after=resume)
+
+
+KINDS = {"image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/jpeg": "jpg"}
+
+
+def _base(m, uid, name):
+    return {"owner": uid, "src": name, "mediaId": m["id"], "permalink": m.get("permalink", ""),
+            "ts": m.get("timestamp", ""), "at": int(time.time())}
+
+
+def _photo(url):
+    r = requests.get(url, timeout=30)
+    r.raise_for_status()
+    mime = r.headers.get("content-type", "image/jpeg").split(";")[0]
+    if mime not in KINDS or len(r.content) > 8_000_000:
+        raise ValueError("unsupported picture")
+    return r.content, mime
+
+
+def _store(m, content, mime):
+    """The picture goes to the bucket, where the site's image door finds it; returns its file name."""
+    img = f"{img_key('ig:' + m['id'])}.{KINDS[mime]}"
+    blob = bucket().blob("i/" + img)
+    blob.cache_control = "public, max-age=31536000, immutable"
+    blob.upload_from_string(content, content_type=mime)
+    return img
+
+
+def _art(res, artist):
+    """What was read from a post, as the work's details. The account's own artist stands in when the post names none."""
+    art = {k: " ".join(str(res.get(k) or "").split())[:300] for k in ("kind", "artist", "title", "medium", "size", "year", "price", "note")}
+    art["medium"] = full_tech(art["medium"])
+    art["acc"] = bool(artist) and not art["artist"]
+    if art["acc"]:
+        art["artist"] = artist
+    return art
 
 
 def _one(m, doc, uid, name, shown="", artist="", kept=None):
-    """Read one post: keep it for review when the picture is an artwork. Returns "art", "skip" or "" (try again later).
-    What was kept is also put into `kept`, for the list of waiting works."""
+    """Read one post: keep it for review when the picture is an artwork. Returns "art", "skip", "" (try again later) or
+    "credit" (the AI credit is used up). What was kept is also put into `kept`, for the list of waiting works."""
     url = picture(m)
-    base = {"owner": uid, "src": name, "mediaId": m["id"], "permalink": m.get("permalink", ""),
-            "ts": m.get("timestamp", ""), "at": int(time.time())}
+    base = _base(m, uid, name)
     if not url:
         doc.set({**base, "status": "skipped", "why": "video"})
         return "skip"
     try:
-        r = requests.get(url, timeout=30)
-        r.raise_for_status()
-        mime = r.headers.get("content-type", "image/jpeg").split(";")[0]
-        if mime not in ("image/jpeg", "image/png", "image/webp", "image/gif") or len(r.content) > 8_000_000:
-            raise ValueError("unsupported picture")
-        res = classify(r.content, mime, name, m.get("caption", ""), shown)
-    except Exception:
-        return ""   # tried again on the next pull
+        content, mime = _photo(url)
+        res = classify(content, mime, name, m.get("caption", ""), shown)
+    except Exception as e:
+        print("ig pull:", str(e)[:200], flush=True)
+        return "credit" if "credit balance" in str(e) else ""   # tried again on the next pull
     if not res or not res.get("is_artwork"):
         doc.set({**base, "status": "skipped", "why": (res or {}).get("note", "")[:200]})
         return "skip"
-    res["medium"] = full_tech(res.get("medium", ""))
-    acc = bool(artist) and not (res.get("artist") or "").strip()   # the post names no artist: the account's own
-    if acc:
-        res["artist"] = artist
-    key = img_key("ig:" + m["id"])
-    ext = {"image/png": "png", "image/webp": "webp", "image/gif": "gif"}.get(mime, "jpg")
-    blob = bucket().blob(f"i/{key}.{ext}")
-    blob.cache_control = "public, max-age=31536000, immutable"
-    blob.upload_from_string(r.content, content_type=mime)
-    it = {**base, "status": "pending", "img": f"{key}.{ext}",
-          "art": {"acc": acc, **{k: res.get(k, "") for k in ("kind", "artist", "title", "medium", "size", "year", "price", "note")}}}
+    it = {**base, "status": "pending", "img": _store(m, content, mime), "art": _art(res, artist)}
     doc.set({**it, "caption": (m.get("caption") or "")[:2200]})
     if kept is not None:
         kept[doc.id] = {k: v for k, v in it.items() if k != "owner"}
     return "art"
 
 
-# ---------- reviewing ----------
+def _hold(m, doc, uid, name):
+    """Fetch one post without reading it: its picture and caption wait under "unread" until /ig/read says what it is."""
+    url = picture(m)
+    base = _base(m, uid, name)
+    if not url:
+        doc.set({**base, "status": "skipped", "why": "video"})
+        return "skip"
+    try:
+        img = _store(m, *_photo(url))
+    except Exception as e:
+        print("ig pull:", str(e)[:200], flush=True)
+        return ""
+    doc.set({**base, "status": "unread", "img": img, "caption": (m.get("caption") or "")[:2200]})
+    return "held"
+
+
+@app.get("/ig/unread")
+def unread():
+    """The posts fetched but not read yet, at most 200 at a time, with their captions."""
+    uid = cid(member())
+    q = db().collection("ig_items").where("owner", "==", uid).where("status", "==", "unread")
+    out = [{"id": s.id, **{k: s.to_dict().get(k, "") for k in ("src", "img", "caption", "ts")}} for s in q.limit(200).stream()]
+    out.sort(key=lambda x: (x["src"], x["ts"]))
+    return jsonify(items=out, total=how_many(q))
+
+
+@app.post("/ig/read")
+def read():
+    """{reads: [{id, is_artwork, kind, artist, title, medium, size, year, price, note}]}: what the unread posts are.
+    Artworks join the waiting works; the rest are remembered as skipped and their pictures removed."""
+    uid = cid(member())
+    reads = {str(x.get("id")): x for x in (request.get_json(silent=True) or {}).get("reads", [])[:200] if isinstance(x, dict)}
+    reads = {i: x for i, x in reads.items() if re.match(r"^[A-Za-z0-9_-]+$", i)}
+    if not reads:
+        return jsonify(artworks=0, skipped=0)
+    artists = (conn(uid) or {}).get("artists") or {}
+    col, batch, kept, gone = db().collection("ig_items"), db().batch(), {}, []
+    for s in db().get_all([col.document(i) for i in reads]):
+        it = s.to_dict() if s.exists else {}
+        if it.get("owner") != uid or it.get("status") != "unread":
+            continue
+        x = reads[s.id]
+        if x.get("is_artwork") is True:
+            art = _art(x, (artists.get(it["src"]) or {}).get("n", ""))
+            batch.update(s.reference, {"status": "pending", "art": art})
+            kept[s.id] = {k: v for k, v in {**it, "status": "pending", "art": art}.items() if k not in ("owner", "caption")}
+        else:
+            batch.update(s.reference, {"status": "skipped", "why": str(x.get("note") or "")[:200]})
+            gone.append(it["img"])
+    batch.commit()
+    if kept:
+        waiting(uid).change(lambda L: L.update(kept))
+    for img in gone:
+        try:
+            bucket().blob("i/" + img).delete()
+        except Exception:
+            pass   # a picture left behind does no harm
+    return jsonify(artworks=len(kept), skipped=len(gone))
+
+
 @app.get("/ig/items")
 def list_items():
     uid = cid(member())

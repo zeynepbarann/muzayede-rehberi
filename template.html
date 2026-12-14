@@ -2044,9 +2044,9 @@ function aLink(name,fallback){if(!name)return esc(fallback||'');const a=lbMatch(
 /* ===== tags ===== */
 /* auction shorthand for techniques, written out: TÜYB → tuval üzerine yağlıboya (the same table as igsvc/tech_names.py) */
 const TKA={T:'tuval',D:'duralit',K:'kağıt',A:'ahşap',M:'mukavva'},TKB={YB:'yağlıboya',AB:'akrilik',SB:'suluboya',KT:'karışık teknik',KK:'karakalem',GB:'guaj boya',PB:'pastel boya','ÇM':'çini mürekkebi'};
-const TKR=/(^|[^\p{L}\d_.])([TDKAM])\.?\s?Ü\.?\s?(Y\.?\s?B|A\.?\s?B|S\.?\s?B|K\.?\s?T|K\.?\s?K|G\.?\s?B|P\.?\s?B|Ç\.?\s?M)\.?(?![\p{L}\d_])/gu,TKH=/(^|[^\p{L}\d_.])([TDKAM])\.\s?Ü\.\s?(?=\p{L}{4})/gu;
-const tkFull=s=>{if(!s||!/Ü/.test(s))return s;const put=(m,p,t,at,all)=>{const b=(all.slice(0,at)+p).trimEnd();return p+(!b||/[.,;:|\-–—·/(]$/.test(b)?t[0].toLocaleUpperCase('tr')+t.slice(1):t)};
- return s.replace(TKR,(m,p,a,b,at,all)=>put(m,p,TKA[a]+' üzerine '+TKB[b.replace(/[.\s]/g,'')],at,all)).replace(TKH,(m,p,a,at,all)=>put(m,p,TKA[a]+' üzerine ',at,all))};
+const TKR=/(^|[^\p{L}\d_.])([TDKAM])\.?\s?[ÜU]\.?\s?(Y\.?\s?B|A\.?\s?B|S\.?\s?B|K\.?\s?T|K\.?\s?K|G\.?\s?B|P\.?\s?B|Ç\.?\s?M)\.?(?![\p{L}\d_])/giu,TKH=/(^|[^\p{L}\d_.])([TDKAM])\.\s?Ü\.\s?(?=\p{L}{4})/gu,TKH2=/(^|[^\p{L}\d_.])([TDKAM])\.?\s?Ü\.?\s?(?=yağ|akr|kar[ıa]|sul|gua|pas|füz|mür|çini|desen)/giu,TKU=/(^|[^\p{L}])(tuval|duralit|kağıt|ahşap|mukavva|karton|bez|panel|mdf) üz\.\s?(?=\p{L})/giu;
+const tkFull=s=>{if(!s||!/[ÜüUu]/.test(s))return s;const put=(m,p,t,at,all)=>{const b=(all.slice(0,at)+p).trimEnd();return p+(!b||/[.,;:|\-–—·/(]$/.test(b)?t[0].toLocaleUpperCase('tr')+t.slice(1):t)},half=(m,p,a,at,all)=>put(m,p,TKA[a.toUpperCase()]+' üzerine ',at,all);
+ return s.replace(TKR,(m,p,a,b,at,all)=>put(m,p,TKA[a.toUpperCase()]+' üzerine '+TKB[b.replace(/[.\s]/g,'').toUpperCase()],at,all)).replace(TKH,half).replace(TKH2,half).replace(TKU,'$1$2 üzerine ')};
 const tkAll=x=>{['title','description','tech'].forEach(k=>{if(x[k])x[k]=tkFull(x[k])});return x};
 const TECHS=[[/(tuval|tuyb|t\.u\.y\.b).*(yagli|y\.b)|(yagli ?boya|yagliboya).*tuval|\btuyb\b/,'Tuval üzerine yağlıboya'],[/(tuval).*akrilik|akrilik.*tuval|\btuab\b/,'Tuval üzerine akrilik'],[/duralit|sunta|mdf|panel|karton|ahsap uzeri/,'Pano/duralit üzerine'],
  [/minyatur/,'Minyatür'],[/\bhat\b|hattat|celi|sulus|talik|kufi|\blevha\b|hilye/,'Hat'],[/ebru/,'Ebru'],[/serigrafi|litografi|gravur|\bbaski\b|ofset|linol|agac baski|edisyon|\bed\b/,'Baskı'],
@@ -3805,18 +3805,21 @@ $('igBody').addEventListener('click',async e=>{const btn=e.target.closest('[data
   if(act==='go'){const v=$('igName').value.trim().replace(/^.*instagram\.com\//i,'').replace(/^@/,'').replace(/[/?#].*$/,'').toLowerCase();if(!v){$('igName').focus();return}IG.name='';IG.cal=false;if(IG.pick){IG.until=IG.since;IG.pick=false}if(!(IG.st.pages||[]).includes(v)){const d=await igFetch('/ig/pages',{method:'POST',body:JSON.stringify({username:v})});IG.st.pages=d.pages}return igPull(v)}
   if(act==='token'){const t=$('igTok').value.trim();if(!t)return;igMsg('Anahtar Meta’da kontrol ediliyor…');const d=await igFetch('/ig/token',{method:'POST',body:JSON.stringify({token:t})});$('igTok').value='';IG.msg=`@${d.igUser} bağlandı · anahtar ${d.days} gün geçerli.`;IG.err=false;return igLoad()}
   if(act==='pull')return igPull(name);
-  if(act==='all'){const L=[...(IG.st.pages||[])];let n=0;for(const p of L){await igPull(p,`${++n}/${L.length} · `);if(IG.err)break}IG.busy='';return igPaint()}}
+  if(act==='all'){const L=[...(IG.st.pages||[])],bad=[],sum={checked:0,artworks:0,failed:0};let n=0,end='';
+   /* one account that is gone or not professional does not hold up the rest; anything else (no credit, no connection) does */
+   for(const p of L){const t=await igPull(p,`${++n}/${L.length} · `);for(const k in sum)sum[k]+=t[k];if(IG.err){if(/bulunamadı ya da/.test(IG.msg))bad.push('@'+p);else{end=IG.msg;break}}}
+   IG.busy='';IG.err=!!end;IG.msg=end?`${n}/${L.length} hesapta durdu, ${sum.artworks} yeni eser bulundu. ${end}`:`${L.length} hesaba bakıldı: ${sum.checked} yeni gönderi incelendi, ${sum.artworks} yeni eser bulundu.${sum.failed?` ${sum.failed} gönderi okunamadı; yeniden başlatınca bir daha denenir.`:''}`;if(bad.length)IG.msg+=` Okunamayan hesaplar: ${bad.join(', ')}.`;return igPaint()}}
  catch(err){IG.busy='';igMsg(err.message,true)}});
 $('igBody').addEventListener('keydown',e=>{if(e.target.id==='igName'&&e.key==='Enter'){e.preventDefault();$('igBody').querySelector('[data-igact="go"]').click()}});
 $('pdfSec').after($('igSec'));
 /* one pull can run past the service's time limit: it answers with where to go on, and this keeps asking until the range is done */
-async function igPull(name,pre){pre=pre||'';if(IG.since&&IG.until&&IG.since>IG.until){igMsg('Başlangıç tarihi bitişten sonra olamaz.',true);return}
+async function igPull(name,pre){pre=pre||'';if(IG.since&&IG.until&&IG.since>IG.until){igMsg('Başlangıç tarihi bitişten sonra olamaz.',true);return{checked:0,artworks:0,failed:0}}
  const rng='';let tot={checked:0,artworks:0,seen:0,failed:0},stop='',after='';IG.busy=name;
  try{for(let i=0;i<200;i++){igMsg(`${pre}@${name}${rng} inceleniyor… ${tot.seen?tot.seen+' gönderiye bakıldı · '+tot.artworks+' eser bulundu':IG.since===IGALL?'bütün gönderiler okunuyor':'bu birkaç dakika sürebilir'}${IG.since===IGALL?' · bitene kadar bu sayfa açık kalsın; yarıda kalırsa yeniden başlatınca kaldığı yerden sürer':''}`);
   const d=await igFetch('/ig/pull',{method:'POST',body:JSON.stringify({username:name,since:IG.since,until:IG.until,after})});tot.checked+=d.checked;tot.artworks+=d.artworks;tot.seen+=d.seen||0;tot.failed+=d.failed||0;stop=d.stopped||'';if(!d.more)break;after=d.after||''}
-  IG.busy='';IG.msg=tot.checked?`@${name}${rng}: ${tot.checked} yeni gönderi incelendi · ${tot.artworks} eser bulundu.`:`@${name}${rng}: yeni gönderi yok${tot.seen?'; bu gönderiler daha önce incelenmiş':''}.`;IG.err=!!stop;if(stop)IG.msg+=` Yarıda kaldı: ${stop} Yeniden başlatınca kaldığı yerden sürer.`;else if(tot.failed)IG.msg+=` ${tot.failed} gönderi okunamadı; yeniden başlatınca bir daha denenir.`}
+  IG.busy='';IG.msg=tot.checked?`@${name}${rng}: ${tot.checked} yeni gönderi incelendi · ${tot.artworks} eser bulundu.`:`@${name}${rng}: yeni gönderi yok${tot.seen?'; bu gönderiler daha önce incelenmiş':''}.`;IG.err=!!stop;if(stop&&!tot.checked)IG.msg=`@${name}: ${stop}`;else if(stop)IG.msg+=` Yarıda kaldı: ${stop} Yeniden başlatınca kaldığı yerden sürer.`;else if(tot.failed)IG.msg+=` ${tot.failed} gönderi okunamadı; yeniden başlatınca bir daha denenir.`}
  catch(err){IG.busy='';IG.msg=err.message+(tot.artworks?` (${tot.artworks} eser bulunmuştu, aşağıda)`:'');IG.err=true}
- const had=new Set(IG.items.map(x=>x.id));await igLoad();visLearn(IG.items.filter(x=>x.img&&!had.has(x.id)).map(x=>({i:x.img.slice(0,16)})))}
+ const had=new Set(IG.items.map(x=>x.id));await igLoad();visLearn(IG.items.filter(x=>x.img&&!had.has(x.id)).map(x=>({i:x.img.slice(0,16)})));return tot}
 /* coming back from Meta's login */
 {const q=new URLSearchParams(location.search),r=q.get('ig');if(r){q.delete('ig');history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
  ready.then(()=>toast({bagli:'Instagram hesabınız bağlandı.',iptal:'Instagram bağlantısı iptal edildi.','profesyonel-yok':'Bağlanan Facebook sayfasında Instagram profesyonel hesabı bulunamadı.',hata:'Instagram bağlanamadı. Yeniden deneyin.'}[r]||'Instagram bağlanamadı.'))}}
