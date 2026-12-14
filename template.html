@@ -885,6 +885,7 @@ a.hs-h,a.hs-more,a.hs-t{display:block;text-decoration:none}a.hs-h{display:flex}a
 .bk-dots{display:none}.is-adm .bk-dots{display:inline-flex;align-items:center;justify-content:center;flex:none;margin-left:auto;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
 .is-adm .hs-t{position:relative}.is-adm .hs-t .bk-dots{position:absolute;top:6px;right:6px;width:34px;height:34px;margin:0;z-index:2}.is-adm .ap-acts .bk-dots{width:44px;height:44px;margin:0}
 /* Sosyal Medya: artworks from Instagram posts */
+.sm-row .hs-t>b{display:none}.sm-row .ar-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}@media(min-width:700px){.sm-row .ar-open{grid-template-columns:repeat(4,minmax(0,1fr))}}.sm-row>.sm-add{display:flex;width:max-content;margin:22px auto 4px}
 .sm-none{grid-column:1/-1;padding:36px 0;color:var(--muted);font-size:16px;line-height:1.55;max-width:460px}.sm-none b{display:block;margin-bottom:4px;font:500 22px/1.25 var(--serif);color:var(--ink)}.sm-none .btn{margin-top:16px}
 .hs-t i.hs-at{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.igx-who a{color:inherit}
 .bk-menu{position:fixed;z-index:60;width:180px;padding:6px;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 12px 32px rgba(0,0,0,.16)}.bk-menu[hidden]{display:none}
@@ -1615,7 +1616,7 @@ body[data-sat=satici] .sat{max-width:860px}
 <section class="view" id="v-sm">
  <div class="ar-head"><div><h1>Sosyal Medya</h1></div><div class="ar-total"><b id="smN">—</b><span>eser</span></div><button type="button" class="fo" data-fo aria-pressed="false" title="Yalnızca favorilerim" aria-label="Yalnızca favorilerim"><span aria-hidden="true">★</span><b>Favorilerim</b></button></div>
  <div class="bks-q"><input class="fld" id="smQ" type="search" placeholder="Ara: sanatçı, eser, hesap…" autocomplete="off" aria-label="Sosyal Medya’da ara"></div>
- <div class="ap-grid" id="smBody"></div>
+ <div class="hs-list" id="smBody"></div>
 </section>
 <div class="pm" id="pm" role="menu" hidden></div>
 <div class="bk-ed" id="igWho" hidden><form class="bk-edc" id="igWhoForm" role="dialog" aria-modal="true" aria-labelledby="igWhoH"><h2 id="igWhoH"></h2><p class="igw-p">Bu hesap hangi sanatçının? Gönderide sanatçı yazmıyorsa eserlere bu ad verilir.</p><label>Sanatçı<input id="igWhoQ" maxlength="120" autocomplete="off" spellcheck="false" placeholder="Ad soyad"></label><div class="igw-l" id="igWhoL"></div><p class="acct-msg" id="igWhoMsg" role="status" aria-live="polite"></p><div class="ap-acts"><button type="submit" class="btn pri">Kaydet</button><button type="button" class="btn" onclick="igWhoClose()">Vazgeç</button></div><button type="button" class="igw-m" id="igWhoMany">Birden çok sanatçının eserleri var</button></form></div>
@@ -2813,14 +2814,28 @@ async function bkDel(id){const b=(await booksAll().catch(()=>[])).find(x=>x.id==
  try{await igFetch('/books/'+encodeURIComponent(id)+'/delete',{method:'POST'});bkReload();toast('Kitap silindi.')}
  catch(err){toast(err.message)}}
 /* ===== Sosyal Medya: the artworks taken from Instagram posts (Yönetim → Instagram), newest post first ===== */
-const SM={p:null,L:[],V:[],n:0};
+const SM={p:null,L:[],V:[],G:[],n:0,open:new Map()};
 const smItem=it=>{const a=it.art||{},im=IMG_BASE+'/i/'+it.img,k=tkFull(a.medium)||'';return{lebriz:1,ig:1,igId:it.id,key:'ig|'+it.permalink,images:[im],image:im,artist:a.artist||'',title:a.title||'',description:a.title||'',tech:k,size:a.size||'',year:a.year||'',house:'@'+(it.src||''),url:it.permalink||'',s:norm([a.artist,a.title,k,a.year,it.src].join(' '))}};
-const smLoad=()=>SM.p||(SM.p=fetch(IG_API+'/ig/public').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>SM.L=(d.items||[]).filter(x=>x.img).map(smItem)).catch(e=>{SM.p=null;throw e}));
+/* one spelling per artist: within an account "A.başpınar" and "adem baspinar" become its most used full name, "Adem Başpınar" */
+function smNames(L){const by={};L.forEach(x=>{if(x.artist){const m=by[x.house]||(by[x.house]=new Map());m.set(x.artist,(m.get(x.artist)||0)+1)}});const W=n=>akey(n).split(' ');
+ L.forEach(x=>{if(!x.artist)return;const w=W(x.artist),last=w[w.length-1];let best='',n=0;by[x.house].forEach((c,name)=>{const v=W(name);if(v.length<2||v[0].length<2||/^\p{L}+\.\p{L}/u.test(name)||v[v.length-1]!==last||!(v.join(' ')===w.join(' ')||(w.length===2&&w[0].length===1&&v[0][0]===w[0])))return;if(c>n){n=c;best=name}});if(best)x.artist=best});return L}
+const smLoad=()=>SM.p||(SM.p=fetch(IG_API+'/ig/public').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>SM.L=smNames((d.items||[]).filter(x=>x.img).map(smItem))).catch(e=>{SM.p=null;throw e}));
 const smTile=x=>`<button type="button" class="hs-t" data-smi="${SM.L.indexOf(x)}"><span class="frame pl ph">${pimg(x.image,x.artist)}</span>${x.igId?wkDots('g|'+x.igId):''}${sib(x.artist)}<b>${esc(x.artist||'Eser')}</b>${x.title?`<i class="hs-tk">${esc(x.title)}</i>`:''}${x.tech?`<i class="hs-tk">${esc(x.tech)}</i>`:''}${x.size||x.year?`<i class="hs-sz">${esc([x.size,x.year].filter(Boolean).join(' · '))}</i>`:''}<i class="hs-tk hs-at">${esc(x.house)}</i></button>`;
-function smMore(){if(SM.n>=SM.V.length)return;$('smBody').insertAdjacentHTML('beforeend',SM.V.slice(SM.n,SM.n+40).map(smTile).join(''));SM.n+=40}
+/* one row per artist, A to Z, as in Arşiv; "Tümünü gör" opens the row in place, 40 works at a time */
+const SM_ROW=12,SM_STEP=40;
+const smStrip=(g,i)=>`<div class="hs-r">${g.L.slice(0,SM_ROW).map(smTile).join('')}${g.L.length>SM_ROW?`<button type="button" class="hs-more" data-smx="${i}"><b>+${(g.L.length-SM_ROW).toLocaleString('tr-TR')}</b><span>Tümünü gör</span></button>`:''}</div>`;
+const smRow=(g,i)=>`<section class="hs sm-row" data-k="${esc(g.k)}"><button type="button" class="hs-h" data-smx="${i}"><span><b>${esc(g.name||'Adı bilinmeyen')}</b><small>${g.L.length.toLocaleString('tr-TR')} eser</small></span><em>${g.L.length>SM_ROW?'Tümünü gör':''}</em></button>${smStrip(g,i)}</section>`;
+const smAdd=(g,n,i)=>n<g.L.length?`<button type="button" class="btn sm-add" data-smadd="${i}">Daha fazla göster</button>`:'';
+function smGroups(L){const m=new Map();L.forEach(x=>{const k=akey(x.artist)||'';let g=m.get(k);if(!g)m.set(k,g={k,name:x.artist,L:[]});g.L.push(x)});return[...m.values()].sort((x,y)=>!x.k-!y.k||AR_ABC.compare(arSortKey(x.name),arSortKey(y.name)))}
+function smOpen(sec,g,i,n){const r=sec.querySelector('.hs-r');(r.closest('.hs-w')||r).outerHTML=`<div class="ar-open">${g.L.slice(0,n).map(smTile).join('')}</div>${smAdd(g,n,i)}`;sec.querySelector('.hs-h em').textContent='Daralt';SM.open.set(g.k,n)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-smx],[data-smadd]');if(!b)return;const sec=b.closest('.sm-row'),i=+(b.dataset.smx??b.dataset.smadd),g=SM.G[i];if(!sec||!g)return;const open=sec.querySelector('.ar-open');
+ if(b.dataset.smadd!=null){const n=open.children.length;open.insertAdjacentHTML('beforeend',g.L.slice(n,n+SM_STEP).map(smTile).join(''));SM.open.set(g.k,n+SM_STEP);b.outerHTML=smAdd(g,n+SM_STEP,i);return}
+ if(open){const add=sec.querySelector('.sm-add');if(add)add.remove();open.outerHTML=smStrip(g,i);SM.open.delete(g.k);sec.querySelector('.hs-h em').textContent='Tümünü gör';if(sec.getBoundingClientRect().top<0)sec.scrollIntoView({block:'start'});return}
+ if(g.L.length>SM_ROW)smOpen(sec,g,i,SM_STEP)});
+function smMore(){if(SM.n>=SM.G.length)return;const b=$('smBody');SM.G.slice(SM.n,SM.n+15).forEach((g,j)=>{const i=SM.n+j;b.insertAdjacentHTML('beforeend',smRow(g,i));const n=SM.open.get(g.k);if(n&&g.L.length>SM_ROW)smOpen(b.lastElementChild,g,i,n)});SM.n+=15}
 async function smRender(){const b=$('smBody');foPaint();if(!SM.L.length)b.innerHTML='<div class="skc skel"></div>';let L;
  try{L=await smLoad()}catch(e){if(view=='sm'){$('smN').textContent='—';b.innerHTML='<div class="sm-none"><b>Eserler yüklenemedi</b>Bağlantınızı kontrol edip yeniden deneyin.<br><button type="button" class="btn" onclick="smRender()">Tekrar dene</button></div>'}return}
- if(view!='sm')return;const q=norm($('smQ').value).split(' ').filter(Boolean);SM.V=L.filter(x=>(!F.fav||isFav(x.artist))&&q.every(w=>x.s.includes(w)));SM.n=0;$('smN').textContent=(SM.V.length<L.length?SM.V.length.toLocaleString('tr-TR')+' / ':'')+L.length.toLocaleString('tr-TR');
+ if(view!='sm')return;const q=norm($('smQ').value).split(' ').filter(Boolean);SM.V=L.filter(x=>(!F.fav||isFav(x.artist))&&q.every(w=>x.s.includes(w)));SM.G=smGroups(SM.V);SM.V=SM.G.flatMap(g=>g.L);SM.n=0;$('smN').textContent=(SM.V.length<L.length?SM.V.length.toLocaleString('tr-TR')+' / ':'')+L.length.toLocaleString('tr-TR');
  b.innerHTML=SM.V.length?'':L.length?'<div class="sm-none"><b>Eser bulunamadı</b>Başka bir sanatçı, eser ya da hesap adı deneyin.</div>':`<div class="sm-none"><b>Henüz eser yok</b>Galerilerin ve sanatçıların Instagram’da paylaştığı eserler burada toplanacak.${IG.on?'<br><button type="button" class="btn pri" onclick="admTab(\'ig\')">Instagram’dan eser çek</button>':''}</div>`;smMore()}
 let SMQT=null;$('smQ').addEventListener('input',()=>{clearTimeout(SMQT);SMQT=setTimeout(smRender,150)});
 addEventListener('scroll',()=>{if(view=='sm'&&innerHeight+scrollY>document.documentElement.scrollHeight-1200)smMore()},{passive:true});
