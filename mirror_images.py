@@ -127,6 +127,8 @@ def fetch(url):
         data = r.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise ValueError("too large")
+    if "lebrizimages" in url.lower() and data[:4] == b"GIF8" and len(data) < 3000:
+        raise ValueError("the red X Lebriz sends for a lost picture")   # its site closed in December 2026
     if len(data) < 200 or not (ctype.startswith("image/") or ctype in ("application/octet-stream", "binary/octet-stream", "")):
         raise ValueError("not an image (%s, %d bytes)" % (ctype or "no type", len(data)))
     return data, ctype if ctype in TYPE_EXT else EXT[img_ext(url)]
