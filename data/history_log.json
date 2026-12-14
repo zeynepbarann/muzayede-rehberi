@@ -1,5 +1,5 @@
 {
- "run": "2026-12-13 06:31",
+ "run": "2026-12-14 06:27",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -410,8 +410,8 @@
   },
   "ranasartgallery.com": {
    "auctions_found": 8,
-   "read": 0,
-   "lots": 0,
+   "read": 1,
+   "lots": 224,
    "tried": [
     [
      "https://www.ranasartgallery.com/gecmis-muzayedeler",
@@ -1086,17 +1086,15 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/dev-muzayede-47"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Dünün Dünyası": {
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 15,
+   "current_auctions": 13,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/dunun-dunyasi-369"
    ],
@@ -1148,8 +1146,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/enmodern-muzayede-408"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Eser Antique": {
@@ -1172,10 +1172,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/euphemia-muzayede-176"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Exodia Mezat": {
@@ -1526,10 +1524,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/sancak-muzayede-97"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Sargon Antik": {
@@ -1556,7 +1552,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 3,
+   "current_auctions": 2,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/sessiz-muzayede-55"
    ],
@@ -1794,6 +1790,6 @@
   }
  },
  "skip": [],
- "added": 0,
- "total": 53126
+ "added": 224,
+ "total": 53350
 }
