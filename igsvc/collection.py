@@ -17,7 +17,7 @@ the documents, the price or the private notes.
   POST   /col/item/<id>/file?kind=photo|doc&name=…   body: the file      → {"item": {...}}
   GET    /col/file/<id>/<fid>?s=t              → the file (s=t: a small copy of a photo)
   DELETE /col/file/<id>/<fid>                  → {"item": {...}}
-  POST   /col/pdf       {"ids"?: [...], "source": bool}   → application/pdf   (no ids: every work not sold)
+  POST   /col/pdf       {"ids"?: [...], "source": bool, "cover"?: bool}   → application/pdf   (no ids: every work not sold; cover false: no cover page)
 """
 import datetime, io, os, re, secrets
 
@@ -313,7 +313,7 @@ def register(app, member, db, bucket):
             im.thumbnail((side, side))
             return im
 
-        pdf = build_pdf(rows, meta, photo, bool(d.get("source", meta.get("source"))), cover)
+        pdf = build_pdf(rows, meta, photo, bool(d.get("source", meta.get("source"))), cover, d.get("cover", True) is not False)
         return Response(pdf, mimetype="application/pdf",
                         headers={"Content-Disposition": 'attachment; filename="koleksiyon.pdf"', "Cache-Control": "no-store"})
 
@@ -336,8 +336,9 @@ def _upper(s):
     return s.replace("i", "İ").replace("ı", "I").upper()
 
 
-def build_pdf(rows, meta, photo, source=False, cover=None):
+def build_pdf(rows, meta, photo, source=False, cover=None, cover_page=True):
     """rows in alphabetical order (artist, then title); photo(item_id, photo_id, longest_side) -> PIL image; cover(longest_side) -> PIL image or None.
+    cover_page False leaves out the cover: the book starts with the list of works (or, for one work, the work).
     Never shows documents, prices, notes, purchase dates or anything about a sale.
 
     Every page is laid out on one centre line inside the same frame, an equal margin M on all four sides: pictures and
@@ -361,11 +362,11 @@ def build_pdf(rows, meta, photo, source=False, cover=None):
             cov[:] = [cover(side) if cover else None, True]
         return cov[0]
 
-    first = _render(rows, meta, pic, source, cover_pic, None)
-    return _render(rows, meta, pic, source, cover_pic, first)
+    first = _render(rows, meta, pic, source, cover_pic, None, cover_page)
+    return _render(rows, meta, pic, source, cover_pic, first, cover_page)
 
 
-def _render(rows, meta, photo, source, cover, pages_of):
+def _render(rows, meta, photo, source, cover, pages_of, cover_page=True):
     from reportlab.lib.colors import HexColor, white
     from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
     from reportlab.lib.pagesizes import A4
@@ -453,47 +454,48 @@ def _render(rows, meta, photo, source, cover, pages_of):
         return text.rstrip() + "…"
 
     # ---------- cover: warm paper, a hairline frame, the picture in a white mat, then title, owner, count and date
-    c.setFillColor(paper)
-    c.rect(0, 0, W, H, stroke=0, fill=1)
-    c.setStrokeColor(line)
-    c.setLineWidth(.5)
-    c.rect(M / 2, M / 2, W - M, H - M, stroke=1, fill=0)
-    im = cover(1800)
-    lead = next((r for r in rows if r.get("photos")), None)
-    if im is None and lead:
-        im = photo(lead["id"], lead["photos"][0]["id"], 1800)
-    tl = lines(title, 38, FW - 16 * mm, "Serif")[:2]
-    meta_line = _upper(" · ".join(s for s in (f"{len(rows)} eser", f"{MONTHS[today.month - 1]} {today.year}")))
-    text_h = 9 * mm + 13.5 * mm * len(tl) + 9 * mm + (8 * mm if owner else 0) + 7 * mm
-    mat = 4.5 * mm
-    if im is not None:
-        iw, ih = scale(im, FW - 24 * mm, FH - text_h - 34 * mm)
-        group = ih + 2 * mat + 14 * mm + text_h
-    else:
-        iw = ih = 0
-        group = text_h
-    top = H - M - (FH - group) / 2 - 5 * mm      # the KOLEKSİYON line takes the top of the frame
-    spaced("KOLEKSİYON", H - M - 4 * mm, "Sans", 7, muted, 3)
-    if im is not None:
-        c.setFillColor(white)
+    if cover_page:
+        c.setFillColor(paper)
+        c.rect(0, 0, W, H, stroke=0, fill=1)
         c.setStrokeColor(line)
-        c.rect(CX - iw / 2 - mat, top - ih - 2 * mat, iw + 2 * mat, ih + 2 * mat, stroke=1, fill=1)
-        draw(im, CX - iw / 2, top - ih - mat, iw, ih)
-        top -= ih + 2 * mat + 14 * mm
-    y = top - 9 * mm
-    for ln in tl:
-        centred(ln, y, "Serif", 38, ink)
-        y -= 13.5 * mm
-    c.setStrokeColor(muted)
-    c.setLineWidth(.6)
-    c.line(CX - 9 * mm, y + 6.5 * mm, CX + 9 * mm, y + 6.5 * mm)
-    y -= 3 * mm
-    if owner:
-        centred(owner, y, "SerifIt", 16, ink)
-        y -= 8 * mm
-    spaced(meta_line, y, "Sans", 7, muted, 2)
-    c.showPage()
-    page[0] += 1
+        c.setLineWidth(.5)
+        c.rect(M / 2, M / 2, W - M, H - M, stroke=1, fill=0)
+        im = cover(1800)
+        lead = next((r for r in rows if r.get("photos")), None)
+        if im is None and lead:
+            im = photo(lead["id"], lead["photos"][0]["id"], 1800)
+        tl = lines(title, 38, FW - 16 * mm, "Serif")[:2]
+        meta_line = _upper(" · ".join(s for s in (f"{len(rows)} eser", f"{MONTHS[today.month - 1]} {today.year}")))
+        text_h = 9 * mm + 13.5 * mm * len(tl) + 9 * mm + (8 * mm if owner else 0) + 7 * mm
+        mat = 4.5 * mm
+        if im is not None:
+            iw, ih = scale(im, FW - 24 * mm, FH - text_h - 34 * mm)
+            group = ih + 2 * mat + 14 * mm + text_h
+        else:
+            iw = ih = 0
+            group = text_h
+        top = H - M - (FH - group) / 2 - 5 * mm      # the KOLEKSİYON line takes the top of the frame
+        spaced("KOLEKSİYON", H - M - 4 * mm, "Sans", 7, muted, 3)
+        if im is not None:
+            c.setFillColor(white)
+            c.setStrokeColor(line)
+            c.rect(CX - iw / 2 - mat, top - ih - 2 * mat, iw + 2 * mat, ih + 2 * mat, stroke=1, fill=1)
+            draw(im, CX - iw / 2, top - ih - mat, iw, ih)
+            top -= ih + 2 * mat + 14 * mm
+        y = top - 9 * mm
+        for ln in tl:
+            centred(ln, y, "Serif", 38, ink)
+            y -= 13.5 * mm
+        c.setStrokeColor(muted)
+        c.setLineWidth(.6)
+        c.line(CX - 9 * mm, y + 6.5 * mm, CX + 9 * mm, y + 6.5 * mm)
+        y -= 3 * mm
+        if owner:
+            centred(owner, y, "SerifIt", 16, ink)
+            y -= 8 * mm
+        spaced(meta_line, y, "Sans", 7, muted, 2)
+        c.showPage()
+        page[0] += 1
 
     # ---------- the list of works: number, artist and title, dotted to the work's page, edge to edge in the frame
     if len(rows) > 1:
