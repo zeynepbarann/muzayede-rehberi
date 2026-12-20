@@ -1,9 +1,13 @@
-"""Build step: fetch the site's typefaces (Cormorant Garamond, Inter; SIL Open Font License) for the catalogue PDF."""
+"""Build step: fetch the site's typefaces (Cormorant Garamond, Inter) and the cover's other choices (Playfair Display,
+Bodoni Moda, Montserrat); all SIL Open Font License, for the catalogue PDF."""
 import os, re, urllib.request
 
-CSS = "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Inter:wght@400;600"
+CSS = ("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Inter:wght@400;600"
+       "&family=Playfair+Display:wght@500&family=Bodoni+Moda:wght@500&family=Montserrat:wght@500")
 WANT = {("Cormorant Garamond", "normal", "500"): "serif", ("Cormorant Garamond", "italic", "500"): "serif-italic",
-        ("Inter", "normal", "400"): "sans", ("Inter", "normal", "600"): "sans-bold"}
+        ("Inter", "normal", "400"): "sans", ("Inter", "normal", "600"): "sans-bold",
+        ("Playfair Display", "normal", "500"): "playfair", ("Bodoni Moda", "normal", "500"): "bodoni",   # cover typefaces
+        ("Montserrat", "normal", "500"): "montserrat"}
 css = urllib.request.urlopen(CSS).read().decode()
 os.makedirs("fonts", exist_ok=True)
 got = set()

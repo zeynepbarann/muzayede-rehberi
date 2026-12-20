@@ -9,7 +9,7 @@ carries the person's Firebase sign-in and only ever touches their own uid.
 the documents, the price or the private notes.
 
   GET    /col                                  → {"meta": {...}, "items": [...]}
-  POST   /col/meta      {"title", "owner", "source"}  → {"meta": {...}}
+  POST   /col/meta      {"title", "owner", "source", "cover_style"?}  → {"meta": {...}}   (cover_style: see cover_style())
   POST   /col/cover     body: a picture       → {"meta": {...}}          (the catalogue's cover; GET ?s=t, DELETE)
   POST   /col/item      {"id"?, fields…}       → {"item": {...}}          (no id: a new work)
   DELETE /col/item/<id>                        → {"ok": true}             (with all its files)
@@ -133,6 +133,8 @@ def register(app, member, db, bucket):
         d = request.get_json(silent=True) or {}
         meta = {"title": str(d.get("title") or "").strip()[:120], "owner": str(d.get("owner") or "").strip()[:120],
                 "source": bool(d.get("source"))}
+        if "cover_style" in d:
+            meta["cover_style"] = cover_style(d["cover_style"])
         return jsonify(meta=_meta(uid, meta))
 
     @app.post("/col/cover")
@@ -313,7 +315,8 @@ def register(app, member, db, bucket):
             im.thumbnail((side, side))
             return im
 
-        pdf = build_pdf(rows, meta, photo, bool(d.get("source", meta.get("source"))), cover, d.get("cover", True) is not False)
+        style = cover_style(d["cover_style"] if isinstance(d.get("cover_style"), dict) else meta.get("cover_style"))
+        pdf = build_pdf(rows, meta, photo, bool(d.get("source", meta.get("source"))), cover, d.get("cover", True) is not False, style)
         return Response(pdf, mimetype="application/pdf",
                         headers={"Content-Disposition": 'attachment; filename="koleksiyon.pdf"', "Cache-Control": "no-store"})
 
@@ -327,8 +330,41 @@ def _fonts():
     from reportlab.pdfbase.ttfonts import TTFont
     if "Serif" in pdfmetrics.getRegisteredFontNames():
         return
-    for name, f in (("Serif", "serif.ttf"), ("SerifIt", "serif-italic.ttf"), ("Sans", "sans.ttf"), ("SansB", "sans-bold.ttf")):
+    for name, f in (("Serif", "serif.ttf"), ("SerifIt", "serif-italic.ttf"), ("Sans", "sans.ttf"), ("SansB", "sans-bold.ttf"),
+                    ("Playfair", "playfair.ttf"), ("Bodoni", "bodoni.ttf"), ("Mont", "montserrat.ttf")):
         pdfmetrics.registerFont(TTFont(name, os.path.join(FONTS, f)))
+
+
+# ---------- how the cover looks: chosen on the site, kept in meta["cover_style"]
+COVER_FONTS = {"serif": "Serif", "italic": "SerifIt", "playfair": "Playfair", "bodoni": "Bodoni", "sans": "Sans", "geo": "Mont"}
+COVER_SIZES = {"s": 30, "m": 38, "l": 48}
+
+
+def cover_style(d):
+    """The cover's look, checked: background and text colour (#rrggbb; no text colour = chosen to suit the background),
+    the title's typeface and size, the small line at the top, and whether the picture, its white mat, the hairline frame
+    and the count-and-date line are shown."""
+    d = d if isinstance(d, dict) else {}
+
+    def colour(v, dflt):
+        return v.lower() if isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v) else dflt
+
+    on = lambda k: d.get(k, True) is not False
+    return {"bg": colour(d.get("bg"), "#f4efe7"), "ink": colour(d.get("ink"), ""),
+            "font": d.get("font") if d.get("font") in COVER_FONTS else "serif",
+            "size": d.get("size") if d.get("size") in COVER_SIZES else "m",
+            "label": re.sub(r"\s+", " ", str(d.get("label", "Koleksiyon"))).strip()[:40],
+            "pic": on("pic"), "mat": on("mat"), "frame": on("frame"), "info": on("info")}
+
+
+def _rgb(h):
+    return [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+
+
+def _mix(a, b, t):
+    """Colour a moved t of the way to colour b (both #rrggbb)."""
+    from reportlab.lib.colors import Color
+    return Color(*[x + (y - x) * t for x, y in zip(_rgb(a), _rgb(b))])
 
 
 def _upper(s):
@@ -336,7 +372,7 @@ def _upper(s):
     return s.replace("i", "İ").replace("ı", "I").upper()
 
 
-def build_pdf(rows, meta, photo, source=False, cover=None, cover_page=True):
+def build_pdf(rows, meta, photo, source=False, cover=None, cover_page=True, style=None):
     """rows in alphabetical order (artist, then title); photo(item_id, photo_id, longest_side) -> PIL image; cover(longest_side) -> PIL image or None.
     cover_page False leaves out the cover: the book starts with the list of works (or, for one work, the work).
     Never shows documents, prices, notes, purchase dates or anything about a sale.
@@ -362,11 +398,12 @@ def build_pdf(rows, meta, photo, source=False, cover=None, cover_page=True):
             cov[:] = [cover(side) if cover else None, True]
         return cov[0]
 
-    first = _render(rows, meta, pic, source, cover_pic, None, cover_page)
-    return _render(rows, meta, pic, source, cover_pic, first, cover_page)
+    style = style or cover_style({})
+    first = _render(rows, meta, pic, source, cover_pic, None, cover_page, style)
+    return _render(rows, meta, pic, source, cover_pic, first, cover_page, style)
 
 
-def _render(rows, meta, photo, source, cover, pages_of, cover_page=True):
+def _render(rows, meta, photo, source, cover, pages_of, cover_page=True, style=None):
     from reportlab.lib.colors import HexColor, white
     from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
     from reportlab.lib.pagesizes import A4
@@ -453,47 +490,60 @@ def _render(rows, meta, photo, source, cover, pages_of, cover_page=True):
             text = text[:-1]
         return text.rstrip() + "…"
 
-    # ---------- cover: warm paper, a hairline frame, the picture in a white mat, then title, owner, count and date
+    # ---------- cover: by default warm paper, a hairline frame, the picture in a white mat, then title, owner, count and
+    # date; the colours, the title's typeface and size and each of these parts follow the chosen style
     if cover_page:
-        c.setFillColor(paper)
+        st = style or cover_style({})
+        bg = st["bg"]
+        dark = sum(w * x for w, x in zip((.2126, .7152, .0722), _rgb(bg))) < .5
+        fg = st["ink"] or ("#f4efe7" if dark else "#1c1a17")
+        cink, cmuted, cline = HexColor(fg), _mix(fg, bg, .42), _mix(fg, bg, .72)
+        tf, ts = COVER_FONTS[st["font"]], COVER_SIZES[st["size"]]
+        step = ts * .355 * mm
+        of = "SerifIt" if tf in ("Serif", "SerifIt", "Playfair", "Bodoni") else tf
+        c.setFillColor(HexColor(bg))
         c.rect(0, 0, W, H, stroke=0, fill=1)
-        c.setStrokeColor(line)
-        c.setLineWidth(.5)
-        c.rect(M / 2, M / 2, W - M, H - M, stroke=1, fill=0)
-        im = cover(1800)
+        if st["frame"]:
+            c.setStrokeColor(cline)
+            c.setLineWidth(.5)
+            c.rect(M / 2, M / 2, W - M, H - M, stroke=1, fill=0)
+        im = cover(1800) if st["pic"] else None
         lead = next((r for r in rows if r.get("photos")), None)
-        if im is None and lead:
+        if im is None and lead and st["pic"]:
             im = photo(lead["id"], lead["photos"][0]["id"], 1800)
-        tl = lines(title, 38, FW - 16 * mm, "Serif")[:2]
+        tl = lines(title, ts, FW - 16 * mm, tf)[:2]
         meta_line = _upper(" · ".join(s for s in (f"{len(rows)} eser", f"{MONTHS[today.month - 1]} {today.year}")))
-        text_h = 9 * mm + 13.5 * mm * len(tl) + 9 * mm + (8 * mm if owner else 0) + 7 * mm
-        mat = 4.5 * mm
+        text_h = 9 * mm + step * len(tl) + 9 * mm + (8 * mm if owner else 0) + (7 * mm if st["info"] else 0)
+        mat = 4.5 * mm if st["mat"] else 0
         if im is not None:
             iw, ih = scale(im, FW - 24 * mm, FH - text_h - 34 * mm)
             group = ih + 2 * mat + 14 * mm + text_h
         else:
             iw = ih = 0
             group = text_h
-        top = H - M - (FH - group) / 2 - 5 * mm      # the KOLEKSİYON line takes the top of the frame
-        spaced("KOLEKSİYON", H - M - 4 * mm, "Sans", 7, muted, 3)
+        top = H - M - (FH - group) / 2 - 5 * mm      # the line at the top takes the top of the frame
+        if st["label"]:
+            spaced(_upper(st["label"]), H - M - 4 * mm, "Sans", 7, cmuted, 3)
         if im is not None:
-            c.setFillColor(white)
-            c.setStrokeColor(line)
-            c.rect(CX - iw / 2 - mat, top - ih - 2 * mat, iw + 2 * mat, ih + 2 * mat, stroke=1, fill=1)
+            if mat:
+                c.setFillColor(white)
+                c.setStrokeColor(cline)
+                c.rect(CX - iw / 2 - mat, top - ih - 2 * mat, iw + 2 * mat, ih + 2 * mat, stroke=1, fill=1)
             draw(im, CX - iw / 2, top - ih - mat, iw, ih)
             top -= ih + 2 * mat + 14 * mm
         y = top - 9 * mm
         for ln in tl:
-            centred(ln, y, "Serif", 38, ink)
-            y -= 13.5 * mm
-        c.setStrokeColor(muted)
+            centred(ln, y, tf, ts, cink)
+            y -= step
+        c.setStrokeColor(cmuted)
         c.setLineWidth(.6)
         c.line(CX - 9 * mm, y + 6.5 * mm, CX + 9 * mm, y + 6.5 * mm)
         y -= 3 * mm
         if owner:
-            centred(owner, y, "SerifIt", 16, ink)
+            centred(owner, y, of, 16, cink)
             y -= 8 * mm
-        spaced(meta_line, y, "Sans", 7, muted, 2)
+        if st["info"]:
+            spaced(meta_line, y, "Sans", 7, cmuted, 2)
         c.showPage()
         page[0] += 1
 
