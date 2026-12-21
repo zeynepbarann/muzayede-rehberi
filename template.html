@@ -1377,7 +1377,7 @@ header{position:relative!important}html:root{--hdr:0px!important}.ar-tags{top:0!
 .card .body{position:relative}.card .body>.bks{position:absolute;top:8px;right:0;margin:0}.card .body>.bks~.artist,.card .body>.bks~.spec,.card .body>.bks~.ar-inf{padding-right:42px}
 .wp-bks{display:inline-flex!important;align-items:center;gap:8px;margin-top:12px;height:40px;padding:0 16px 0 13px!important}
 /* Görsel ile ara: the artist to look in */
-#isSeg button{white-space:nowrap}@media(max-width:430px){#isSeg{width:100%}#isSeg button{flex:1 1 auto;padding:8px 6px}}@media(max-width:355px){#isSeg button{font-size:14px;padding:8px 4px}}.is-art{margin:0 0 14px;max-width:420px}.is-art>label{display:block;margin:0 0 5px;font-size:13px;color:var(--muted)}.is-artf{position:relative}
+#isSeg button{white-space:nowrap}@media(max-width:430px){#isSeg{width:100%;gap:2px}#isSeg button{flex:1 1 auto;font-size:14px;padding:9px 4px}}@media(max-width:355px){#isSeg button{font-size:12.5px;padding:9px 2px}}.is-art{margin:0 0 14px;max-width:420px}.is-art>label{display:block;margin:0 0 5px;font-size:13px;color:var(--muted)}.is-artf{position:relative}
 .is-artf .fld{height:46px;padding:0 46px 0 18px;border:1px solid var(--line)!important;border-radius:999px!important;background:var(--surface);font-size:16px}
 #isArtX{position:absolute;right:5px;top:5px;width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
 .is-al{position:absolute;z-index:20;left:0;right:0;top:52px;max-height:320px;overflow:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 14px 34px rgba(17,30,24,.14)}
@@ -1634,7 +1634,7 @@ body[data-sat=satici] .sat{max-width:860px}
 <div class="bk-ed" id="bkEd" hidden><form class="bk-edc" id="bkEdForm"><h2 id="bkEdH"></h2><p class="bk-eds" id="bkEdS"></p><label>Sanatçı<input id="bkEdA" maxlength="120" required></label><label>Kitabın adı<input id="bkEdT" maxlength="200" required></label><label>Yıl<input id="bkEdY" maxlength="40"></label><label>Yayınevi<input id="bkEdP" maxlength="200"></label><p class="acct-msg" id="bkEdMsg" role="status" aria-live="polite"></p><div class="ap-acts"><button type="submit" class="btn pri" id="bkEdGo">Kaydet</button><button type="button" class="btn" onclick="bkEdClose()">Vazgeç</button></div></form></div>
 <section class="view" id="v-img">
  <div class="ar-head"><div><h1>Görsel ile ara</h1></div></div>
- <div class="is-seg" id="isSeg" role="tablist" aria-label="Nerede aransın"><button type="button" role="tab" data-iss="bk" aria-selected="true">Kitaplarda</button><button type="button" role="tab" data-iss="au" aria-selected="false">Müzayedelerde</button><button type="button" role="tab" data-iss="sm" aria-selected="false">Sosyal Medya</button></div>
+ <div class="is-seg" id="isSeg" role="tablist" aria-label="Nerede aransın"><button type="button" role="tab" data-iss="bk" aria-selected="true">Kitaplar</button><button type="button" role="tab" data-iss="ar" aria-selected="false">Arşiv</button><button type="button" role="tab" data-iss="au" aria-selected="false">Müzayedeler</button><button type="button" role="tab" data-iss="sm" aria-selected="false">Sosyal Medya</button></div>
  <div class="is-art" id="isArt"><label for="isArtQ">Sanatçı</label><div class="is-artf"><input class="fld" id="isArtQ" type="text" autocomplete="off" spellcheck="false" placeholder="Tüm sanatçılar" role="combobox" aria-expanded="false" aria-controls="isArtL"><button type="button" id="isArtX" aria-label="Sanatçıyı kaldır, hepsinde ara" hidden>×</button><div class="is-al" id="isArtL" role="listbox" hidden></div></div></div>
  <label class="is-drop" id="isDrop"><input type="file" id="isFile" accept="image/*"><img id="isPrev" alt="" hidden><span id="isAsk"><b>Görsel seçin</b><small>Fotoğraf ya da ekran görüntüsü olabilir; eğik, parlayan ya da soluk çekilmiş olsa da olur. Görsel yalnızca arama için gönderilir, saklanmaz.</small></span></label>
  <div id="isRes" aria-live="polite"></div>
@@ -2727,7 +2727,7 @@ let NVL='';function nvLoad(){if(!ACCT||acctWaiting()||NVL===ACCT.uid)return;NVL=
 /* the floating bars: image search and the page search come first on every one */
 const FXI=`<button type="button" class="ar-tag ar-ic img" data-fx="img" aria-label="Görsel ile ara" title="Görsel ile ara"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h4l1.5-2.5h7L17 8h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>`,FXQ=`<button type="button" class="ar-tag ar-ic" data-fx="q" aria-label="Ara" title="Bu sayfada ya da her yerde ara"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fx]');if(!b)return;
- if(b.dataset.fx=='img'){const s=view=='books'||view=='lb'?'bk':view=='sm'?'sm':'au';show('img');setTimeout(()=>{const t=document.querySelector(`#isSeg [data-iss="${s}"]`);if(t)t.click()},0);return}
+ if(b.dataset.fx=='img'){const s=view=='books'?'bk':view=='lb'?'ar':view=='sm'?'sm':'au';show('img');setTimeout(()=>{const t=document.querySelector(`#isSeg [data-iss="${s}"]`);if(t)t.click()},0);return}
  gsScope='p';$('gsBtn').click();setTimeout(()=>{gsScPaint();$('gq').focus()},30)});
 function lotsTags(){const box=$('lotsTags');if(!box||!D.lots.length)return;const c=new Map();D.lots.forEach(l=>(l._tags||[]).forEach(x=>{if(x.k=='tech')c.set(x.v,(c.get(x.v)||0)+1)}));
  const L=[...c].sort((a,b)=>(F.tech==b[0])-(F.tech==a[0])||b[1]-a[1]).slice(0,24);
@@ -2781,7 +2781,7 @@ $('gsSc').addEventListener('mousedown',e=>e.preventDefault());
 $('gsSc').onclick=e=>{const b=e.target.closest('[data-sc]');if(!b||b.disabled)return;gsScope=b.dataset.sc;gsScPaint();if(gsScope=='a'){gsSend('');$('gq').dispatchEvent(new Event('input',{bubbles:true}))}else{sdClose();gsSend($('gq').value)}$('gq').focus()};
 $('gsBtn').addEventListener('click',()=>{if($('gq').dataset.v!=view){$('gq').value='';$('gq').dataset.v=view}gsScPaint()});$('gq').addEventListener('focus',gsScPaint);
 /* the image search opens from the search bar and starts in the kind of page you came from */
-$('gsTags').addEventListener('click',e=>{if(!e.target.closest('[data-img]'))return;const b=document.querySelector(`#isSeg [data-iss="${['books','kitap','cat'].includes(view)?'bk':view=='sm'?'sm':'au'}"]`);if(b)setTimeout(()=>b.click(),0)},true);
+$('gsTags').addEventListener('click',e=>{if(!e.target.closest('[data-img]'))return;const b=document.querySelector(`#isSeg [data-iss="${['books','kitap','cat'].includes(view)?'bk':view=='lb'?'ar':view=='sm'?'sm':'au'}"]`);if(b)setTimeout(()=>b.click(),0)},true);
 /* ===== favourites-only switch, the same on every main page ===== */
 function foPaint(){document.querySelectorAll('[data-fo]').forEach(b=>{b.classList.toggle('on',!!F.fav);b.setAttribute('aria-pressed',F.fav?'true':'false')})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fo]');if(b){if(!F.fav&&!favArt.size){toast('Önce favori sanatçı seçin','★ Sanatçı seç',openPick);return}F.fav=!F.fav;syncFilterUI();foPaint();if(view=='lots')render();else if(view=='past')pvRender();else if(view=='lb'){arAL=60;lbRender()}else if(view=='books')booksRender();else if(view=='sm')smRender();else if(view=='sat')satPaintList();return}const k=e.target.closest('[data-kitap]');if(k){e.preventDefault();openKitap(k.dataset.kitap)}});
@@ -3341,8 +3341,9 @@ async function visSearch(file){const[img]=await Promise.all([aiJpeg(file,1200),a
  for(let i=0;i<3;i++){const body=own||IS_SCOPE==='bk'?{img,keys:(own||bk).filter(k=>!gone.has(k))}:{img,exclude:[...bk,...ig,...gone]};const r=await fetch(VIS_API+'/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);d=await r.json();
   const same=(d.hits||[]).filter(h=>h.same);if(!same.length||same.some(h=>visRows([h.k]).length))break;same.forEach(h=>gone.add(h.k))}
  return d}
-/* Görsel ile ara looks in one place at a time: the books, the auctions or Sosyal Medya. [where, where in an artist's, everywhere there] */
-const ISC={bk:['Kitaplarda','kitaplarında','Tüm kitaplarda'],au:['Müzayedelerde','müzayede kayıtlarında','Tüm müzayedelerde'],sm:['Sosyal Medya’da','Sosyal Medya eserlerinde','Tüm Sosyal Medya’da']};
+/* Görsel ile ara looks in one place at a time: the books, the archive (everything on the Arşiv page: past and current auctions and the
+   old artist and exhibition records), the auctions alone, or Sosyal Medya. [where, where in an artist's, everywhere there] */
+const ISC={bk:['Kitaplarda','kitaplarında','Tüm kitaplarda'],ar:['Arşivde','arşiv kayıtlarında','Tüm arşivde'],au:['Müzayedelerde','müzayede kayıtlarında','Tüm müzayedelerde'],sm:['Sosyal Medya’da','Sosyal Medya eserlerinde','Tüm Sosyal Medya’da']};
 let IS_SCOPE=ISC[LS.get('mr_iss','bk')]?LS.get('mr_iss','bk'):'bk',ISBK=null;
 /* the works taken from Instagram, as they are now: the published ones, and for whoever pulls them also those still waiting
    to be published. They take their places among the archive rows, so the search shows them like any other work. */
@@ -3353,7 +3354,7 @@ const SMS=new Map();async function smJoin(){const[pub,pend]=await Promise.all([s
  SMS.forEach((x,u)=>{if(row.has(u))return;R.push([ai(x.artist),hi(x.house),0,0,0,2,img(x),'ig:'+u]);if(AT&&AT.length===R.length-1)AT.push(x.s)});ISBY=null;IS_AIX=null}
 /* a chosen artist narrows the search to their own works (their books and catalogues, or their auction lots) */
 let IS_ART='',IS_AIX=null;const isAix=()=>{if(!IS_ART)return null;if(!IS_AIX||IS_AIX.n!==AX.A.length){const k=akey(IS_ART),s=new Set();AX.A.forEach((a,i)=>{if(akey(a)===k)s.add(i)});IS_AIX={n:AX.A.length,s}}return IS_AIX.s};
-const inScope=n=>{const r=AX.R[n],a=isAix();return isBk(r)===(IS_SCOPE==='bk')&&isIg(r)===(IS_SCOPE==='sm')&&(!a||a.has(r[0]))};
+const inScope=n=>{const r=AX.R[n],a=isAix();return isBk(r)===(IS_SCOPE==='bk')&&isIg(r)===(IS_SCOPE==='sm')&&(IS_SCOPE!=='au'||r[5]!=2)&&(!a||a.has(r[0]))};
 const isKeys=()=>{const k=new Set();AX.R.forEach((r,n)=>{if(r[6]&&inScope(n))k.add(r[6].slice(0,16))});return[...k]};
 const isBookKeys=()=>{if(ISBK&&ISBK.src===AX)return ISBK.k;const k=new Set();AX.R.forEach(r=>{if(r[6]&&String(r[7]).startsWith('bk:'))k.add(r[6].slice(0,16))});ISBK={src:AX,k:[...k]};return ISBK.k};
 const visRows=keys=>{const by=isBy(),out=[];keys.forEach(k=>(by.get(k)||[]).forEach(n=>{if(inScope(n)&&!out.includes(n))out.push(n)}));return out};
@@ -3362,7 +3363,7 @@ const isScope=sc=>{if(sc===IS_SCOPE)return;IS_SCOPE=sc;LS.set('mr_iss',sc);isSeg
 $('isSeg').onclick=e=>{const b=e.target.closest('[data-iss]');if(b)isScope(b.dataset.iss)};isSegPaint();
 $('isRes').addEventListener('click',e=>{if(e.target.closest('[data-is-all]')){isArtSet('');return}const b=e.target.closest('[data-iss-go]');if(b)isScope(b.dataset.issGo)});
 /* the artist has nothing in the chosen place: say so, and offer to look everywhere instead of quietly doing it */
-const isNone=()=>{const sm=IS_SCOPE==='sm';$('isRes').innerHTML=`<div class="is-msg"><b>${IS_ART?`${esc(IS_ART)} için ${IS_SCOPE==='bk'?'sitede kitap yok':sm?'Sosyal Medya’da eser yok':'müzayede kaydı yok'}`:'Sosyal Medya’da henüz eser yok'}</b><span>${IS_ART?`<button type="button" class="btn" data-is-all>${ISC[IS_SCOPE][2]} ara</button>`:'<button type="button" class="btn" data-iss-go="bk">Kitaplarda ara</button>'}</span></div>`;$('isRes').dataset.rows='[]'};
+const isNone=()=>{const sm=IS_SCOPE==='sm';$('isRes').innerHTML=`<div class="is-msg"><b>${IS_ART?`${esc(IS_ART)} için ${IS_SCOPE==='bk'?'sitede kitap yok':sm?'Sosyal Medya’da eser yok':IS_SCOPE==='ar'?'arşivde kayıt yok':'müzayede kaydı yok'}`:'Sosyal Medya’da henüz eser yok'}</b><span>${IS_ART?`<button type="button" class="btn" data-is-all>${ISC[IS_SCOPE][2]} ara</button>`:'<button type="button" class="btn" data-iss-go="bk">Kitaplarda ara</button>'}</span></div>`;$('isRes').dataset.rows='[]'};
 function isArtSet(n,quiet){IS_ART=n||'';IS_AIX=null;$('isArtQ').value=IS_ART;$('isArtX').hidden=!IS_ART;isArtHide();if(!quiet&&IS_FILE){$('isAi').innerHTML='';isSearch(IS_FILE)}}
 const isArtHide=()=>{$('isArtL').hidden=true;$('isArtQ').setAttribute('aria-expanded','false')};
 /* names to choose from: the artists who have books, or everyone in the guide when looking in the auctions */
