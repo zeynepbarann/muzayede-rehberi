@@ -1,5 +1,5 @@
 {
- "run": "2026-12-21 14:41",
+ "run": "2026-12-21 15:13",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -138,8 +138,8 @@
   },
   "anatoliamuzayede.com": {
    "auctions_found": 62,
-   "read": 1,
-   "lots": 195,
+   "read": 0,
+   "lots": 0,
    "tried": [
     [
      "https://www.anatoliamuzayede.com/gecmis-muzayedeler",
@@ -874,6 +874,16 @@
    "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
+  "muzayedeapp: Art Alaturka Müzayede": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/art-alaturka-muzayede-463"
+   ],
+   "note": "house page not found (no current auction on the portal?)"
+  },
   "muzayedeapp: Art Base Gallery": {
    "auctions_found": 0,
    "read": 0,
@@ -898,6 +908,16 @@
    "lots": 0,
    "current_auctions": 0,
    "house_pages": [],
+   "note": "house page not found (no current auction on the portal?)"
+  },
+  "muzayedeapp: Art Traffic Gallery": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/art-traffic-gallery-438"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Art Vizyon Gallery": {
@@ -1264,6 +1284,16 @@
    "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
+  "muzayedeapp: Grand Era Antiques": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/grand-era-antiques-503"
+   ],
+   "note": "house page not found (no current auction on the portal?)"
+  },
   "muzayedeapp: Guga Müzayede": {
    "auctions_found": 0,
    "read": 0,
@@ -1373,6 +1403,16 @@
    "current_auctions": 1,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/klasik-gallery-235"
+   ],
+   "note": "house page not found (no current auction on the portal?)"
+  },
+  "muzayedeapp: Kutub Mezat": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/kutub-mezat-397"
    ],
    "note": "house page not found (no current auction on the portal?)"
   },
@@ -1514,8 +1554,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/rh-muzayede-68"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Rumeli Müzayede": {
@@ -1804,6 +1846,6 @@
   }
  },
  "skip": [],
- "added": 195,
+ "added": 0,
  "total": 53545
 }
