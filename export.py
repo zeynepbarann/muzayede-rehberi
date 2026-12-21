@@ -58,7 +58,7 @@ def build(write_data=True):
             hist.setdefault(r[0], []).append([r[1], r[2], r[3]])
         for l in lots:
             h = hist.get(l["site"] + "|" + l["lot_id"])
-            if h: l["history"] = h
+            if h: l["history"] = squeeze(h)
         past = [dict(r) for r in db.execute("""SELECT h.site,h.lot_id,h.artist,h.title,h.description,h.start_price,h.estimate,h.current_bid,h.bid_count,h.auction,h.end_date,h.url,h.image
             FROM price_history h JOIN (SELECT site,lot_id,max(at) m FROM price_history GROUP BY site,lot_id) x ON h.site=x.site AND h.lot_id=x.lot_id AND h.at=x.m
             WHERE NOT EXISTS (SELECT 1 FROM lots l WHERE l.site=h.site AND l.lot_id=h.lot_id AND """ + LIVE.replace("end_date", "l.end_date") + """)""")]
