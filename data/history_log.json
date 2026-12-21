@@ -1,5 +1,5 @@
 {
- "run": "2026-12-21 18:16",
+ "run": "2026-12-21 21:07",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -1052,7 +1052,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 11,
+   "current_auctions": 12,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/bit-mezat-31"
    ],
@@ -1226,7 +1226,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 2,
+   "current_auctions": 1,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/fetva-osmanli-281"
    ],
@@ -1382,10 +1382,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/kadim-antik-art-518"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Karya Müzayede": {
@@ -1474,10 +1472,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/magnet-muzayede-121"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Mali Müzayede": {
@@ -1734,6 +1730,7 @@
    "lots": 0,
    "current_auctions": 2,
    "house_pages": [
+    "https://www.muzayedeapp.com/canli/64-ulusoy-art-sanat-eserleri-muzayedesi-MzU0LTQxNDEwLTM4MTc5",
     "https://www.muzayedeapp.com/muzayede-evi/ulusoy-art-354"
    ],
    "note": "house page not found (no current auction on the portal?)"
