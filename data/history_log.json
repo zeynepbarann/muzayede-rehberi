@@ -1,5 +1,5 @@
 {
- "run": "2026-12-22 00:09",
+ "run": "2026-12-22 03:16",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -1140,6 +1140,16 @@
    "lots": 0,
    "current_auctions": 0,
    "house_pages": [],
+   "note": "house page not found (no current auction on the portal?)"
+  },
+  "muzayedeapp: EON Müzayede": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/eon-muzayede-496"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Ece Sanat": {
