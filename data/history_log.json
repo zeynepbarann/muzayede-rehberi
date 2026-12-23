@@ -1,5 +1,5 @@
 {
- "run": "2026-12-23 18:13",
+ "run": "2026-12-23 21:14",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -934,10 +934,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/art-i-muzayede-433"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: ArtPoint Gallery": {
@@ -1080,8 +1078,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/cesi-muzayede-139"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Cihangir Art Gallery": {
@@ -1192,7 +1192,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
+   "current_auctions": 2,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/enmodern-muzayede-408"
    ],
@@ -1734,7 +1734,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 2,
+   "current_auctions": 1,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/ulusoy-art-354"
    ],
@@ -1754,6 +1754,7 @@
    "lots": 0,
    "current_auctions": 1,
    "house_pages": [
+    "https://www.muzayedeapp.com/canli/yes-muzayede-aralik-resim-muzayedesi-MzgwLTQxNTMxLTM4MzAw",
     "https://www.muzayedeapp.com/muzayede-evi/yes-muzayede-380"
    ],
    "note": "house page not found (no current auction on the portal?)"
@@ -1814,10 +1815,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/ila-art-349"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: İmza Sanat": {
