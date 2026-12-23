@@ -1,5 +1,5 @@
 {
- "run": "2026-12-23 21:14",
+ "run": "2026-12-24 00:13",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -1128,7 +1128,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 17,
+   "current_auctions": 15,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/dunun-dunyasi-369"
    ],
@@ -1340,10 +1340,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/havza-sanat-191"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Hayatibaa Antika": {
@@ -1490,8 +1488,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/mali-muzayede-335"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: More Art Müzayede": {
@@ -1754,7 +1754,6 @@
    "lots": 0,
    "current_auctions": 1,
    "house_pages": [
-    "https://www.muzayedeapp.com/canli/yes-muzayede-aralik-resim-muzayedesi-MzgwLTQxNTMxLTM4MzAw",
     "https://www.muzayedeapp.com/muzayede-evi/yes-muzayede-380"
    ],
    "note": "house page not found (no current auction on the portal?)"
@@ -1831,8 +1830,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/istanbul-antik-sanat-73"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: İstanbul Müzayede": {
