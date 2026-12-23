@@ -432,13 +432,17 @@ WHOSE = (
     "When it is one artist's, give their name as it would stand in a catalogue: first name and surname, with proper Turkish "
     "letters and normal capitals, without titles, emojis or words such as art, studio, official, resmi, atölye. Take the "
     "name from the profile name; when that does not carry it, read it out of the username (yalcingokcebag is Yalçın "
-    "Gökçebağ) or the biography. If no full name can be read, leave it empty; never invent one.")
-WHOSE_SCHEMA = {"type": "object", "properties": {"one_artist": {"type": "boolean"}, "artist": {"type": "string"}},
-                "required": ["one_artist", "artist"], "additionalProperties": False}
+    "Gökçebağ) or the biography. If no full name can be read, leave it empty; never invent one. Separately, say "
+    "auction_house true when the account is an auction house: one that sells works by auction (müzayede, mezat, "
+    "açık artırma), often an antique dealer's auctions; false for a gallery, shop or anyone else.")
+WHOSE_SCHEMA = {"type": "object", "properties": {"one_artist": {"type": "boolean"}, "artist": {"type": "string"},
+                                                 "auction_house": {"type": "boolean"}},
+                "required": ["one_artist", "artist", "auction_house"], "additionalProperties": False}
 
 
 def whose(username, shown="", bio=""):
-    """The artist an account belongs to, read from its username and profile; "" for a gallery or anyone else's. None: no answer."""
+    """(the artist an account belongs to, whether it is an auction house), read from its username and profile; the
+    artist is "" for a gallery, an auction house or anyone else's. None: no answer."""
     msg = CLAUDE.beta.messages.create(
         model=MODEL, max_tokens=2000,
         betas=["server-side-fallback-2026-07-01"], fallbacks="default",
@@ -447,11 +451,27 @@ def whose(username, shown="", bio=""):
         messages=[{"role": "user", "content": f"Username: @{username}\nProfile name: {shown or '(none)'}\nBiography:\n{bio or '(none)'}"}])
     text = next((b.text for b in msg.content if b.type == "text"), "") if msg.stop_reason == "end_turn" else ""
     d = json.loads(text) if text else None
-    return None if d is None else d["artist"].strip()[:120] if d["one_artist"] else ""
+    if d is None:
+        return None
+    return (d["artist"].strip()[:120] if d["one_artist"] else ""), bool(d["auction_house"]) and not d["one_artist"]
 
 
-def set_whose(uid, name, artist, by):
-    db().collection("ig_conn").document(uid).set({"artists": {name: {"n": artist, "by": by}}}, merge=True)
+def houses():
+    """{username: name} of the accounts that are auction houses: on Sosyal Medya they have a tab of their own."""
+    snap = db().collection("ig_meta").document("houses").get()
+    return (snap.to_dict() or {}).get("names", {}) if snap.exists else {}
+
+
+def set_whose(uid, name, artist, by, house=False, shown=""):
+    w = {"n": artist, "by": by}
+    if house:
+        w["h"] = True
+    db().collection("ig_conn").document(uid).set({"artists": {name: w}}, merge=True)
+    ref = db().collection("ig_meta").document("houses")
+    if house:
+        ref.set({"names": {name: " ".join(shown.split())[:120]}}, merge=True)
+    elif name in houses():
+        ref.set({"names": {name: firestore.DELETE_FIELD}}, merge=True)
 
 
 def learn(uid, name, shown, bio):
@@ -465,8 +485,8 @@ def learn(uid, name, shown, bio):
         return ""
     if a is None:
         return ""
-    set_whose(uid, name, a, "auto")
-    return a
+    set_whose(uid, name, a[0], "auto", a[1], shown)
+    return a[0]
 
 
 def fill(uid, name, artist):
@@ -528,9 +548,17 @@ def page_artist():
     name = str(d.get("username", "")).strip().lstrip("@").lower()
     if not NAME.match(name) or not isinstance(d.get("artist"), str):
         return jsonify(error="Geçerli bir Instagram kullanıcı adı yazın."), 400
-    artist = " ".join(d["artist"].split())[:120]
-    set_whose(uid, name, artist, "me")
-    return jsonify(artist={"n": artist, "by": "me"}, filled=fill(uid, name, artist))
+    house = bool(d.get("house"))   # an auction house: several artists, and its own tab on Sosyal Medya
+    artist = "" if house else " ".join(d["artist"].split())[:120]
+    shown = ""
+    if house and c.get("tok"):
+        try:   # the house's name as its profile writes it ("Depo Müzayede"), for the tab
+            shown = graph("/" + c["igId"], fields=f"business_discovery.username({name}){{name}}", access_token=tok(c))["business_discovery"].get("name", "")
+        except Exception:
+            pass
+    set_whose(uid, name, artist, "me", house, shown)
+    w = {"n": artist, "by": "me", **({"h": True} if house else {})}
+    return jsonify(artist=w, filled=fill(uid, name, artist))
 
 
 def picture(m):
@@ -865,7 +893,7 @@ def public():
         if o.get("art"):
             o["art"]["medium"] = full_tech(o["art"].get("medium", ""))
     out.sort(key=lambda x: x.get("ts", ""), reverse=True)
-    return jsonify(items=out)
+    return jsonify(items=out, houses=houses())
 
 
 @app.post("/ig/public/<media_id>")
