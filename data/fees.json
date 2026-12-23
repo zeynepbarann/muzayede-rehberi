@@ -493,6 +493,12 @@
 "k": "all",
 "src": "NOT: Müzayedemizde komisyon alınmamaktadır. KDV oranı ise %20'dir."
 },
+"muzayedeapp: Çetinkaya Müzayede|ÇETİNKAYA SANAT - 35. RESİM MÜZAYEDESİ": {
+"at": "2026-12-23",
+"c": 0.0,
+"k": "all",
+"src": "ayede başlayacaktır. NOT: Müzayedemizde komisyon alınmamaktadır. KDV oranı ise %20'dir. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü iç"
+},
 "muzayedeapp: Çetinkaya Müzayede|ÇETİNKAYA SANAT - YENİ YIL ÖZEL RESİM MÜZAYEDESİ-1": {
 "at": "2026-12-08",
 "c": 0.0,
@@ -947,10 +953,10 @@
 "src": "Alıcı komisyon oranımız %10 + KDV 'dir."
 },
 "muzayedeapp: Çetinkaya Müzayede": {
-"at": "2026-12-22",
+"at": "2026-12-23",
 "c": 0.0,
 "k": "all",
-"src": "ye daha uzayacaktır. NOT: Müzayedemizde komisyon alınmamaktadır. KDV oranı ise %20'dir. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü iç"
+"src": "ayede başlayacaktır. NOT: Müzayedemizde komisyon alınmamaktadır. KDV oranı ise %20'dir. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü iç"
 },
 "muzayedeapp: Özgür Sanat Galerisi": {
 "at": "2026-12-03",
