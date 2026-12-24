@@ -1,5 +1,5 @@
 {
- "run": "2026-12-24 00:13",
+ "run": "2026-12-24 06:14",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -1248,6 +1248,16 @@
    "lots": 0,
    "current_auctions": 0,
    "house_pages": [],
+   "note": "house page not found (no current auction on the portal?)"
+  },
+  "muzayedeapp: Galaxy Mezat": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 2,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/galaxy-mezat-521"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Galeri ArtGet": {
