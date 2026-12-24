@@ -1,5 +1,5 @@
 {
- "run": "2026-12-24 18:16",
+ "run": "2026-12-24 21:13",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -834,10 +834,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/art-room-491"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Afaist": {
@@ -852,7 +850,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 2,
+   "current_auctions": 1,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/agah-muzayede-161"
    ],
@@ -1058,7 +1056,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 10,
+   "current_auctions": 9,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/bit-mezat-31"
    ],
@@ -1282,10 +1280,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/galeri-arts-133"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Galeri Dali": {
@@ -1342,8 +1338,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/hart-istanbul-331"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Hattusha ART": {
@@ -1444,7 +1442,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 2,
+   "current_auctions": 1,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/kuzey-numismatik-504"
    ],
