@@ -261,7 +261,8 @@ def status():
     if not W.check(how_many(_waiting_q(uid))):
         W.read()
     PUB.check(how_many(db().collection("ig_public")))
-    counts = {"pending": len(W.read()), "approved": sum(1 for p in PUB.read().values() if p.get("by") == uid)}
+    counts = {"pending": len(W.read()), "approved": sum(1 for p in PUB.read().values() if p.get("by") == uid),
+              "unread": how_many(db().collection("ig_items").where("owner", "==", uid).where("status", "==", "unread"))}
     return jsonify(configured=configured() or bool(FERNET and c.get("manual")) or bool(c.get("secret")), ai=bool(CLAUDE), connected=bool(c.get("tok")),
                    igUser=c.get("igUser", ""), pages=c.get("pages", []), artists=c.get("artists") or {}, counts=counts, exp=c.get("exp", 0), manual=bool(c.get("manual") or c.get("secret")),
                    secret=bool(c.get("secret")),
@@ -593,7 +594,7 @@ def pull():
     if after and not re.match(r"^[A-Za-z0-9_=-]+$", after):
         after = ""
     items = db().collection("ig_items")
-    checked = art = skipped = seen = failed = 0
+    checked = art = skipped = seen = failed = held = 0
     stopped = ""   # Meta stopped answering halfway: said, not passed over in silence
     started = time.time()
     more, resume, account, done, artist = False, "", name, False, None
@@ -653,13 +654,14 @@ def pull():
                 finally:
                     if kept:
                         waiting(uid).change(lambda L: L.update(kept))
-                if "credit" in got:   # nothing can be read without it: said at once, not tried on every post
-                    stopped = "Yapay zekâ kredisi bitti; kredi eklenince yeniden başlatın."
-                    done = True
-                    got = [g for g in got if g != "credit"]
+                if "credit" in got:   # the AI credit is used up: this post and the rest are only fetched, to be read by hand
+                    hand = True
+                    again = [m for m, g in zip(part, got) if g == "credit"]
+                    got = [g for g in got if g != "credit"] + list(ex.map(lambda m: _hold(m, ref[m["id"]], uid, name), again))
                 seen += len(got)
                 checked += len(got)
                 art += got.count("art")
+                held += got.count("held")
                 skipped += got.count("skip")
                 failed += got.count("")
         if done or not ranged or not nxt or not media.get("data"):
@@ -667,7 +669,7 @@ def pull():
         after = nxt
         if time.time() - started > 200:
             more, resume, done = True, after, True
-    return jsonify(shown=bd.get("name", ""), bio=bd.get("biography", ""), checked=checked, artworks=art, skipped=skipped, seen=seen, account=account, artist=artist or "", failed=failed, stopped=stopped, more=more, after=resume)
+    return jsonify(shown=bd.get("name", ""), bio=bd.get("biography", ""), checked=checked, artworks=art, skipped=skipped, seen=seen, account=account, artist=artist or "", failed=failed, held=held, stopped=stopped, more=more, after=resume)
 
 
 KINDS = {"image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/jpeg": "jpg"}

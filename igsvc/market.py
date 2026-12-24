@@ -21,6 +21,7 @@ only in full after acceptance. DELETE /market/me removes a person's listings, ph
   GET    /market/l/<lid>                 public: one work (also reserved or sold ones, for shared links)
   GET    /market/img/<lid>/<fid>?s=t     public for a published work; else its seller or an admin
   GET    /market/me                      the member: seller record, plans, own listings, offers received and made
+  POST   /market/pdf                     {ids?, title?, owner?, cover?, prices?} → application/pdf (the seller's works on sale, with prices)
   POST   /market/apply                   {name, phone, city, about}
   POST   /market/listing                 {id?, artist, title, …, buy_price, offers, min_offer} → the listing (a draft at first)
   POST   /market/listing/<lid>/photo     body: a picture
@@ -166,7 +167,8 @@ def register(app, member, db, bucket):
     @app.after_request
     def market_changed(resp):
         """Anything a seller, buyer or admin changed: the list of works on sale is worked out again for the next reader."""
-        if request.method in ("POST", "DELETE") and resp.status_code == 200 and request.path.startswith("/market/"):
+        if request.method in ("POST", "DELETE") and resp.status_code == 200 and request.path.startswith("/market/") \
+                and request.path != "/market/pdf":
             ON_SALE.old()
         return resp
 
@@ -221,6 +223,41 @@ def register(app, member, db, bucket):
         plan = PLANS.get(s.get("plan") or "free", PLANS["free"])
         return jsonify(seller=s or None, plan=dict(plan, id=s.get("plan") or "free"), plans=PLANS, listings=mine_l,
                        offers=got, mine=made, questions=asked, sent=sent[:50], email=request.environ.get("member_email", ""))
+
+    @app.post("/market/pdf")
+    def market_pdf():
+        """The seller's own catalogue of their works on sale, built like a collection's (collection.build_pdf) but with
+        each work's price: {ids?, title?, owner?, cover?, prices?}. No ids: every work on sale or reserved."""
+        from collection import build_pdf, cover_style, _order
+        uid = member(None)
+        d = request.get_json(silent=True) or {}
+        rows = [mine(x.id, x.to_dict()) for x in listings().where("uid", "==", uid).stream()]
+        ids = d.get("ids")
+        if isinstance(ids, list) and ids:
+            rows = [r for r in rows if r["id"] in set(map(str, ids))]
+        else:
+            rows = [r for r in rows if r.get("status") in ("active", "reserved")]
+        rows = [r for r in rows if r.get("photos")]
+        if not rows:
+            return jsonify(error="Katalogda gösterilecek eser yok: satışta, fotoğraflı bir eser olmalı."), 400
+        prices = d.get("prices", True) is not False
+        for r in rows:
+            p = f"{r['buy_price']:,} TL".replace(",", ".") if r.get("buy_price") else "Teklife açık" if r.get("offers") else ""
+            r["sale_price"] = (p + (" · Rezerve" if r.get("status") == "reserved" and p else "")) if prices else ""
+            r.pop("source", None)
+        rows.sort(key=_order)
+        s = seller_of(uid)
+        meta = {"title": _txt(d.get("title"), 120) or "Satıştaki eserler", "owner": _txt(d.get("owner"), 120) if "owner" in d else s.get("name", "")}
+
+        def photo(lid, fid, side):
+            from PIL import Image
+            im = Image.open(io.BytesIO(bucket().blob(f"market/{lid}/{fid}.jpg").download_as_bytes())).convert("RGB")
+            im.thumbnail((side, side))
+            return im
+
+        pdf = build_pdf(rows, meta, photo, False, None, d.get("cover", True) is not False, cover_style({"label": "Satışta"}))
+        return Response(pdf, mimetype="application/pdf",
+                        headers={"Content-Disposition": 'attachment; filename="satistaki-eserler.pdf"', "Cache-Control": "no-store"})
 
     def for_seller(oid, o):
         """An offer as its seller sees it: full contact details only once they have accepted it."""
