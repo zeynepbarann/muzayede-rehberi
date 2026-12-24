@@ -375,7 +375,8 @@ def _upper(s):
 def build_pdf(rows, meta, photo, source=False, cover=None, cover_page=True, style=None):
     """rows in alphabetical order (artist, then title); photo(item_id, photo_id, longest_side) -> PIL image; cover(longest_side) -> PIL image or None.
     cover_page False leaves out the cover: the book starts with the list of works (or, for one work, the work).
-    Never shows documents, prices, notes, purchase dates or anything about a sale.
+    Never shows documents, prices, notes, purchase dates or anything about a sale, except a work on sale's own
+    asking price ("sale_price", set only by market.py's catalogue of a seller's works on sale).
 
     Every page is laid out on one centre line inside the same frame, an equal margin M on all four sides: pictures and
     text are centred, and each page's content is centred top to bottom, so the white around it is the same on the left
@@ -596,7 +597,8 @@ def _render(rows, meta, photo, source, cover, pages_of, cover_page=True, style=N
         ttl = lines(it.get("title") or "", 15, FW, "SerifIt")[:2]
         facts = [(k, lines(v, 9, LW)[:3]) for k, v in (
             ("Tarih", it.get("year")), ("Teknik", it.get("technique")), ("Ölçü", it.get("size")),
-            ("Baskı", it.get("edition")), ("İmza", it.get("signature")), ("Kaynak", it.get("source") if source else "")) if v]
+            ("Baskı", it.get("edition")), ("İmza", it.get("signature")), ("Kaynak", it.get("source") if source else ""),
+            ("Fiyat", it.get("sale_price"))) if v]   # sale_price: only works on sale (market.py) carry it, never a collection's
         desc = escape(it.get("description") or "").replace("\n", "<br/>")
         p = None
         if desc:
