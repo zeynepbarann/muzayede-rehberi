@@ -1,5 +1,5 @@
 {
- "run": "2026-12-24 15:16",
+ "run": "2026-12-24 18:16",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -810,6 +810,16 @@
     ]
    ]
   },
+  "muzayedeapp: 7 Art Galeri": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/7-art-galeri-249"
+   ],
+   "note": "house page not found (no current auction on the portal?)"
+  },
   "muzayedeapp: ANTİK TEŞVİKİYE MÜZAYEDE": {
    "auctions_found": 0,
    "read": 0,
@@ -1128,7 +1138,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 15,
+   "current_auctions": 16,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/dunun-dunyasi-369"
    ],
@@ -1750,6 +1760,16 @@
    ],
    "note": "house page not found (no current auction on the portal?)"
   },
+  "muzayedeapp: Yağmur Müzayede": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/yagmur-muzayede-464"
+   ],
+   "note": "house page not found (no current auction on the portal?)"
+  },
   "muzayedeapp: Yeniköy Sanat Galerisi": {
    "auctions_found": 0,
    "read": 0,
@@ -1762,10 +1782,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/yes-muzayede-380"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Zafer Özdem Art Project": {
