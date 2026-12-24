@@ -1,6 +1,12 @@
 {
 "at": "2026-11-24 11:42",
 "auctions": {
+"muzayedeapp: 7 Art Galeri|7 Art Galeri Müzayede": {
+"at": "2026-12-24",
+"c": 10.0,
+"k": "all",
+"src": "n ile başlayacaktır. NOT: Müzayedemizde komisyon %10 alınmaktadır. KDV oranı ise %20'dir. Ödemeler, müzayede bitiminden sonra 7 (yed"
+},
 "muzayedeapp: ANTİK TEŞVİKİYE MÜZAYEDE|ÇAĞDAŞ ESERLER MÜZAYEDESİ": {
 "at": "2026-12-13",
 "c": 15.0,
@@ -117,6 +123,12 @@
 },
 "muzayedeapp: Cesi Müzayede|CESİ MÜZAYEDE – XXVI. TABLO MÜZAYEDESİ": {
 "at": "2026-12-04",
+"c": 10.0,
+"k": "all",
+"src": "r lot için bekleme süresi 20 saniyedir. Komisyon oranı %10 olup, komisyon bedeline ayrıca %20 KDV uygulanacaktır. NOT: Ödeme süresi 5 iş g"
+},
+"muzayedeapp: Cesi Müzayede|CESİ MÜZAYEDE – XXVII. TABLO MÜZAYEDESİ": {
+"at": "2026-12-24",
 "c": 10.0,
 "k": "all",
 "src": "r lot için bekleme süresi 20 saniyedir. Komisyon oranı %10 olup, komisyon bedeline ayrıca %20 KDV uygulanacaktır. NOT: Ödeme süresi 5 iş g"
@@ -604,6 +616,12 @@
 "k": "",
 "src": "Komisyon: 10%"
 },
+"muzayedeapp: 7 Art Galeri": {
+"at": "2026-12-24",
+"c": 10.0,
+"k": "all",
+"src": "n ile başlayacaktır. NOT: Müzayedemizde komisyon %10 alınmaktadır. KDV oranı ise %20'dir. Ödemeler, müzayede bitiminden sonra 7 (yed"
+},
 "muzayedeapp: ANTİK TEŞVİKİYE MÜZAYEDE": {
 "at": "2026-12-13",
 "c": 15.0,
@@ -707,7 +725,7 @@
 "src": "ZAYEDE Eserlere son fiyatları üzerinden %10 komisyon ekleyecektir. Ödeme yöntemleri: Nakit / Banka havalesi %20 KDV güncel fiyatlara"
 },
 "muzayedeapp: Cesi Müzayede": {
-"at": "2026-12-04",
+"at": "2026-12-24",
 "c": 10.0,
 "k": "all",
 "src": "r lot için bekleme süresi 20 saniyedir. Komisyon oranı %10 olup, komisyon bedeline ayrıca %20 KDV uygulanacaktır. NOT: Ödeme süresi 5 iş g"
