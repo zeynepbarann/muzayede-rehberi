@@ -29,6 +29,7 @@ from google.cloud import firestore, storage
 from google.oauth2 import id_token
 
 from kept import Kept
+import names
 from tech_names import full as full_tech
 
 FIREBASE_PROJECT = "art1622-web"
@@ -238,6 +239,17 @@ def _waiting_q(uid):
 
 PUB = Kept(bucket, "state/ig/public.json", _public)   # {media id: what everyone sees on Sosyal Medya}
 _waiting = {}
+_NAMES = [None, None]   # (version of the public list, account names), names.Index
+
+
+def name_index(uid):
+    """The artist spellings already on the site, so a new work by the same painter joins the same name."""
+    pub = PUB.read()
+    chosen = tuple(sorted({(w or {}).get("n", "") for w in ((conn(uid) or {}).get("artists") or {}).values()}))
+    key = (PUB._mem[0], chosen)
+    if _NAMES[0] != key:
+        _NAMES[:] = [key, names.Index([(p.get("art") or {}).get("artist", "") for p in pub.values()], chosen)]
+    return _NAMES[1]
 
 
 def waiting(uid):
@@ -768,6 +780,7 @@ def read():
     if not reads:
         return jsonify(artworks=0, skipped=0)
     artists = (conn(uid) or {}).get("artists") or {}
+    ix = name_index(uid)
     col, batch, kept, gone = db().collection("ig_items"), db().batch(), {}, []
     for s in db().get_all([col.document(i) for i in reads]):
         it = s.to_dict() if s.exists else {}
@@ -776,6 +789,7 @@ def read():
         x = reads[s.id]
         if x.get("is_artwork") is True:
             art = _art(x, (artists.get(it["src"]) or {}).get("n", ""))
+            art["artist"] = ix.same(art["artist"])
             batch.update(s.reference, {"status": "pending", "art": art})
             kept[s.id] = {k: v for k, v in {**it, "status": "pending", "art": art}.items() if k not in ("owner", "caption")}
         else:
@@ -826,6 +840,7 @@ def review_all():
         return jsonify(error="Eser seçilmedi."), 400
     only = {str(i) for i in only[:1000]}
     added, left, now, todo = [], 0, int(time.time()), []
+    ix = name_index(uid)
     for iid, it in waiting(uid).read().items():
         if iid not in only:
             continue
@@ -834,6 +849,7 @@ def review_all():
         if not (art.get("artist") or "").strip():
             left += 1
             continue
+        art["artist"] = ix.same(art["artist"])
         todo.append((iid, art, *publish(it, art, uid)))
     pubs = {}
     try:
@@ -868,6 +884,8 @@ def review(item_id):
         if isinstance(d.get(k), str):
             art[k] = d[k].strip()[:300]
     action = d.get("action")
+    if action == "approve" and not isinstance(d.get("artist"), str) and art.get("artist"):
+        art["artist"] = name_index(uid).same(art["artist"])   # a name typed by hand here is kept as typed
     if action == "approve":
         ref.update({"status": "approved", "art": art, "reviewed": int(time.time())})
         ref2, pub = publish(it, art, uid)

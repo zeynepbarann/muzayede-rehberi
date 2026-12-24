@@ -221,13 +221,17 @@ def register(app, member, db, bucket):
                 for x in questions().where("asker", "==", uid).stream()]
         sent.sort(key=lambda r: r.get("at") or 0, reverse=True)
         plan = PLANS.get(s.get("plan") or "free", PLANS["free"])
-        return jsonify(seller=s or None, plan=dict(plan, id=s.get("plan") or "free"), plans=PLANS, listings=mine_l,
+        plan = dict(plan, id=s.get("plan") or "free")
+        if _is_admin():
+            plan = dict(plan, listings=None)   # the site's own admins have no limit
+        return jsonify(seller=s or None, plan=plan, plans=PLANS, listings=mine_l,
                        offers=got, mine=made, questions=asked, sent=sent[:50], email=request.environ.get("member_email", ""))
 
     @app.post("/market/pdf")
     def market_pdf():
         """The seller's own catalogue of their works on sale, built like a collection's (collection.build_pdf) but with
-        each work's price: {ids?, title?, owner?, cover?, prices?}. No ids: every work on sale or reserved."""
+        each work's price: {ids?, title?, owner?, cover?, prices?}. ids: any of the seller's listings with photos, drafts and
+        sold works too (a sold one shows "Satıldı" for its price). No ids: every work on sale or reserved."""
         from collection import build_pdf, cover_style, _order
         uid = member(None)
         d = request.get_json(silent=True) or {}
@@ -243,7 +247,8 @@ def register(app, member, db, bucket):
         prices = d.get("prices", True) is not False
         for r in rows:
             p = f"{r['buy_price']:,} TL".replace(",", ".") if r.get("buy_price") else "Teklife açık" if r.get("offers") else ""
-            r["sale_price"] = (p + (" · Rezerve" if r.get("status") == "reserved" and p else "")) if prices else ""
+            r["sale_price"] = ("Satıldı" if r.get("status") == "sold" else
+                               p + (" · Rezerve" if r.get("status") == "reserved" and p else "")) if prices else ""
             r.pop("source", None)
         rows.sort(key=_order)
         s = seller_of(uid)
@@ -372,7 +377,7 @@ def register(app, member, db, bucket):
             limit = PLANS.get(s.get("plan") or "free", PLANS["free"])["listings"]
             live = sum(1 for x in listings().where("uid", "==", uid).stream()
                        if x.id != lid and x.to_dict().get("status") in ("active", "reserved"))
-            if live >= limit:
+            if live >= limit and not _is_admin():
                 raise Bad(f"Planınızla aynı anda en fazla {limit} eser satışta olabilir.")
             if cur.get("status") != "active":
                 upd["published"] = int(time.time())
