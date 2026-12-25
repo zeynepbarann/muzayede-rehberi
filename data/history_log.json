@@ -1,5 +1,5 @@
 {
- "run": "2026-12-25 21:17",
+ "run": "2026-12-26 00:10",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -137,7 +137,7 @@
    ]
   },
   "anatoliamuzayede.com": {
-   "auctions_found": 62,
+   "auctions_found": 63,
    "read": 0,
    "lots": 0,
    "tried": [
@@ -171,7 +171,7 @@
     ],
     [
      "https://www.anatoliamuzayede.com/muzayedeler",
-     6
+     7
     ],
     [
      "https://www.anatoliamuzayede.com/muzayede",
@@ -860,8 +860,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/anatolia-muzayede-28"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Antikalarım | Online Müzayede": {
@@ -1136,7 +1138,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 16,
+   "current_auctions": 14,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/dunun-dunyasi-369"
    ],
@@ -1300,12 +1302,24 @@
    "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
+  "muzayedeapp: Galeri Yavrukuş": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/galeri-yavrukus-404"
+   ],
+   "note": "house page not found (no current auction on the portal?)"
+  },
   "muzayedeapp: Gallery Valart": {
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/gallery-valart-365"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Grand Era Antiques": {
@@ -1314,7 +1328,6 @@
    "lots": 0,
    "current_auctions": 1,
    "house_pages": [
-    "https://www.muzayedeapp.com/canli/iii-grand-era-antiques-minyatur-eserler-muzayedesi-NTAzLTQxNTA4LTM4Mjc3",
     "https://www.muzayedeapp.com/muzayede-evi/grand-era-antiques-503"
    ],
    "note": "house page not found (no current auction on the portal?)"
@@ -1433,10 +1446,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/kutub-mezat-397"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Kuzey Nümismatik": {
@@ -1707,10 +1718,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/tepe-muzayede-329"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: The Hu Art": {
