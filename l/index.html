@@ -32,8 +32,8 @@ a{color:inherit}
 .top span{font-size:13px;color:var(--muted)}
 .pics{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 16px}
 .pics::-webkit-scrollbar{display:none}
-.pics img{flex:0 0 100%;width:100%;aspect-ratio:1/.9;object-fit:contain;background:var(--soft);border-radius:20px;scroll-snap-align:center}
-.pics.many img{flex-basis:92%}
+.pics img,.pics video{flex:0 0 100%;width:100%;aspect-ratio:1/.9;object-fit:contain;background:var(--soft);border-radius:20px;scroll-snap-align:center}
+.pics.many img,.pics.many video{flex-basis:92%}.pics video{background:#000}
 h1{font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-.6px;margin:20px 0 2px}
 .sub{color:var(--muted);margin:0}
 .pill{display:inline-block;background:var(--soft);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;color:var(--muted);margin-top:18px}
@@ -244,8 +244,8 @@ function paint(){const l=LOT;if(!l||ADMIN)return;const a=l.art||{},live=l.status
  document.title=`${a.artist||a.title||'Eser'} · Lot ${l.no} · 16/22 art`;
  const ended={ended:'Müzayede kapandı',sold:'Satıldı',unsold:'Müzayede kapandı',cancelled:'Bu müzayede iptal edildi'}[l.status];
  const ban=!mine?'':live?(lead?`<div class="ban green">En yüksek pey sizde${ME.max&&ME.max>l.cur?`. Üst sınırınız ${tl(ME.max)}`:''}.</div>`:`<div class="ban red">Peyiniz geçildi. Güncel pey ${tl(l.cur)}.</div>`):l.status==='cancelled'?'':lead?'<div class="ban green">Müzayedeyi kazandınız. Ödeme ve teslimat için sizinle iletişime geçeceğiz.</div>':'';
- const info=[['Sanatçı',a.artist],['Eser',a.title],['Yıl',a.year],['Teknik',a.technique],['Ölçü',a.size],['İmza',a.signature],['Edisyon',a.edition],['Durum',a.condition]].filter(r=>r[1]);
- const keep=$('pics')&&$('pics').dataset.k===l.listing+l.photos.length;
+ const info=[['Sanatçı',a.artist],['Eser',a.title],['Yıl',a.year],['Teknik',a.technique],['Ölçü',a.size],['İmza',a.signature],['Edisyon',a.edition],['Durum',a.condition]].filter(r=>r[1]).concat((l.extra||[]).filter(r=>r.k||r.v).map(r=>[esc(r.k),r.v])),vs=l.videos||[];
+ const keep=$('pics')&&$('pics').dataset.k===l.listing+l.photos.length+'.'+vs.length;
  const html=`<span class="pill">Lot ${esc(l.no)}</span><h1>${esc(a.artist||a.title||'Eser')}</h1>${a.artist&&a.title?`<p class="sub">${esc(a.title)}${a.year?', '+esc(a.year):''}</p>`:''}
  <div class="card"><div class="row"><span class="lab">${l.cur?(live?'Güncel pey':'Son pey'):'Açılış fiyatı'}</span><span class="clock" id="clock"></span></div>
  <div class="price">${tl(l.cur||l.start_price)}</div>
@@ -255,7 +255,7 @@ function paint(){const l=LOT;if(!l||ADMIN)return;const a=l.art||{},live=l.status
  <h2>Eser bilgisi</h2><dl>${info.map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${a.description?`<p class="desc">${esc(a.description)}</p>`:''}
  ${l.past&&l.past.length?`<h2>Sanatçının son müzayedeleri</h2><div>${l.past.map(p=>`<div class="past">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span>${esc(p.t)}<small>${esc([p.s,p.date].filter(Boolean).join(' · '))}</small></span><b>${tl(p.price)}</b></div>`).join('')}</div>`:''}
  <details><summary>Müzayede kuralları</summary><ol><li>Verilen her pey bağlayıcıdır ve geri alınamaz.</li><li>En düşük artış fiyata göre değişir; şu an ${tl(l.step)}.</li><li>“Üst sınır” verirseniz yalnızca gerektiği kadarı görünür; başkası pey verdikçe sizin adınıza sınırınıza kadar artırılır. Eşit iki sınırda önce verilen geçerlidir.</li><li>Son 3 dakikada pey gelirse kapanış 3 dakika uzar.</li>${l.commission?`<li>Kazanan pey üzerine %${String(l.commission).replace('.',',')} alıcı komisyonu eklenir.</li>`:''}<li>Site üzerinden ödeme alınmaz. Müzayede kapandığında en yüksek peyi veren katılımcıyla 16/22 iletişime geçer.</li></ol></details>`;
- if(keep)$('body').innerHTML=html;else $('main').innerHTML=`<div class="pics${l.photos.length>1?' many':''}" id="pics" data-k="${l.listing+l.photos.length}">${l.photos.map((p,i)=>`<img src="${pic(l,p)}" alt="${esc([a.artist,a.title].filter(Boolean).join(', '))}" ${i?'loading="lazy"':''}>`).join('')}</div><div id="body">${html}</div>`;
+ if(keep)$('body').innerHTML=html;else $('main').innerHTML=`<div class="pics${l.photos.length+vs.length>1?' many':''}" id="pics" data-k="${l.listing+l.photos.length+'.'+vs.length}">${l.photos.map((p,i)=>`<img src="${pic(l,p)}" alt="${esc([a.artist,a.title].filter(Boolean).join(', '))}" ${i?'loading="lazy"':''}>`).join('')}${vs.map(v=>`<video controls playsinline preload="metadata" src="${API}/market/vid/${l.listing}/${v.id}"></video>`).join('')}</div><div id="body">${html}</div>`;
  clock();const ig=l.ig_url?`<a class="btn soft slim" href="${esc(l.ig_url)}">Instagram’a dön</a>`:'';
  $('bar').hidden=false;$('barIn').innerHTML=(open?(ME&&ME.owner?'':`<button class="btn" id="go">${lead?'Üst sınırı yükselt':`Pey ver: ${tl(l.next)}`}</button>`):'')+ig+(!open&&!ig?'<a class="btn soft slim" href="./">Açık müzayedeler</a>':'');
  if($('go'))$('go').onclick=bidStart;if(ME&&ME.adm)$('topNote').innerHTML='<a class="link" href="./?yonetim'+(DEV?'&dev':'')+'">Yönetim</a>'}

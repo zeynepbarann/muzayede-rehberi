@@ -248,6 +248,40 @@ class Service(unittest.TestCase):
         self.assertEqual(self.c.post("/auction/admin/lot", headers=h, json={"id": self.lid, "start_price": 10}).status_code, 400)
         self.assertEqual(self.c.post("/auction/admin/lot", headers=h, json={"id": self.lid, "ends": int(time.time()) + 7200}).status_code, 200)
 
+    def test_videos_and_own_details(self):
+        import market
+        h, lid = who("boss", True), L.LISTING2
+        r = self.c.post("/market/listing", headers=h, json={"id": lid, "extra": [{"k": "Sergi", "v": "İstanbul Modern, 2014"}, {"k": "", "v": ""},
+                                                                              {"k": "Sertifika", "v": "Var"}]})
+        self.assertEqual(r.get_json()["item"]["extra"], [{"k": "Sergi", "v": "İstanbul Modern, 2014"}, {"k": "Sertifika", "v": "Var"}])
+        size = market.VID_PART
+        whole = b"\x00\x00\x00\x18ftypmp42" + bytes(range(256)) * ((size + 5000) // 256)
+        pieces = [whole[i:i + size] for i in range(0, len(whole), size)]
+        self.assertEqual(len(pieces), 2)
+        url = f"/market/listing/{lid}/video"
+        self.assertEqual(self.c.post(url + "?part=0&of=1", headers=h, data=b"not a video at all").status_code, 400)
+        self.assertEqual(self.c.post(url + "?part=0&of=2", headers=who("u1"), data=pieces[0]).status_code, 400)   # not theirs
+        vid = self.c.post(url + "?part=0&of=2", headers=h, data=pieces[0]).get_json()["vid"]
+        r = self.c.post(url + f"?part=1&of=2&vid={vid}", headers=h, data=pieces[1]).get_json()
+        self.assertEqual(r["item"]["videos"], [{"id": vid, "type": "video/mp4", "size": len(whole)}])
+        self.assertEqual(L.BUCKET.list_blobs(prefix=f"market/{lid}/v/"), [])                 # the pieces are gone
+        self.assertEqual(self.c.get(f"/market/vid/{lid}/{vid}").status_code, 404)              # a draft: not for visitors
+        r = self.c.get(f"/market/vid/{lid}/{vid}", headers=h)
+        self.assertEqual((r.status_code, r.data == whole, r.headers["Content-Type"]), (200, True, "video/mp4"))
+        r = self.c.get(f"/market/vid/{lid}/{vid}", headers=dict(h, Range="bytes=100-199"))
+        self.assertEqual((r.status_code, r.data, r.headers["Content-Range"]), (206, whole[100:200], f"bytes 100-199/{len(whole)}"))
+        r = self.c.get(f"/market/vid/{lid}/{vid}", headers=dict(h, Range="bytes=-10"))
+        self.assertEqual((r.status_code, r.data), (206, whole[-10:]))
+        now = int(time.time())                                                                # as a lot: videos and details come along
+        lot = self.c.post("/auction/admin/lot", headers=h, json={"listing": lid, "no": "20", "start_price": 1000, "starts": now - 5,
+                                                                 "ends": now + 600}).get_json()["lot"]
+        self.assertEqual((lot["videos"][0]["id"], lot["extra"][0]["k"]), (vid, "Sergi"))
+        self.assertEqual(self.c.get(f"/market/vid/{lid}/{vid}", headers={"Range": "bytes=0-"}).status_code, 206)   # public now
+        self.assertEqual(self.c.delete(f"/market/listing/{lid}/video/{vid}", headers=h).status_code, 400)          # kept while in auction
+        self.c.post(f"/auction/admin/lot/{lot['id']}/status", headers=h, json={"status": "cancelled"})
+        self.assertEqual(self.c.delete(f"/market/listing/{lid}/video/{vid}", headers=h).get_json()["item"]["videos"], [])
+        self.assertFalse(L.BUCKET.blob(f"market/{lid}/{vid}.video").exists())
+
     def test_account_deletion(self):
         self.bid("u1", 50_000, **FIRST)
         self.assertEqual(self.c.delete("/market/me", headers=who("u1")).status_code, 400)      # leading an open lot

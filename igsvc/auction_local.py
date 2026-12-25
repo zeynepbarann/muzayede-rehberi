@@ -34,7 +34,9 @@ class Ref:
         self.col.rows[self.id] = copy.deepcopy(d)
 
     def update(self, d):
-        self.col.rows[self.id].update(copy.deepcopy(d))
+        row = self.col.rows[self.id]
+        for k, v in d.items():   # ArrayUnion, as the real database applies it
+            row[k] = (row.get(k) or []) + list(v.values) if type(v).__name__ == "ArrayUnion" else copy.deepcopy(v)
 
     def delete(self):
         self.col.rows.pop(self.id, None)
@@ -83,17 +85,22 @@ def transactional(fn):
 
 class Blob:
     def __init__(self, store, path):
-        self.store, self.path, self.cache_control = store, path, None
+        self.store, self.path, self.name, self.cache_control = store, path, path, None
         self.generation = store.get(path, (0, b""))[0]
+        self.content_type = TYPES.get(path)
+        self.size = len(store[path][1]) if path in store else None
+
+    def compose(self, parts):
+        self.upload_from_string(b"".join(p.download_as_bytes() for p in parts), content_type=self.content_type)
 
     def exists(self):
         return self.path in self.store
 
-    def download_as_bytes(self, if_generation_match=None):
+    def download_as_bytes(self, if_generation_match=None, start=None, end=None):
         gen, raw = self.store[self.path]
         if if_generation_match is not None and gen != if_generation_match:
             raise PreconditionFailed("changed")
-        return raw
+        return raw if start is None else raw[start:(end + 1 if end is not None else None)]
 
     def upload_from_string(self, raw, content_type=None, if_generation_match=None):
         with LOCK:
@@ -101,6 +108,7 @@ class Blob:
             if if_generation_match is not None and gen != if_generation_match:
                 raise PreconditionFailed("changed")
             self.store[self.path] = (gen + 1, raw if isinstance(raw, bytes) else raw.encode())
+            TYPES[self.path] = content_type
 
     def delete(self):
         self.store.pop(self.path, None)
@@ -116,8 +124,11 @@ class Bucket:
     def get_blob(self, path):
         return Blob(self.store, path) if path in self.store else None
 
+    def list_blobs(self, prefix=""):
+        return [Blob(self.store, p) for p in sorted(self.store) if p.startswith(prefix)]
 
-LOCK = threading.Lock()
+
+LOCK, TYPES = threading.Lock(), {}
 DB, BUCKET = Db(), Bucket()
 
 
@@ -182,6 +193,7 @@ def seed(photo=None):
         "description": "Sanatçının “Evvel Zaman İçinde” sergisinde yer almıştır.", "seller_name": "1622 art"})
     for n in ("p1.jpg", "p1.t.jpg"):
         BUCKET.blob(f"market/{LISTING2}/{n}").upload_from_string(photo)
+    DB.collection("market_sellers").document("boss").set({"status": "verified", "name": "1622 art"})
     DB.collection("market_listings").document(LISTING2).set({   # one of the admin's own, to try "Yeni lot" with
         "uid": "boss", "status": "draft", "photos": [{"id": "p1", "w": 1200, "h": 1400}],
         "artist": "Ertuğrul Ateş", "title": "Köy", "year": "2012", "technique": "Tuval üzerine yağlı boya", "size": "100 × 100 cm"})

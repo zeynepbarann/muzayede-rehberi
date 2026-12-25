@@ -23,9 +23,12 @@ only in full after acceptance. DELETE /market/me removes a person's listings, ph
   GET    /market/me                      the member: seller record, plans, own listings, offers received and made
   POST   /market/pdf                     {ids?, title?, owner?, cover?, prices?} → application/pdf (the seller's works on sale, with prices)
   POST   /market/apply                   {name, phone, city, about}
-  POST   /market/listing                 {id?, artist, title, …, buy_price, offers, min_offer} → the listing (a draft at first)
+  POST   /market/listing                 {id?, artist, title, …, extra: [{k, v}], buy_price, offers, min_offer} → the listing (a draft at first)
   POST   /market/listing/<lid>/photo     body: a picture
   DELETE /market/listing/<lid>/photo/<fid>
+  POST   /market/listing/<lid>/video?part=&of=&vid=   body: one piece of a video (8 MB each, 200 MB in all)
+  DELETE /market/listing/<lid>/video/<vid>
+  GET    /market/vid/<lid>/<vid>         a video, public like the photos; answers Range requests
   POST   /market/listing/<lid>/status    {status: active | withdrawn | sold}
   DELETE /market/listing/<lid>
   POST   /market/l/<lid>/offer           {kind: buy | offer, amount?, name, tc, address, city, phone, consent: true}
@@ -44,12 +47,16 @@ from kept import Kept
 ID = re.compile(r"^[0-9a-f]{16}$")
 UID = re.compile(r"^[A-Za-z0-9]{10,128}$")
 MAX_PHOTOS, MAX_BYTES = 20, 25 * 1024 * 1024
+# videos come in pieces (a request to the service may carry 32 MB at most) and are joined in the bucket
+MAX_VIDEOS, VID_PART, VID_PARTS = 3, 8 * 1024 * 1024, 25
+VID = re.compile(r"^[0-9a-f]{16}$")
+MAX_EXTRA = 20   # the seller's own details: any heading with any text
 # plans: how many works a seller may have on sale at once. Prices and payment are to be decided; an admin sets the plan.
 PLANS = {"free": {"name": "Başlangıç", "listings": 3}, "pro": {"name": "Profesyonel", "listings": 50}}
 TEXT = {"artist": 120, "title": 200, "year": 40, "technique": 160, "size": 120, "signature": 160, "edition": 80,
         "condition": 300, "description": 4000, "city": 60}
 PUBLIC = ("artist", "title", "year", "technique", "size", "signature", "edition", "condition", "description", "city",
-          "photos", "buy_price", "offers", "min_offer", "currency", "status", "seller_name", "published")
+          "photos", "videos", "extra", "buy_price", "offers", "min_offer", "currency", "status", "seller_name", "published")
 SELLER_STATES = ("pending", "verified", "rejected", "suspended")
 
 
@@ -63,6 +70,24 @@ class Bad(Exception):
 
 def _txt(v, n):
     return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", str(v or "")).strip()[:n]
+
+
+def _extra(v):
+    """The seller's own details as [{k: heading, v: text}], empty rows dropped."""
+    out = []
+    for r in (v if isinstance(v, list) else [])[:MAX_EXTRA * 2]:
+        if isinstance(r, dict):
+            k, t = _txt(r.get("k"), 60), _txt(r.get("v"), 500)
+            if k or t:
+                out.append({"k": k, "v": t})
+    return out[:MAX_EXTRA]
+
+
+def _video_type(head):
+    """The kind of video a file's first bytes say it is, or None."""
+    if head[4:8] == b"ftyp":
+        return "video/quicktime" if head[8:12] == b"qt  " else "video/mp4"
+    return "video/webm" if head[:4] == b"\x1a\x45\xdf\xa3" else None
 
 
 def _money(v):
@@ -316,6 +341,8 @@ def register(app, member, db, bucket):
             upd["offers"] = bool(d.get("offers"))
         if "min_offer" in d:
             upd["min_offer"] = _money(d.get("min_offer"))
+        if "extra" in d:
+            upd["extra"] = _extra(d.get("extra"))
         upd.update(updated=int(time.time()), seller_name=s.get("name", ""), currency="TL")
         lid = d.get("id")
         if lid:
@@ -364,6 +391,100 @@ def register(app, member, db, bucket):
         ref.update({"photos": cur["photos"]})
         return jsonify(item=mine(lid, cur))
 
+    # ---------- videos: sent in pieces of VID_PART, joined in the bucket when the last one arrives
+    def vparts(lid, vid):
+        return [b for b in bucket().list_blobs(prefix=f"market/{lid}/v/{vid}.")]
+
+    @app.post("/market/listing/<lid>/video")
+    def market_video(lid):
+        """?part=<n>&of=<how many>[&vid=<id from the first answer>], body: that piece of the file."""
+        uid = member(None)
+        verified(uid)
+        ref, cur = own_listing(uid, lid)
+        try:
+            part, of = int(request.args.get("part", "")), int(request.args.get("of", ""))
+        except ValueError:
+            raise Bad("Video okunamadı.")
+        if not 1 <= of <= VID_PARTS or not 0 <= part < of:
+            raise Bad(f"Bir video en fazla {VID_PART * VID_PARTS // (1024 * 1024)} MB olabilir.")
+        data = request.get_data(cache=False)
+        if not data or len(data) > VID_PART or (part < of - 1 and len(data) != VID_PART):
+            raise Bad("Video okunamadı. Yeniden deneyin.")
+        if part == 0:
+            if len(cur.get("videos", [])) >= MAX_VIDEOS:
+                raise Bad(f"Bir esere en fazla {MAX_VIDEOS} video eklenebilir.")
+            kind = _video_type(data[:16])
+            if not kind:
+                raise Bad("Bu dosya bir video gibi görünmüyor. MP4 ya da MOV deneyin.")
+            vid = secrets.token_hex(8)
+        else:
+            vid = request.args.get("vid", "")
+            first = bucket().get_blob(f"market/{lid}/v/{vid}.000") if VID.match(vid) else None
+            if not first:
+                raise Bad("Video yüklemesi bulunamadı. Yeniden deneyin.")
+            kind = first.content_type
+        bucket().blob(f"market/{lid}/v/{vid}.{part:03d}").upload_from_string(data, content_type=kind)
+        if part < of - 1:
+            return jsonify(vid=vid)
+        parts = sorted(vparts(lid, vid), key=lambda b: b.name)
+        if [b.name.rsplit(".", 1)[1] for b in parts] != [f"{i:03d}" for i in range(of)]:
+            raise Bad("Videonun bir parçası eksik. Yeniden yükleyin.")
+        whole = bucket().blob(f"market/{lid}/{vid}.video")
+        whole.content_type = kind
+        whole.compose(parts)
+        for b in parts:
+            b.delete()
+        entry = {"id": vid, "type": kind, "size": sum(b.size or 0 for b in parts)}
+        ref.update({"videos": firestore.ArrayUnion([entry]), "updated": int(time.time())})
+        cur["videos"] = cur.get("videos", []) + [entry]
+        return jsonify(vid=vid, item=mine(lid, cur))
+
+    def drop_video(lid, vid):
+        for b in [bucket().blob(f"market/{lid}/{vid}.video")] + vparts(lid, vid):
+            if b.exists():
+                b.delete()
+
+    @app.delete("/market/listing/<lid>/video/<vid>")
+    def market_unvideo(lid, vid):
+        uid = member(None)
+        ref, cur = own_listing(uid, lid)
+        not_in_auction(cur)
+        if not VID.match(vid):
+            raise Gone
+        drop_video(lid, vid)
+        cur["videos"] = [v for v in cur.get("videos", []) if v["id"] != vid]
+        ref.update({"videos": cur["videos"]})
+        return jsonify(item=mine(lid, cur))
+
+    @app.get("/market/vid/<lid>/<vid>")
+    def market_vid(lid, vid):
+        """A video, in the pieces the player asks for (Range): phones will not play one that cannot be asked for in pieces."""
+        _, d = listing(lid)
+        v = next((v for v in d.get("videos", []) if v["id"] == vid), None)
+        if not v:
+            raise Gone
+        if d.get("status") not in ("active", "reserved", "sold", "auction"):
+            uid, adm = who()
+            if d.get("uid") != uid and not adm:
+                raise Gone
+        blob = bucket().get_blob(f"market/{lid}/{vid}.video")
+        if not blob:
+            raise Gone
+        size, step = blob.size, 4 * 1024 * 1024
+        m = re.fullmatch(r"bytes=(\d*)-(\d*)", request.headers.get("Range", ""))
+        if m and (m.group(1) or m.group(2)):
+            a = int(m.group(1)) if m.group(1) else max(0, size - int(m.group(2)))
+            b = min(int(m.group(2)) if m.group(1) and m.group(2) else size - 1, size - 1, a + step - 1)
+            if a >= size:
+                return Response(status=416, headers={"Content-Range": f"bytes */{size}"})
+            r = Response(blob.download_as_bytes(start=a, end=b), status=206, mimetype=v["type"])
+            r.headers["Content-Range"] = f"bytes {a}-{b}/{size}"
+        else:
+            r = Response((blob.download_as_bytes(start=a, end=min(a + step, size) - 1) for a in range(0, size, step)), mimetype=v["type"])
+            r.headers["Content-Length"] = str(size)
+        r.headers["Accept-Ranges"] = "bytes"
+        return r
+
     @app.post("/market/listing/<lid>/status")
     def market_status(lid):
         uid = member(None)
@@ -401,6 +522,10 @@ def register(app, member, db, bucket):
         return jsonify(ok=True)
 
     def drop_listing(lid, cur, ref):
+        for b in bucket().list_blobs(prefix=f"market/{lid}/v/"):   # pieces of a video that never finished
+            b.delete()
+        for v in cur.get("videos", []):
+            drop_video(lid, v["id"])
         for p in cur.get("photos", []):
             for n in (f"{p['id']}.jpg", f"{p['id']}.t.jpg"):
                 b = bucket().blob(f"market/{lid}/{n}")

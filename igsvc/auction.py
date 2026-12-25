@@ -42,7 +42,7 @@ LOT = re.compile(r"^[0-9a-f]{6}$")
 SITE = "https://1622art.com"
 ART = ("artist", "title", "year", "technique", "size", "signature", "edition", "condition", "description", "seller_name")
 SHOWN = ("no", "starts", "ends", "start_price", "cur", "n", "ext", "commission", "ig_url", "books", "past", "art",
-         "listing", "photos", "status", "closed")
+         "listing", "photos", "videos", "extra", "status", "closed")
 RULES = 1   # the version of the rules a bidder accepted
 
 
@@ -374,6 +374,7 @@ def register(app, member, db, bucket, transactional=None):
             raise Bad("Eserin sanatçısı ya da adı yazılmalı.")
         doc = dict({"commission": None, "ig_url": "", "books": [], "past": []}, **upd)
         doc.update(listing=lst, owner=l.get("uid"), art={k: l.get(k, "") for k in ART}, photos=l.get("photos"),
+                   videos=l.get("videos") or [], extra=l.get("extra") or [],
                    status="live", cur=None, n=0, ext=0, leader=None, leader_max=None, paddles={}, recent=[],
                    created=now, by=uid, listing_was=l.get("status"))
         check(doc, now)
