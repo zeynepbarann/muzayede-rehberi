@@ -1,5 +1,5 @@
 {
- "run": "2026-12-24 21:13",
+ "run": "2026-12-25 03:17",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -1056,7 +1056,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 9,
+   "current_auctions": 8,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/bit-mezat-31"
    ],
@@ -1136,7 +1136,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 16,
+   "current_auctions": 14,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/dunun-dunyasi-369"
    ],
@@ -1516,20 +1516,16 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/more-art-muzayede-457"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Müzayede Plus": {
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/muzayede-plus-437"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Nilart Gallery": {
