@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Müzayede · 16/22 art</title>
+<meta name="description" content="16/22 art müzayedesi: eseri inceleyin, pey verin.">
+<meta property="og:title" content="16/22 art · Müzayede">
+<meta property="og:description" content="Eseri inceleyin, yer aldığı kitapları görün, pey verin.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../favicon.svg?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<!--
+  Müzayede: the light page people reach from Instagram (story link, bio link). One lot: 1622art.com/l/?<lot id>;
+  no id: the open lots; ?yonetim: the admins' screen (open a lot, see who bid, make the Instagram pictures).
+  The service is igsvc/auction.py; it decides every pey. This page only shows what the service says.
+  On this computer: python igsvc/auction_local.py, then http://localhost:8765/l/?dev (made-up sign-in, nothing real).
+-->
+<style>
+:root{--ink:#111;--muted:#666;--line:#ECECEA;--soft:#F5F5F3;--red-bg:#FDECEC;--red:#8F1D1D;--green-bg:#E7F5EE;--green:#0B5D3B}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:inherit}
+[hidden]{display:none!important}
+.wrap{max-width:520px;margin:0 auto;padding:0 16px calc(120px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;height:56px}
+.top a{font-weight:700;font-size:18px;letter-spacing:-.4px;text-decoration:none}
+.top span{font-size:13px;color:var(--muted)}
+.pics{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+.pics::-webkit-scrollbar{display:none}
+.pics img{flex:0 0 100%;width:100%;aspect-ratio:1/.9;object-fit:contain;background:var(--soft);border-radius:20px;scroll-snap-align:center}
+.pics.many img{flex-basis:92%}
+h1{font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-.6px;margin:20px 0 2px}
+.sub{color:var(--muted);margin:0}
+.pill{display:inline-block;background:var(--soft);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;color:var(--muted);margin-top:18px}
+.card{background:var(--soft);border-radius:20px;padding:18px;margin-top:16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lab{font-size:14px;color:var(--muted)}
+.clock{background:var(--ink);color:#fff;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock.off{background:#DDDDDA;color:var(--ink)}
+.price{font-size:38px;line-height:1.15;font-weight:700;letter-spacing:-1.2px;margin-top:6px;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--muted);margin:6px 0 0}
+.ban{border-radius:16px;padding:14px 16px;margin-top:12px;font-size:15px;font-weight:500}
+.ban.red{background:var(--red-bg);color:var(--red)}.ban.green{background:var(--green-bg);color:var(--green)}
+h2{font-size:17px;font-weight:700;letter-spacing:-.2px;margin:32px 0 10px}
+.bid{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.bid:last-child{border-bottom:0}
+.bid small{display:block;color:var(--muted);font-size:13px}
+.bid b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.book{display:flex;gap:14px;align-items:center;background:var(--soft);border-radius:20px;padding:14px;margin-top:10px;text-decoration:none}
+.book img{width:64px;height:84px;object-fit:cover;border-radius:12px;background:#e4e4e1;flex:none}
+.book b{display:block;font-weight:600;line-height:1.3}
+.book small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.book u{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;text-decoration:none}
+dl{margin:0}
+dl div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+dl div:last-child{border-bottom:0}
+dt{color:var(--muted);flex:none}dd{margin:0;text-align:right}
+.desc{font-size:15px;color:#333;white-space:pre-line;margin:12px 0 0}
+.past{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.past:last-child{border-bottom:0}
+.past img{width:52px;height:52px;object-fit:cover;border-radius:12px;background:var(--soft);flex:none}
+.past span{flex:1;min-width:0}.past small{display:block;color:var(--muted);font-size:13px}
+.past b{font-weight:600;white-space:nowrap}
+details{border-top:1px solid var(--line);margin-top:28px;padding-top:4px}
+summary{font-weight:700;font-size:17px;padding:14px 0;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}summary::after{content:"+";font-weight:400;color:var(--muted)}
+details[open] summary::after{content:"−"}
+details ol{margin:0;padding-left:20px;font-size:15px;color:#333}details li{margin-bottom:8px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.bar>div{max-width:488px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:54px;border-radius:16px;background:var(--ink);color:#fff;font-weight:600;font-size:16px;text-decoration:none;transition:opacity .15s,transform .15s}
+.btn:active{transform:scale(.985)}
+.btn.soft{background:var(--soft);color:var(--ink)}
+.btn.slim{height:46px;font-size:15px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.link{font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;transition:opacity .22s}
+.shade.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92dvh;overflow-y:auto;background:#fff;border-radius:28px 28px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));transform:translateY(102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);scrollbar-width:none}
+.sheet.on{transform:none}
+.sheet>div{max-width:480px;margin:0 auto}
+.grip{width:40px;height:4px;border-radius:2px;background:#DADAD7;margin:0 auto 16px}
+.sheet h3{font-size:22px;font-weight:700;letter-spacing:-.4px;margin:0 0 6px}
+.sheet p{margin:0 0 14px;color:var(--muted);font-size:15px}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:14px}
+.seg button{flex:1;height:40px;border-radius:11px;font-weight:600;font-size:15px;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.chips button{height:52px;border-radius:14px;background:var(--soft);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;border:2px solid transparent}
+.chips button.on{border-color:var(--ink);background:#fff}
+label.f{display:block;font-size:13px;color:var(--muted);margin-bottom:12px}
+label.f input{display:block;width:100%;height:52px;margin-top:6px;border:1px solid #DADAD7;border-radius:14px;padding:0 14px;font-size:16px;color:var(--ink);background:#fff;outline:none}
+label.f input:focus{border-color:var(--ink)}
+label.c{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#333;margin:4px 0 16px}
+label.c input{width:20px;height:20px;margin:1px 0 0;accent-color:#111;flex:none}
+.msg{font-size:14px;color:var(--red);min-height:20px;margin:0 0 10px}
+.msg.ok{color:var(--green)}
+.tick{width:56px;height:56px;border-radius:50%;background:var(--green-bg);color:var(--green);display:flex;align-items:center;justify-content:center;margin:6px 0 14px}
+.tick.red{background:var(--red-bg);color:var(--red)}
+.stack{display:flex;flex-direction:column;gap:8px}
+.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.lots{display:grid;gap:14px;margin-top:8px}
+.lotc{display:flex;gap:14px;align-items:center;background:var(--soft);border-radius:20px;padding:12px;text-decoration:none}
+.lotc img{width:92px;height:92px;object-fit:cover;border-radius:14px;background:#e4e4e1;flex:none}
+.lotc b{display:block;font-weight:600;line-height:1.3}.lotc small{display:block;color:var(--muted);font-size:13px}
+.lotc em{display:block;font-style:normal;font-weight:700;margin-top:4px}
+.empty{color:var(--muted);padding:40px 0;text-align:center}
+.skel{background:var(--soft);border-radius:20px;height:320px}
+/* admins */
+.adm label.f input,.adm select{height:46px}
+.adm select{display:block;width:100%;margin-top:6px;border:1px solid #DADAD7;border-radius:14px;padding:0 10px;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two>*{min-width:0}
+.alot{border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:12px}
+.alot .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.alot .acts button,.alot .acts a{height:38px;padding:0 14px;border-radius:12px;background:var(--soft);font-size:14px;font-weight:600;display:inline-flex;align-items:center;text-decoration:none}
+.alot table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.alot td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.bkrow{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:8px}
+.bkrow input[type=number]{width:84px;height:38px;border:1px solid #DADAD7;border-radius:10px;padding:0 8px}
+.dev{position:fixed;top:0;left:0;right:0;background:#FFF3C4;font-size:12px;padding:4px 10px;display:flex;gap:8px;align-items:center;z-index:9}
+.dev select{all:revert;font-size:12px}
+@media (prefers-reduced-motion:reduce){.sheet,.shade,.toast,.btn{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../">16/22</a><span id="topNote">Müzayede</span></div>
+  <main id="main"><div class="skel"></div></main>
+</div>
+<div class="bar" id="bar" hidden><div id="barIn"></div></div>
+<div class="shade" id="shade"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div><div class="grip"></div><div id="sheetIn"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+'use strict';
+const Q=location.search.slice(1).split('&'),DEV=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&Q.includes('dev');
+const API=DEV?'http://localhost:8790':'https://ig-1622-936085250839.europe-west3.run.app',IMG_BASE='https://img-1622-936085250839.europe-west3.run.app';
+const LID=Q.find(x=>/^[0-9a-f]{6}$/.test(x))||'',ADMIN=Q.includes('yonetim'),IN_IG=/Instagram|FBAN|FBAV/.test(navigator.userAgent);
+const FB_CFG={"apiKey":"AIzaSyD2GQHfvoERTudDLG7b5Le7aZPjSsAyXgI","authDomain":"art1622-web.firebaseapp.com","projectId":"art1622-web","appId":"1:431598307265:web:ac436d2edbfa9edfad9140","messagingSenderId":"431598307265"},FBV='10.12.2';
+/* the smallest raise at each price; the same table as igsvc/auction_rules.py, used here only to offer amounts */
+const STEPS=[[10000,500],[50000,1000],[100000,2500],[250000,5000],[500000,10000],[null,25000]];
+const step=p=>STEPS.find(([l])=>l===null||p<l)[1];
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tl=n=>Number(n).toLocaleString('tr-TR')+' TL';
+const pic=(l,p,small)=>`${API}/market/img/${l.listing}/${p.id}${small?'?s=t':''}`;
+const link=id=>`https://1622art.com/l/?${id}`;
+let LOT=null,ME=null,OFF=0,USER=null,pollT=0,toastT=0,after=null,lastExt=0,lateAt=0;
+const now=()=>Date.now()/1000+OFF;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+
+/* ---------- sign-in: Firebase, loaded only when it is needed; on this computer (?dev) a made-up person */
+let FBP=null;
+const fb=()=>FBP||(FBP=Promise.all(['app','auth'].map(m=>import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${m}.js`))).then(([a,u])=>{const auth=u.getAuth(a.initializeApp(FB_CFG));auth.languageCode='tr';return{u,auth}}).catch(e=>{FBP=null;throw e}));
+const devWho=()=>localStorage.getItem('dev_who')||'';
+const waiting=()=>!DEV&&!!USER&&USER.providerData.some(p=>p.providerId==='password')&&!USER.emailVerified;
+async function token(){if(DEV)return devWho()?'dev:'+devWho():'';return USER?USER.getIdToken():''}
+async function api(path,opt={}){const t=await token(),h={...(opt.body?{'Content-Type':'application/json'}:{}),...(t?{Authorization:'Bearer '+t}:{})};
+ let r;try{r=await fetch(API+path,{...opt,headers:h})}catch(e){throw new Error('Bağlantı kurulamadı. İnternetinizi kontrol edip yeniden deneyin.')}
+ const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Bir sorun oluştu. Yeniden deneyin.');return d}
+const authErr=e=>({'auth/invalid-email':'Bu e-posta adresi geçerli görünmüyor.','auth/missing-password':'Şifrenizi yazın.','auth/invalid-credential':'E-posta ya da şifre yanlış.','auth/wrong-password':'E-posta ya da şifre yanlış.','auth/user-not-found':'Bu e-postayla bir hesap yok. “Hesap oluştur”a dokunun.','auth/email-already-in-use':'Bu e-postayla zaten bir hesap var. “Giriş yap”a dokunun.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/admin-restricted-operation':'Yeni üyelik şu an kapalı.','auth/operation-not-allowed':'Bu giriş yolu henüz açılmadı.','auth/too-many-requests':'Çok fazla deneme yapıldı. Biraz sonra yeniden deneyin.','auth/network-request-failed':'Bağlantı kurulamadı.','auth/popup-closed-by-user':'','auth/cancelled-popup-request':'','auth/popup-blocked':'Tarayıcı Google penceresini engelledi. E-posta ile giriş yapın.'}[(e&&e.code)||'']??'Giriş yapılamadı. Yeniden deneyin.');
+async function boot(){if(DEV){devBar();USER=devWho()?{dev:true}:null;return who()}
+ try{const{u,auth}=await fb();u.onAuthStateChanged(auth,x=>{USER=x||null;who()})}catch(e){}}
+async function who(){ME=null;if(ADMIN)return admin();if(USER&&!waiting()&&LID){try{const d=await api(`/auction/l/${LID}/me`);ME=d.me;ME.name=d.name;ME.adm=d.admin}catch(e){}}paint()}
+function devBar(){const d=document.createElement('div');d.className='dev';d.innerHTML='Deneme: gerçek bir şey yok. Kimsiniz? <select><option value="">(girişsiz)</option><option>ayse</option><option>mehmet</option><option>zeynep</option><option value="boss:admin">yönetici</option></select>';
+ const s=d.querySelector('select');s.value=devWho();s.onchange=()=>{localStorage.setItem('dev_who',s.value);location.reload()};document.body.prepend(d);document.body.style.paddingTop='26px'}
+
+/* ---------- sheets */
+function sheet(html){$('sheetIn').innerHTML=html;$('sheet').classList.add('on');$('shade').classList.add('on');$('sheet').scrollTop=0}
+function shut(){$('sheet').classList.remove('on');$('shade').classList.remove('on');clearInterval(verT)}
+$('shade').onclick=shut;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
+const say=(m,ok)=>{const p=$('msg');if(p){p.textContent=m||'';p.classList.toggle('ok',!!ok)}};
+const busy=(b,on)=>{if(b){b.disabled=on}};
+
+function signSheet(){if(DEV){toast('Üstteki listeden bir kişi seçin');return}
+ sheet(`<h3>Giriş yapın</h3><p>Pey vermek için 16/22 hesabınızla giriş yapın ya da bir hesap oluşturun.</p>
+ <label class="f">E-posta<input id="sEm" type="email" autocomplete="email" inputmode="email"></label>
+ <label class="f">Şifre<input id="sPw" type="password" autocomplete="current-password"></label>
+ <p class="msg" id="msg"></p><div class="stack"><button class="btn" id="sIn">Giriş yap</button><button class="btn soft" id="sUp">Hesap oluştur</button>
+ ${IN_IG?'':'<button class="btn soft" id="sG">Google ile devam et</button>'}</div>
+ <p style="margin:14px 0 0;text-align:center"><button class="link" id="sFg">Şifremi unuttum</button></p>
+ ${IN_IG?'<p class="note" style="text-align:center">Instagram içinde Google ile giriş çalışmaz; e-posta ile giriş yapın.</p>':''}`);
+ const em=()=>$('sEm').value.trim(),pw=()=>$('sPw').value,done=()=>{shut();const f=after;after=null;if(waiting())verifySheet();else if(f)setTimeout(f,350)};
+ const run=(b,f)=>async()=>{say('');busy(b,1);try{const x=await fb();USER=(await f(x)).user;await who();done()}catch(e){say(authErr(e))}busy(b,0)};
+ $('sIn').onclick=run($('sIn'),({u,auth})=>u.signInWithEmailAndPassword(auth,em(),pw()));
+ $('sUp').onclick=run($('sUp'),async({u,auth})=>{const c=await u.createUserWithEmailAndPassword(auth,em(),pw());await u.sendEmailVerification(c.user,{url:location.href}).catch(()=>{});return c});
+ if($('sG'))$('sG').onclick=run($('sG'),({u,auth})=>u.signInWithPopup(auth,new u.GoogleAuthProvider()));
+ $('sFg').onclick=async()=>{if(!em())return say('Önce e-posta adresinizi yazın.');try{const{u,auth}=await fb();await u.sendPasswordResetEmail(auth,em(),{url:'https://1622art.com/'});say('Bu e-postayla bir hesap varsa, şifre yenileme bağlantısını gönderdik.',1)}catch(e){say(authErr(e))}}}
+let verT=0;
+function verifySheet(){sheet(`<h3>E-postanızı doğrulayın</h3><p>${esc(USER.email)} adresine bir doğrulama e-postası gönderdik. E-postadaki düğmeye dokunun; bu sayfa kendiliğinden devam eder.</p>
+ <p class="msg" id="msg"></p><div class="stack"><button class="btn soft" id="vAgain">E-postayı yeniden gönder</button><button class="btn soft" id="vOut">Başka hesapla giriş yap</button></div>`);
+ $('vAgain').onclick=async()=>{try{const{u}=await fb();await u.sendEmailVerification(USER,{url:location.href});say('Yeniden gönderdik.',1)}catch(e){say(authErr(e))}};
+ $('vOut').onclick=async()=>{const{u,auth}=await fb();await u.signOut(auth);shut();signSheet()};
+ clearInterval(verT);verT=setInterval(async()=>{try{await USER.reload();if(USER.emailVerified){clearInterval(verT);await USER.getIdToken(true);await who();shut();toast('E-posta adresiniz doğrulandı');setTimeout(bidSheet,350)}}catch(e){}},4000)}
+
+/* ---------- pey */
+const BID={kind:'single',amt:0};
+function bidStart(){if(!USER){after=bidStart;return signSheet()}if(waiting())return verifySheet();bidSheet()}
+function bidSheet(){const l=LOT;if(!l||l.status!=='live')return;const lead=ME&&ME.leading;if(lead)BID.kind='max';
+ const low=lead?Math.max(l.next,(ME.max||0)+step(ME.max||l.cur)):l.next,a=[low];for(let i=0;i<2;i++)a.push(a[i]+step(a[i]));if(!a.includes(BID.amt))BID.amt=a[0];
+ sheet(`<h3>${lead?'Üst sınırınızı yükseltin':'Pey ver'}</h3><p>${lead?`En yüksek pey sizde. Üst sınırınız ${tl(ME.max)}.`:`Güncel pey ${l.cur?tl(l.cur):'yok'}. En düşük pey ${tl(l.next)}.`}</p>
+ ${lead?'':`<div class="seg"><button data-k="single" class="${BID.kind==='single'?'on':''}">Tek pey</button><button data-k="max" class="${BID.kind==='max'?'on':''}">Üst sınır</button></div>`}
+ <div class="chips">${a.map(v=>`<button data-a="${v}" class="${v===BID.amt?'on':''}">${v.toLocaleString('tr-TR')}</button>`).join('')}</div>
+ <label class="f">Başka bir tutar (TL)<input id="bAmt" inputmode="numeric" placeholder="${low.toLocaleString('tr-TR')} ve üzeri"></label>
+ <p class="note" id="bWhy" style="margin:0 0 12px"></p>
+ ${ME&&ME.profile?'':`<label class="f">Adınız ve soyadınız<input id="bName" autocomplete="name"></label><label class="f">Cep telefonunuz<input id="bTel" type="tel" autocomplete="tel" inputmode="tel" placeholder="05XX XXX XX XX"></label>
+ <label class="c"><input type="checkbox" id="bOk"><span>Müzayede kurallarını okudum, kabul ediyorum. Verdiğim pey bağlayıcıdır. Adım ve telefonum yalnızca 16/22 ekibince, bu müzayedeyle ilgili bana ulaşmak için kullanılır; diğer katılımcılara gösterilmez.</span></label>`}
+ <p class="msg" id="msg"></p><button class="btn" id="bGo"></button>`);
+ const amt=()=>{const t=$('bAmt').value.replace(/\D/g,'');return t?Number(t):BID.amt};
+ const draw=()=>{$('bGo').textContent=BID.kind==='max'?`Üst sınırı ${tl(amt())} yap`:`${tl(amt())} pey ver`;
+  $('bWhy').textContent=(BID.kind==='max'?'Üst sınırınızı yalnızca siz görürsünüz. Başkası pey verdikçe sizin adınıza, sınırınıza kadar birer adım artırılır.':'Tutarın tamamı hemen güncel pey olur.')+(l.commission?` Kazanırsanız %${String(l.commission).replace('.',',')} alıcı komisyonu eklenir.`:'');
+  $('sheetIn').querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===BID.kind));$('sheetIn').querySelectorAll('[data-a]').forEach(b=>b.classList.toggle('on',!$('bAmt').value&&Number(b.dataset.a)===BID.amt))};
+ $('sheetIn').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{BID.kind=b.dataset.k;draw()});
+ $('sheetIn').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{BID.amt=Number(b.dataset.a);$('bAmt').value='';draw()});
+ $('bAmt').oninput=()=>{const t=$('bAmt').value.replace(/\D/g,'');$('bAmt').value=t?Number(t).toLocaleString('tr-TR'):'';draw()};draw();
+ $('bGo').onclick=async()=>{say('');const body={amount:amt(),kind:BID.kind};if($('bName')){Object.assign(body,{name:$('bName').value.trim(),phone:$('bTel').value.trim(),accept:$('bOk').checked})}
+  busy($('bGo'),1);try{const d=await api(`/auction/l/${LID}/bid`,{method:'POST',body:JSON.stringify(body)});take(d.lot,d.now);ME={...ME,...d.me};paint();result(d.result)}catch(e){say(e.message);load(true)}busy($('bGo'),0)}}
+function result(r){const l=LOT,back=l.ig_url?`<a class="btn" href="${esc(l.ig_url)}">Instagram’a dön</a>`:'';
+ if(r==='outbid')sheet(`<div class="tick red"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg></div><h3>Peyiniz geçildi</h3><p>Başka bir katılımcının üst sınırı daha yüksek. Güncel pey ${tl(l.cur)}.</p><div class="stack"><button class="btn" id="rAgain">Yeni pey ver: ${tl(l.next)}</button><button class="btn soft" id="rStay">Kapat</button></div>`);
+ else sheet(`<div class="tick"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>${r==='raised'?'Üst sınırınız güncellendi':'En yüksek pey sizde'}</h3><p>${ME.max&&ME.max>l.cur?`Güncel pey ${tl(l.cur)}, üst sınırınız ${tl(ME.max)}. `:`Güncel pey ${tl(l.cur)}. `}Peyiniz geçilirse bu sayfada görürsünüz${DEV?'':' ve e-posta ile haber veririz'}.</p><div class="stack">${back}<button class="btn soft" id="rStay">Eser sayfasında kal</button></div>`);
+ $('rStay').onclick=shut;if($('rAgain'))$('rAgain').onclick=()=>{BID.amt=0;bidSheet()}}
+
+/* ---------- the lot */
+function take(l,srvNow){if(srvNow)OFF=srvNow-Date.now()/1000;if(LOT&&l.ext>lastExt&&l.status==='live')toast('Yeni pey geldi: süre 3 dakika uzadı');lastExt=l.ext||0;
+ if(ME&&ME.paddle){const was=ME.leading;ME.leading=l.leader===ME.paddle;if(was&&!ME.leading){ME.max=null;if(l.status==='live')toast('Peyiniz geçildi')}}LOT=l}
+async function load(force){clearTimeout(pollT);try{const d=await api(`/auction/l/${LID}`);take(d.lot,d.now);paint()}catch(e){if(!LOT)$('main').innerHTML=`<p class="empty">${esc(e.message)}</p>`}
+ const l=LOT;if(!l||l.status!=='live')return;const left=l.ends-now();pollT=setTimeout(load,now()<l.starts?30000:left<300?2000:5000)}
+document.addEventListener('visibilitychange',()=>{if(LID&&!ADMIN){if(document.hidden)clearTimeout(pollT);else load()}});
+const two=n=>String(n).padStart(2,'0');
+function left(s){s=Math.max(0,Math.floor(s));const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?`${d} gün ${h} sa`:h?`${h} sa ${two(m)} dk`:m?`${m} dk ${two(s%60)} sn`:`${s} sn`}
+function when(t){const d=new Date(t*1000),n=new Date(now()*1000),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),k=Math.round((day(d)-day(n))/864e5),hm=two(d.getHours())+'.'+two(d.getMinutes());
+ return(k===0?'bugün':k===1?'yarın':k===-1?'dün':d.toLocaleDateString('tr-TR',{day:'numeric',month:'long'}))+' '+hm}
+const ago=t=>{const s=Math.max(0,now()-t);return s<60?'şimdi':s<3600?Math.floor(s/60)+' dk önce':s<86400?Math.floor(s/3600)+' sa önce':when(t)};
+function clock(){const l=LOT,c=$('clock');if(!l||!c)return;const n=now();if(l.status==='live'&&n>=l.ends){c.textContent='Kapanıyor';return}
+ c.textContent=l.status!=='live'?'Kapandı':n<l.starts?'Başlamadı':left(l.ends-n)+' kaldı';c.classList.toggle('off',l.status!=='live'||n<l.starts)}
+setInterval(()=>{clock();const l=LOT;if(l&&l.status==='live'&&now()>=l.ends+1&&!document.hidden&&Date.now()-lateAt>3000){lateAt=Date.now();load()}},1000);
+function paint(){const l=LOT;if(!l||ADMIN)return;const a=l.art||{},live=l.status==='live',open=live&&now()>=l.starts&&now()<l.ends,mine=ME&&ME.paddle,lead=mine&&l.leader===ME.paddle;
+ document.title=`${a.artist||a.title||'Eser'} · Lot ${l.no} · 16/22 art`;
+ const ended={ended:'Müzayede kapandı',sold:'Satıldı',unsold:'Müzayede kapandı',cancelled:'Bu müzayede iptal edildi'}[l.status];
+ const ban=!mine?'':live?(lead?`<div class="ban green">En yüksek pey sizde${ME.max&&ME.max>l.cur?`. Üst sınırınız ${tl(ME.max)}`:''}.</div>`:`<div class="ban red">Peyiniz geçildi. Güncel pey ${tl(l.cur)}.</div>`):l.status==='cancelled'?'':lead?'<div class="ban green">Müzayedeyi kazandınız. Ödeme ve teslimat için sizinle iletişime geçeceğiz.</div>':'';
+ const info=[['Sanatçı',a.artist],['Eser',a.title],['Yıl',a.year],['Teknik',a.technique],['Ölçü',a.size],['İmza',a.signature],['Edisyon',a.edition],['Durum',a.condition]].filter(r=>r[1]);
+ const keep=$('pics')&&$('pics').dataset.k===l.listing+l.photos.length;
+ const html=`<span class="pill">Lot ${esc(l.no)}</span><h1>${esc(a.artist||a.title||'Eser')}</h1>${a.artist&&a.title?`<p class="sub">${esc(a.title)}${a.year?', '+esc(a.year):''}</p>`:''}
+ <div class="card"><div class="row"><span class="lab">${l.cur?(live?'Güncel pey':'Son pey'):'Açılış fiyatı'}</span><span class="clock" id="clock"></span></div>
+ <div class="price">${tl(l.cur||l.start_price)}</div>
+ <p class="note">${ended?esc(ended)+'. ':''}${l.n?`${l.n} pey, açılış ${tl(l.start_price)}. `:live?'Henüz pey yok. ':''}${live?(now()<l.starts?`Başlangıç: ${when(l.starts)}. `:'')+`Kapanış: ${when(l.ends)}.`:''}${!live&&l.leader&&l.status!=='cancelled'?` En yüksek pey: Katılımcı ${l.leader}${lead?' (siz)':''}.`:''}</p></div>${ban}
+ ${l.bids.length?`<h2>Son peyler</h2><div>${l.bids.map(b=>`<div class="bid"><span>Katılımcı ${b.p}${mine&&b.p===ME.paddle?' (siz)':''}<small>${ago(b.at)}${b.auto?' · üst sınırdan otomatik':''}</small></span><b>${tl(b.amt)}</b></div>`).join('')}</div>`:''}
+ ${l.books&&l.books.length?`<h2>Yer aldığı kitaplar</h2>${l.books.map(b=>`<a class="book" href="${IMG_BASE}/b/${esc(b.id)}.pdf${b.p?'#page='+b.p:''}" target="_blank" rel="noopener">${b.c?`<img src="${IMG_BASE}/t/${esc(b.c)}.jpg" alt="" loading="lazy">`:''}<span><b>${esc(b.t)}</b><small>${esc([b.pub,b.y].filter(Boolean).join(', '))}${b.p?` · sayfa ${b.p}`:''}</small><u>${b.p?'Sayfayı aç':'Kitabı aç'}</u></span></a>`).join('')}`:''}
+ <h2>Eser bilgisi</h2><dl>${info.map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${a.description?`<p class="desc">${esc(a.description)}</p>`:''}
+ ${l.past&&l.past.length?`<h2>Sanatçının son müzayedeleri</h2><div>${l.past.map(p=>`<div class="past">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span>${esc(p.t)}<small>${esc([p.s,p.date].filter(Boolean).join(' · '))}</small></span><b>${tl(p.price)}</b></div>`).join('')}</div>`:''}
+ <details><summary>Müzayede kuralları</summary><ol><li>Verilen her pey bağlayıcıdır ve geri alınamaz.</li><li>En düşük artış fiyata göre değişir; şu an ${tl(l.step)}.</li><li>“Üst sınır” verirseniz yalnızca gerektiği kadarı görünür; başkası pey verdikçe sizin adınıza sınırınıza kadar artırılır. Eşit iki sınırda önce verilen geçerlidir.</li><li>Son 3 dakikada pey gelirse kapanış 3 dakika uzar.</li>${l.commission?`<li>Kazanan pey üzerine %${String(l.commission).replace('.',',')} alıcı komisyonu eklenir.</li>`:''}<li>Site üzerinden ödeme alınmaz. Müzayede kapandığında en yüksek peyi veren katılımcıyla 16/22 iletişime geçer.</li></ol></details>`;
+ if(keep)$('body').innerHTML=html;else $('main').innerHTML=`<div class="pics${l.photos.length>1?' many':''}" id="pics" data-k="${l.listing+l.photos.length}">${l.photos.map((p,i)=>`<img src="${pic(l,p)}" alt="${esc([a.artist,a.title].filter(Boolean).join(', '))}" ${i?'loading="lazy"':''}>`).join('')}</div><div id="body">${html}</div>`;
+ clock();const ig=l.ig_url?`<a class="btn soft slim" href="${esc(l.ig_url)}">Instagram’a dön</a>`:'';
+ $('bar').hidden=false;$('barIn').innerHTML=(open?(ME&&ME.owner?'':`<button class="btn" id="go">${lead?'Üst sınırı yükselt':`Pey ver: ${tl(l.next)}`}</button>`):'')+ig+(!open&&!ig?'<a class="btn soft slim" href="./">Açık müzayedeler</a>':'');
+ if($('go'))$('go').onclick=bidStart;if(ME&&ME.adm)$('topNote').innerHTML='<a class="link" href="./?yonetim'+(DEV?'&dev':'')+'">Yönetim</a>'}
+
+/* ---------- no lot in the address: the open ones */
+async function list(){try{const d=await api('/auction');OFF=d.now-Date.now()/1000;const it=d.items;
+ $('main').innerHTML=`<h1>Müzayede</h1><p class="sub">16/22 art’ın açık müzayedeleri.</p>`+(it.length?`<div class="lots" style="margin-top:20px">${it.map(l=>`<a class="lotc" href="./?${l.id}${DEV?'&dev':''}"><img src="${pic(l,l.photos[0],1)}" alt="" loading="lazy"><span><small>Lot ${esc(l.no)} · ${l.status==='live'?(now()<l.starts?'başlangıç '+when(l.starts):left(l.ends-now())+' kaldı'):'kapandı'}</small><b>${esc(l.art.artist||l.art.title)}</b><small>${esc(l.art.artist?l.art.title:'')}</small><em>${tl(l.cur||l.start_price)}</em></span></a>`).join('')}</div>`:'<p class="empty">Şu an açık bir müzayede yok.</p>')}catch(e){$('main').innerHTML=`<p class="empty">${esc(e.message)}</p>`}}
+
+/* ---------- admins: ./?yonetim */
+const norm=s=>(s||'').toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+const akey=s=>norm((s||'').replace(/\(.*?\)/g,' ').replace(/[`'’ʼ]/g,'')).replace(/\d+/g,' ').replace(/\s+/g,' ').trim();
+const getJ=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
+const ST={live:'Açık',ended:'Kapandı',sold:'Satıldı',unsold:'Satılmadı',cancelled:'İptal'};
+const A={lots:[],mine:[],books:[],past:[],mail:false};
+async function admin(){document.body.classList.add('adm');$('topNote').textContent='Yönetim';
+ if(!USER){$('main').innerHTML='<h1>Müzayede yönetimi</h1><p class="sub">Yönetici hesabınızla giriş yapın.</p><p style="margin-top:20px"><button class="btn" id="aIn">Giriş yap</button></p>';$('aIn').onclick=()=>{after=null;signSheet()};return}
+ try{const[d,m]=await Promise.all([api('/auction/admin'),api('/market/me')]);OFF=d.now-Date.now()/1000;A.lots=d.lots;A.mail=d.mail;A.mine=(m.listings||[]).filter(x=>['draft','active','withdrawn'].includes(x.status)&&(x.photos||[]).length)}
+ catch(e){$('main').innerHTML=`<h1>Müzayede yönetimi</h1><p class="empty">${esc(e.message)}</p>`;return}
+ const loc=t=>{const d=new Date(t*1000);return`${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`},n=Date.now()/1000;
+ $('main').innerHTML=`<h1>Müzayede yönetimi</h1><p class="sub">Bir lot açın, bağlantısını Instagram’da paylaşın, peyleri izleyin.</p>
+ ${A.mail?'':'<div class="ban red">E-posta hesabı ayarlı değil: peyi geçilenlere ve kazanana e-posta gitmez. (igsvc/MUZAYEDE.md)</div>'}
+ <h2>Yeni lot</h2>${A.mine.length?`<label class="f">Eser (Satış’taki eserleriniz)<select id="nL"><option value="">Seçin</option>${A.mine.map(x=>`<option value="${x.id}">${esc([x.artist,x.title].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>
+ <div class="two"><label class="f">Lot no<input id="nNo" inputmode="numeric"></label><label class="f">Açılış fiyatı (TL)<input id="nP" inputmode="numeric"></label></div>
+ <label class="f">Başlangıç<input id="nS" type="datetime-local" value="${loc(n)}"></label><label class="f">Kapanış<input id="nE" type="datetime-local" value="${loc(n+3*86400)}"></label>
+ <div class="two"><label class="f">Alıcı komisyonu (%)<input id="nC" inputmode="decimal" placeholder="boş: yazılmaz"></label><label class="f">Instagram gönderisi<input id="nIg" inputmode="url" placeholder="https://www.instagram.com/p/…"></label></div>
+ <div id="nBk"></div><p class="msg" id="msg"></p><button class="btn" id="nGo">Lotu aç</button>`:'<p class="note">Önce sitede Satış bölümünde, fotoğraflı bir eser kaydedin (taslak olabilir). Sonra burada lot olarak açın.</p>'}
+ <h2>Lotlar</h2>${A.lots.length?A.lots.map(l=>`<div class="alot" data-id="${l.id}"><div class="row"><b>Lot ${esc(l.no)} · ${esc([l.art.artist,l.art.title].filter(Boolean).join(' · '))}</b><span class="lab">${ST[l.status]||''}</span></div>
+ <p class="note">${l.cur?tl(l.cur)+`, ${l.n} pey, ${l.bidders} katılımcı`:'Pey yok, açılış '+tl(l.start_price)}. Kapanış: ${when(l.ends)}.</p><p class="note" style="word-break:break-all">${link(l.id)}</p>
+ <div class="acts"><button data-do="copy">Bağlantıyı kopyala</button><a href="./?${l.id}${DEV?'&dev':''}">Sayfayı aç</a><button data-do="story">Story görseli</button><button data-do="post">Gönderi görseli</button><button data-do="who">Peyler ve kişiler</button>
+ ${l.status==='live'?'<button data-do="cancelled">İptal et</button>':''}${['ended','unsold'].includes(l.status)&&l.leader?'<button data-do="sold">Satıldı</button>':''}${['ended','sold'].includes(l.status)?'<button data-do="unsold">Satılmadı</button>':''}</div><div class="more"></div></div>`).join(''):'<p class="note">Henüz lot yok.</p>'}`;
+ if($('nL')){$('nL').onchange=suggest;$('nGo').onclick=create}
+ $('main').querySelectorAll('.alot').forEach(el=>{const l=A.lots.find(x=>x.id===el.dataset.id);el.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>act(l,b.dataset.do,el))})}
+/* the books the artist is in, and their latest auction results, offered ready to tick */
+async function suggest(){const x=A.mine.find(m=>m.id===$('nL').value),box=$('nBk');A.books=[];A.past=[];box.innerHTML='';if(!x||!x.artist)return;const k=akey(x.artist);
+ const[bi,pi]=await Promise.all([getJ('../data/books/index.json'),getJ('../data/artist_index.json')]);
+ const bk=bi&&bi[k]?await getJ(`../data/books/${bi[k]}.json`):null;A.books=bk?(bk.books||[]).map(b=>{const w=(bk.works||[]).find(w=>w.b===b.id&&x.title&&norm(w.t)===norm(x.title));return{id:b.id,t:b.t,pub:b.pub,y:b.y,c:b.c,p:w?w.p:0,on:!!w}}):[];
+ const ent=pi&&pi.artists&&pi.artists['k:'+k],sh=ent?await getJ(`../data/artist/${ent[0]}.json`):null;
+ A.past=(sh||[]).filter(r=>r.currency==='TL'&&r.history&&r.history.length&&r.history[r.history.length-1][1]>0).sort((a,b)=>(b.end_date||'').localeCompare(a.end_date||'')).slice(0,4).map(r=>({t:(r.description||'').slice(0,80),s:(r.site||'').replace(/^muzayedeapp: /,''),price:r.history[r.history.length-1][1],date:(r.end_date||'').slice(0,10),img:r.image||''}));
+ box.innerHTML=(A.books.length?`<p class="lab" style="margin:4px 0 8px">Yer aldığı kitaplar (işaretleyin, sayfa numarasını yazın)</p>${A.books.map((b,i)=>`<div class="bkrow"><input type="checkbox" data-b="${i}" ${b.on?'checked':''}><span style="flex:1">${esc(b.t)}${b.y?', '+esc(b.y):''}</span><input type="number" min="0" data-p="${i}" value="${b.p||''}" placeholder="sayfa"></div>`).join('')}`:'<p class="note" style="margin-bottom:12px">Bu sanatçı için sitede kayıtlı kitap yok.</p>')+
+ (A.past.length?`<label class="c"><input type="checkbox" id="nPast" checked><span>Sanatçının son ${A.past.length} müzayede kaydını sayfada göster</span></label>`:'')}
+async function create(){say('');const ts=id=>Math.floor(new Date($(id).value).getTime()/1000);
+ const books=A.books.map((b,i)=>({...b,on:document.querySelector(`[data-b="${i}"]`).checked,p:Number(document.querySelector(`[data-p="${i}"]`).value)||0})).filter(b=>b.on);
+ const body={listing:$('nL').value,no:$('nNo').value.trim(),start_price:$('nP').value,starts:ts('nS'),ends:ts('nE'),commission:$('nC').value.trim(),ig_url:$('nIg').value.trim(),books,past:$('nPast')&&$('nPast').checked?A.past:[]};
+ busy($('nGo'),1);try{await api('/auction/admin/lot',{method:'POST',body:JSON.stringify(body)});toast('Lot açıldı');admin()}catch(e){say(e.message);busy($('nGo'),0)}}
+async function act(l,what,el){const more=el.querySelector('.more');
+ if(what==='copy'){try{await navigator.clipboard.writeText(link(l.id));toast('Bağlantı kopyalandı')}catch(e){toast(link(l.id))}return}
+ if(what==='story'||what==='post')return card(l,what);
+ if(what==='who'){try{const d=await api(`/auction/admin/lot/${l.id}`);more.innerHTML=`${d.limit?`<p class="note">En yüksek peyin üst sınırı: ${tl(d.limit)} (yalnızca yöneticiler görür)</p>`:''}<table>${d.people.map(p=>`<tr><td>Katılımcı ${p.paddle}${p.leader?' · en yüksek':''}</td><td>${esc(p.name)}<br>${esc(p.phone)}<br>${esc(p.email)}</td></tr>`).join('')||'<tr><td>Henüz katılımcı yok.</td></tr>'}</table><table>${d.bids.map(b=>`<tr><td>Katılımcı ${b.paddle}</td><td>${tl(b.amount)}${b.limit?' (üst sınır)':b.auto?' (otomatik)':''}</td><td>${new Date(b.at*1000).toLocaleString('tr-TR')}</td></tr>`).join('')}</table>`}catch(e){toast(e.message)}return}
+ const q={cancelled:'Lot iptal edilsin mi? Verilen peyler geçersiz olur.',sold:'Lot “satıldı” olarak işaretlensin mi?',unsold:'Lot “satılmadı” olarak işaretlensin mi? Eser Satış’ta “yayında değil” olur.'}[what];
+ if(!confirm(q))return;try{await api(`/auction/admin/lot/${l.id}/status`,{method:'POST',body:JSON.stringify({status:what})});admin()}catch(e){toast(e.message)}}
+/* the picture for Instagram: story 1080×1920 (room left for the link sticker) or post 1080×1350 */
+async function draw(l,kind){const W=1080,H=kind==='story'?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),a=l.art;
+ await Promise.all(['700 60px Inter','500 40px Inter','600 34px Inter'].map(f=>document.fonts.load(f)));
+ const img=await createImageBitmap(await(await fetch(pic(l,l.photos[0]))).blob());
+ g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#111';g.textBaseline='alphabetic';
+ const top=kind==='story'?270:70;g.font='700 44px Inter';g.fillText('16/22',80,top);g.font='500 34px Inter';g.fillStyle='#666';g.textAlign='right';g.fillText('Müzayede · Lot '+l.no,W-80,top);g.textAlign='left';
+ const bx=80,by=top+50,bw=W-160,bh=kind==='story'?720:700,s=Math.min(bw/img.width,bh/img.height),iw=img.width*s,ih=img.height*s,ix=bx+(bw-iw)/2,iy=by+(bh-ih)/2;
+ g.save();g.beginPath();g.roundRect(bx,by,bw,bh,40);g.fillStyle='#F5F5F3';g.fill();g.clip();g.drawImage(img,ix,iy,iw,ih);g.restore();
+ const fit=(t,font,max)=>{g.font=font;while(g.measureText(t).width>max&&t.length>4)t=t.slice(0,-2).trimEnd()+'…';return t};let y=by+bh+90;
+ g.fillStyle='#111';g.fillText(fit(a.artist||a.title||'',`700 60px Inter`,bw),bx,y);if(a.artist&&a.title){y+=58;g.fillStyle='#666';g.fillText(fit([a.title,a.year].filter(Boolean).join(', '),'500 38px Inter',bw),bx,y)}
+ if(kind==='story'&&(a.technique||a.size)){y+=52;g.fillStyle='#666';g.fillText(fit([a.technique,a.size].filter(Boolean).join(' · '),'500 32px Inter',bw),bx,y)}
+ y+=kind==='story'?70:50;g.beginPath();g.roundRect(bx,y,bw,kind==='story'?190:170,36);g.fillStyle='#F5F5F3';g.fill();
+ g.fillStyle='#666';g.font='500 30px Inter';g.fillText('Açılış fiyatı',bx+40,y+62);g.textAlign='right';g.fillText('Kapanış',W-bx-40,y+62);
+ g.fillStyle='#111';g.font='700 56px Inter';g.textAlign='left';g.fillText(tl(l.start_price),bx+40,y+132);g.font='600 38px Inter';g.textAlign='right';
+ const d=new Date(l.ends*1000);g.fillText(d.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+' '+two(d.getHours())+'.'+two(d.getMinutes()),W-bx-40,y+128);g.textAlign='center';
+ g.fillStyle='#111';g.font='600 34px Inter';g.fillText(kind==='story'?'Pey vermek için bağlantıya dokunun':'Pey vermek için profildeki bağlantıya dokunun',W/2,kind==='story'?y+270:H-60);
+ return c}
+async function card(l,kind){toast('Görsel hazırlanıyor');try{const c=await draw(l,kind),u=URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/png'))),x=document.createElement('a');x.href=u;x.download=`1622-lot-${l.no}-${kind}.png`;document.body.append(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(e){toast('Görsel hazırlanamadı')}}
+
+if(ADMIN){boot()}else if(LID){load();boot()}else{list();if(DEV)devBar()}
+</script>
+</body>
+</html>

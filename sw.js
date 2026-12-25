@@ -15,6 +15,7 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const r = e.request;
   if (r.method !== "GET" || r.mode !== "navigate") return;
+  if (new URL(r.url).pathname.startsWith("/l/")) return;   // the auction page (l/) is its own page, never the shell
   e.respondWith(fetch(r).then(res => {
     const copy = res.clone();
     caches.open(CACHE).then(c => c.put("./", copy)).catch(() => {});

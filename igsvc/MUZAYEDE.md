@@ -1,0 +1,65 @@
+# Müzayede (pey from Instagram): what it is and how to switch it on
+
+A pilot. People tap a link on Instagram (story link sticker, or the link in the bio), land on a light page for one
+lot, and give a pey there. Closing Instagram's built-in browser puts them back where they were on Instagram.
+
+| Piece | File |
+|---|---|
+| The page (one lot, the list of open lots, the admins' screen) | `l/index.html` → `1622art.com/l/?<lot id>`, `1622art.com/l/`, `1622art.com/l/?yonetim` |
+| The service: lots, peys, who sees what | `igsvc/auction.py` |
+| The bidding rules, alone | `igsvc/auction_rules.py` |
+| E-mails ("peyiniz geçildi", "kazandınız") | `igsvc/mailer.py` |
+| Tests, and a stand-in service for this computer | `igsvc/test_auction.py`, `igsvc/auction_local.py` |
+
+## The rules as built
+
+- Every pey is binding. The smallest raise depends on the price: under 10.000 TL → 500, under 50.000 → 1.000,
+  under 100.000 → 2.500, under 250.000 → 5.000, under 500.000 → 10.000, above → 25.000 (`STEPS` in `auction_rules.py`;
+  the same table is in `l/index.html` for the amounts it offers, change both).
+- "Üst sınır": only what is needed is shown; the rest answers other peys automatically. Equal limits: the earlier one leads.
+- A pey in the last 3 minutes moves the closing 3 minutes on (`EXTEND`).
+- Bidders are shown as "Katılımcı 1, 2, …". Their name, phone and e-mail are seen only by admins.
+- The first pey asks for name, mobile number and acceptance of the rules. The phone number is **not** checked by SMS.
+- No payment on the site. At closing the admin sees the winner's details and marks the lot sold or unsold.
+- A work in an auction leaves Satış (status "auction") and cannot be deleted until the lot is closed.
+
+## Before going live
+
+1. **Deploy `ig-1622`** the way it is normally deployed. The Dockerfile already copies the three new files.
+2. **Push the site** (`l/index.html`, `sw.js`, `index.html`, `template.html`).
+3. **Who can bid.** The site is closed to new members, and the lot page signs people in with the same accounts. Until
+   new sign-ups are allowed in Firebase (Authentication → Settings → User actions), only existing members can give a
+   pey; others see "Yeni üyelik şu an kapalı". Allowing sign-ups also lets those people into the rest of the site.
+4. **E-mails.** Without a mail account nobody is e-mailed (the page still shows "Peyiniz geçildi"). Set on the service:
+   `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` (any provider with SMTP on port 465; `SMTP_PORT` to change it),
+   and `ADMIN_MAIL` for the "lot kapandı" note. Keep the password in Secret Manager, as the other secrets are.
+5. **Legal.** The rules text on the page, the commission line, distance-selling/withdrawal rights, permits for running
+   an auction online and the KVKK notice for name and phone have not been checked by a lawyer.
+
+## Running a lot
+
+1. In Satış on the site, save the work with its photos (a draft is enough) from an admin account.
+2. Open `1622art.com/l/?yonetim`, choose the work, give it a lot number, opening price, start and closing time,
+   commission (empty: not mentioned), and the Instagram post's address (for the "Instagram'a dön" button).
+   Tick the books the work is printed in and type the page; the artist's latest auction records are offered too.
+3. "Story görseli" / "Gönderi görseli" download a picture for Instagram. Add the lot's address as the story's link
+   sticker. (Links in captions cannot be tapped on Instagram.)
+4. "Peyler ve kişiler" shows every pey and the bidders' contact details. After closing: "Satıldı" or "Satılmadı".
+
+## Trying it on this computer
+
+```
+pip install flask google-cloud-firestore google-cloud-storage pillow
+python igsvc/test_auction.py
+python igsvc/auction_local.py          # a stand-in service: memory only, made-up sign-in
+python -m http.server 8765             # in the repository folder
+```
+
+Then open `http://localhost:8765/l/?dev` and pick who you are in the yellow bar at the top.
+
+## Not built yet
+
+- SMS: phone sign-in and "peyiniz geçildi" by text (needs Firebase phone sign-in or an SMS provider, both paid).
+- "PEY" comment on a post → automatic DM with the link (needs Meta messaging permission and app review).
+- A link preview with the work's own picture (the page is one static file, so every lot shares one preview).
+- Collecting T.C. kimlik no and address from the winner on the site; for now the admin contacts them.

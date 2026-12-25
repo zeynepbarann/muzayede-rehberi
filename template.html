@@ -3738,7 +3738,7 @@ const satTL=n=>n?Number(n).toLocaleString('tr-TR')+' TL':'';
 const satSrc=(lid,fid,small)=>IG_API+`/market/img/${lid}/${fid}${small?'?s=t':''}`;
 const satTc=t=>{if(!/^[1-9]\d{10}$/.test(t))return false;const d=[...t].map(Number),o=d[0]+d[2]+d[4]+d[6]+d[8],e=d[1]+d[3]+d[5]+d[7];return(o*7-e)%10===d[9]&&d.slice(0,10).reduce((a,b)=>a+b,0)%10===d[10]};
 const satGet=async p=>{if(ACCT)return colApi(p);const r=await fetch(IG_API+p);if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||'Bağlantı kurulamadı.')}return r.json()};
-const SATST={draft:['Taslak','dr'],active:['Satışta',''],reserved:['Ayrıldı',''],sold:['Satıldı',''],withdrawn:['Yayında değil','dr']};
+const SATST={draft:['Taslak','dr'],active:['Satışta',''],reserved:['Ayrıldı',''],sold:['Satıldı',''],withdrawn:['Yayında değil','dr'],auction:['Müzayedede','']};
 /* a photo: published works load straight from the service; a seller's drafts need their sign-in */
 function satPic(el){const{sl,sf,ss,sp}=el.dataset;if(sp=='1'){el.src=satSrc(sl,sf,ss=='1');return}const k=sl+'/'+sf+ss;let p=SATBLOB.get(k);if(!p){p=colApi(`/market/img/${sl}/${sf}${ss=='1'?'?s=t':''}`,{},true).then(b=>URL.createObjectURL(b));p.catch(()=>SATBLOB.delete(k));SATBLOB.set(k,p)}p.then(u=>{if(el.isConnected)el.src=u}).catch(()=>{})}
 const satImg=(x,p,small,alt)=>p?`<img alt="${esc(alt||'')}" loading="lazy" data-sl="${x.id}" data-sf="${p.id}" data-ss="${small?1:0}" data-sp="${['active','reserved','sold'].includes(x.status)?1:0}">`:'';

@@ -963,6 +963,9 @@ collection.register(app, member, db, bucket)
 import market  # Satış: works for sale by approved sellers, buy now or make an offer
 market.register(app, member, db, bucket)
 
+import auction  # Müzayede: lots the site puts up for bidding, reached from Instagram (l/index.html)
+auction.register(app, member, db, bucket)
+
 
 @app.get("/")
 def health():

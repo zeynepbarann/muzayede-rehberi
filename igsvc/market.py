@@ -138,6 +138,11 @@ def register(app, member, db, bucket):
             raise Gone
         return ref, d
 
+    def not_in_auction(d):
+        """A work that is a lot in Müzayede (auction.py) keeps its photos and its place until the lot is closed."""
+        if d.get("status") == "auction":
+            raise Bad("Bu eser müzayedede. Müzayede kapanmadan silinemez ya da durumu değiştirilemez.")
+
     def public(lid, d):
         return dict({k: d[k] for k in PUBLIC if k in d}, id=lid)
 
@@ -186,7 +191,7 @@ def register(app, member, db, bucket):
         _, d = listing(lid)
         if not any(p["id"] == fid for p in d.get("photos", [])):
             raise Gone
-        open_ = d.get("status") in ("active", "reserved", "sold")
+        open_ = d.get("status") in ("active", "reserved", "sold", "auction")
         if not open_:
             uid, adm = who()
             if d.get("uid") != uid and not adm:
@@ -350,6 +355,7 @@ def register(app, member, db, bucket):
     def market_unphoto(lid, fid):
         uid = member(None)
         ref, cur = own_listing(uid, lid)
+        not_in_auction(cur)
         for n in (f"{fid}.jpg", f"{fid}.t.jpg"):
             b = bucket().blob(f"market/{lid}/{n}")
             if b.exists():
@@ -362,6 +368,7 @@ def register(app, member, db, bucket):
     def market_status(lid):
         uid = member(None)
         ref, cur = own_listing(uid, lid)
+        not_in_auction(cur)
         want = (request.get_json(silent=True) or {}).get("status")
         if want not in ("active", "withdrawn", "sold"):
             raise Bad("Geçersiz durum.")
@@ -389,6 +396,7 @@ def register(app, member, db, bucket):
     def market_delete(lid):
         uid = member(None)
         ref, cur = own_listing(uid, lid)
+        not_in_auction(cur)
         drop_listing(lid, cur, ref)
         return jsonify(ok=True)
 

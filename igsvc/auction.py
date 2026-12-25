@@ -1,0 +1,441 @@
+"""Müzayede: works the site itself puts up for bidding, reached from Instagram (the light page l/index.html).
+
+A PILOT: only admins open a lot, no money moves through the site, and the winner and the seller finish the sale
+themselves. The flow:
+
+  1. An admin turns a Satış listing (market.py; its photos and details) into a lot: lot number, opening price, opening
+     and closing time, buyer's commission, the Instagram post it belongs to, the books the work is printed in.
+     The listing leaves Satış while it is in the auction (status "auction").
+  2. Anyone can open the lot. To give a pey a visitor signs in and, the first time, gives their name and mobile number
+     and accepts the rules. They are shown to others only as "Katılımcı 3" (a number per lot).
+  3. The rules are auction_rules.py: every pey is an upper limit, the smallest step depends on the price, a pey in the
+     last three minutes moves the closing time. The pey is decided inside one database transaction, so two people
+     pressing at the same moment are put in order by the server, never by their phones.
+  4. When the leader changes, the one who lost the lead gets an e-mail (mailer.py, when a mail account is set); the
+     page says "Peyiniz geçildi" either way. At closing the winner and ADMIN_MAIL are told.
+  5. The admin sees who won, with name, phone and e-mail, and marks the lot sold or unsold.
+
+Reading is cheap on purpose: what everyone sees of a lot is kept as a file in the bucket (kept.py), worked out again
+only after a pey or every 30 seconds, and each instance remembers it for 2 seconds. A page that asks every few
+seconds therefore costs no database reads.
+
+  GET    /auction                         public: open lots and the ones that closed in the last two weeks
+  GET    /auction/l/<id>                  public: one lot (price, last peys, closing time, details)
+  GET    /auction/l/<id>/me               the signed-in visitor's own place in it (number, limit, leading or not)
+  POST   /auction/l/<id>/bid              {amount, kind: single | max, name?, phone?, accept?}
+  GET    /auction/admin                   admins: every lot
+  GET    /auction/admin/lot/<id>          admins: one lot with every pey and the bidders' contact details
+  POST   /auction/admin/lot               admins: open a lot {listing, no, start_price, starts, ends, …} or change one {id, …}
+  POST   /auction/admin/lot/<id>/status   admins: {status: cancelled | sold | unsold}
+  DELETE /market/me (account deletion) also removes the person's bidder record; refused while they lead an open lot.
+"""
+import os, re, secrets, time
+
+from flask import jsonify, request
+
+import auction_rules as rules
+import mailer
+from kept import Kept
+from market import Bad, Gone, _money, _txt, phone_tr
+
+LOT = re.compile(r"^[0-9a-f]{6}$")
+SITE = "https://1622art.com"
+ART = ("artist", "title", "year", "technique", "size", "signature", "edition", "condition", "description", "seller_name")
+SHOWN = ("no", "starts", "ends", "start_price", "cur", "n", "ext", "commission", "ig_url", "books", "past", "art",
+         "listing", "photos", "status", "closed")
+RULES = 1   # the version of the rules a bidder accepted
+
+
+def _when(v):
+    try:
+        t = int(v)
+    except (TypeError, ValueError):
+        raise Bad("Tarih ve saat okunamadı.")
+    if not 1_600_000_000 < t < 4_000_000_000:
+        raise Bad("Tarih ve saat okunamadı.")
+    return t
+
+
+def _pct(v):
+    if v in (None, ""):
+        return None
+    try:
+        p = round(float(str(v).replace(",", ".")), 2)
+    except ValueError:
+        raise Bad("Komisyon oranı okunamadı.")
+    if not 0 <= p <= 50:
+        raise Bad("Komisyon oranı 0 ile 50 arasında olmalı.")
+    return p
+
+
+def _ig(v):
+    v = _txt(v, 300)
+    if v and not re.match(r"^https://(www\.)?instagram\.com/[\w./?=&%-]+$", v):
+        raise Bad("Instagram bağlantısı https://www.instagram.com/ ile başlamalı.")
+    return v
+
+
+def _books(v):
+    out = []
+    for b in (v or [])[:6]:
+        if not isinstance(b, dict) or not re.fullmatch(r"[a-z0-9-]{3,60}", str(b.get("id") or "")):
+            continue
+        c = str(b.get("c") or "")
+        try:
+            p = max(0, min(5000, int(b.get("p") or 0)))
+        except (TypeError, ValueError):
+            p = 0
+        out.append({"id": b["id"], "t": _txt(b.get("t"), 200), "pub": _txt(b.get("pub"), 120), "y": _txt(b.get("y"), 12),
+                    "c": c if re.fullmatch(r"[0-9a-f]{16}", c) else "", "p": p})
+    return out
+
+
+def _past(v):
+    out = []
+    for r in (v or [])[:4]:
+        if not isinstance(r, dict):
+            continue
+        img = _txt(r.get("img"), 500)
+        out.append({"t": _txt(r.get("t"), 160), "s": _txt(r.get("s"), 160), "price": _money(r.get("price")),
+                    "date": _txt(r.get("date"), 20), "img": img if img.startswith("https://") else ""})
+    return [r for r in out if r["price"] and (r["t"] or r["s"])]
+
+
+def register(app, member, db, bucket, transactional=None):
+    if transactional is None:
+        from google.cloud import firestore
+        transactional = firestore.transactional
+
+    lots = lambda: db().collection("auction_lots")
+    bids = lambda: db().collection("auction_bids")
+    bidders = lambda: db().collection("auction_bidders")
+    listings = lambda: db().collection("market_listings")
+    kept, mem = {}, {}
+
+    def ref_of(lid):
+        if not LOT.match(lid or ""):
+            raise Gone
+        return lots().document(lid)
+
+    def public(lid, d):
+        """What everyone may see of a lot: no uid, no upper limit."""
+        out = {k: d.get(k) for k in SHOWN}
+        out.update(id=lid, next=rules.floor(d), step=rules.step(d.get("cur") or d["start_price"]),
+                   leader=(d.get("paddles") or {}).get(d.get("leader") or ""), bids=d.get("recent") or [])
+        return out
+
+    def mine(d, uid, profile=None):
+        lead = d.get("leader") == uid
+        return {"paddle": (d.get("paddles") or {}).get(uid), "leading": lead, "max": d.get("leader_max") if lead else None,
+                "profile": bool(profile), "owner": d.get("owner") == uid}
+
+    # ---------- what everyone sees, kept in the bucket
+    def build(lid):
+        snap = ref_of(lid).get()
+        if not snap.exists:
+            return None
+        d = snap.to_dict()
+        if d.get("status") == "live" and time.time() >= d["ends"]:
+            d = close(lid)
+        return public(lid, d)
+
+    def state(lid):
+        if not LOT.match(lid or ""):
+            raise Gone
+        at, v = mem.get(lid, (0, None))
+        if time.time() - at > 2:
+            if lid not in kept:
+                kept[lid] = Kept(bucket, f"state/auction/{lid}.json", lambda: build(lid), ttl=30)
+            v = kept[lid].read()
+            if v and v["status"] == "live" and time.time() >= v["ends"]:   # closing time has come: worked out again, which closes it
+                kept[lid].old()
+                v = kept[lid].read()
+            mem[lid] = (time.time(), v)
+        if not v:
+            raise Gone
+        return v
+
+    def build_list():
+        since, rows = time.time() - 14 * 86400, []
+        for s in lots().stream():
+            d = s.to_dict()
+            if d.get("status") == "live" or (d.get("status") in ("ended", "sold", "unsold") and (d.get("closed") or 0) > since):
+                rows.append({k: v for k, v in public(s.id, d).items() if k not in ("bids", "books", "past")})
+        rows.sort(key=lambda r: (r["status"] != "live", r["ends"] if r["status"] == "live" else -r["ends"]))
+        return rows
+
+    LIST = Kept(bucket, "state/auction.json", build_list, ttl=60)
+
+    def changed(lid):
+        mem.pop(lid, None)
+        if lid in kept:
+            kept[lid].old()
+        else:
+            kept[lid] = Kept(bucket, f"state/auction/{lid}.json", lambda: build(lid), ttl=30)
+            kept[lid].old()
+        LIST.old()
+
+    def name_of(d):
+        a = d.get("art") or {}
+        return " · ".join(x for x in (a.get("artist"), a.get("title")) if x) or "Eser"
+
+    def close(lid):
+        """Closing time has passed: the lot ends, once. The winner and the admins are told."""
+        ref = ref_of(lid)
+
+        def run(tx):
+            d = ref.get(transaction=tx).to_dict()
+            if d.get("status") != "live" or time.time() < d["ends"]:
+                return d, False
+            ch = {"status": "ended", "closed": int(d["ends"])}
+            tx.update(ref, ch)
+            d.update(ch)
+            return d, True
+
+        d, did = transactional(run)(db().transaction())
+        if did:
+            LIST.old()
+            link, what = f"{SITE}/l/?{lid}", name_of(d)
+            if d.get("leader"):
+                w = bidders().document(d["leader"]).get().to_dict() or {}
+                mailer.send(w.get("email"), f"Müzayedeyi kazandınız: {what}", "Müzayedeyi kazandınız",
+                            f"{what} (Lot {d.get('no')}) için en yüksek pey sizin: {rules.tl(d['cur'])}. "
+                            "Ödeme ve teslimat için sizinle iletişime geçeceğiz.", "Eser sayfasını aç", link)
+            mailer.send((os.environ.get("ADMIN_MAIL") or "").strip(), f"Lot {d.get('no')} kapandı: {what}", "Lot kapandı",
+                        f"{what}: " + (f"{rules.tl(d['cur'])}, {d.get('n')} pey." if d.get("leader") else "pey gelmedi."),
+                        "Yönetimi aç", f"{SITE}/l/?yonetim")
+        return d
+
+    # ---------- public
+    @app.get("/auction")
+    def auction_list():
+        return jsonify(items=LIST.read(), now=int(time.time()))
+
+    @app.get("/auction/l/<lid>")
+    def auction_one(lid):
+        return jsonify(lot=state(lid), now=int(time.time()))
+
+    @app.get("/auction/l/<lid>/me")
+    def auction_me(lid):
+        uid = member(None)
+        snap = ref_of(lid).get()
+        if not snap.exists:
+            raise Gone
+        p = bidders().document(uid).get().to_dict()
+        return jsonify(me=mine(snap.to_dict(), uid, p), name=(p or {}).get("name", ""), phone=(p or {}).get("phone", ""),
+                       admin=bool(request.environ.get("member_admin")))
+
+    def profile(uid, d):
+        """The bidder's record; made on their first pey from the name and phone they give with it."""
+        ref = bidders().document(uid)
+        p = ref.get().to_dict()
+        if p and p.get("rules") == RULES:
+            return p
+        name, phone = _txt(d.get("name"), 120), phone_tr(d.get("phone"))
+        if len(name.split()) < 2:
+            raise Bad("Adınızı ve soyadınızı yazın.")
+        if not phone:
+            raise Bad("Cep telefonu numaranızı 05XX XXX XX XX biçiminde yazın.")
+        if d.get("accept") is not True:
+            raise Bad("Pey vermek için müzayede kurallarını kabul edin.")
+        email = request.environ.get("member_email", "")
+        if not email:
+            raise Bad("Hesabınızda doğrulanmış bir e-posta adresi yok.")
+        p = {"name": name, "phone": phone, "email": email, "rules": RULES, "at": int(time.time()),
+             # what has been checked: only the sign-in e-mail. The phone is as typed until SMS sign-in is switched on.
+             "checks": {"email": True, "phone_sms": False}}
+        ref.set(p)
+        return p
+
+    @app.post("/auction/l/<lid>/bid")
+    def auction_bid(lid):
+        uid = member(None)
+        d = request.get_json(silent=True) or {}
+        amount, kind = _money(d.get("amount")), d.get("kind")
+        if not amount:
+            raise Bad("Pey tutarını seçin.")
+        ref = ref_of(lid)
+        prof = profile(uid, d)
+        now = int(time.time())
+
+        def run(tx):
+            snap = ref.get(transaction=tx)
+            if not snap.exists:
+                raise Gone
+            lot = snap.to_dict()
+            if lot.get("owner") == uid:
+                raise Bad("Kendi eserinize pey veremezsiniz.")
+            try:
+                ch, rows, outcome, lost = rules.place(lot, uid, amount, kind, now)
+            except rules.Refused as e:
+                raise Bad(str(e))
+            paddles, recent, n = dict(lot.get("paddles") or {}), list(lot.get("recent") or []), lot.get("n") or 0
+            paddles.setdefault(uid, len(paddles) + 1)
+            for i, (who, amt, auto) in enumerate(rows):
+                recent.insert(0, {"p": paddles[who], "amt": amt, "at": now, "auto": auto})
+                tx.set(bids().document(f"{lid}-{n + i + 1:05d}"), {"lot": lid, "uid": who, "amount": amt, "auto": auto, "at": now})
+            if not rows:   # the leader raised their own limit: kept in the record, shown to nobody
+                tx.set(bids().document(f"{lid}-{n:05d}-{secrets.token_hex(3)}"),
+                       {"lot": lid, "uid": uid, "amount": amount, "auto": False, "at": now, "limit": True})
+            ch.update(paddles=paddles, recent=recent[:8], updated=now)
+            tx.update(ref, ch)
+            lot.update(ch)
+            return lot, outcome, lost
+
+        lot, outcome, lost = transactional(run)(db().transaction())
+        changed(lid)
+        if lost:
+            w = bidders().document(lost).get().to_dict() or {}
+            mailer.send(w.get("email"), f"Peyiniz geçildi: {name_of(lot)}", "Peyiniz geçildi",
+                        f"{name_of(lot)} (Lot {lot.get('no')}) için güncel pey {rules.tl(lot['cur'])}. "
+                        "Müzayede kapanmadan yeni bir pey verebilirsiniz.", "Yeni pey ver", f"{SITE}/l/?{lid}")
+        return jsonify(lot=public(lid, lot), me=mine(lot, uid, prof), result=outcome, now=now)
+
+    # ---------- admins
+    @app.get("/auction/admin")
+    def auction_admin():
+        member("admin")
+        rows = []
+        for s in lots().stream():
+            d = s.to_dict()
+            if d.get("status") == "live" and time.time() >= d["ends"]:
+                d = close(s.id)
+            rows.append(dict(public(s.id, d), bidders=len(d.get("paddles") or {})))
+        rows.sort(key=lambda r: -(r.get("ends") or 0))
+        return jsonify(lots=rows, mail=mailer.ready(), now=int(time.time()))
+
+    @app.get("/auction/admin/lot/<lid>")
+    def auction_admin_one(lid):
+        member("admin")
+        snap = ref_of(lid).get()
+        if not snap.exists:
+            raise Gone
+        d = snap.to_dict()
+        paddles = d.get("paddles") or {}
+        people = {}
+        for uid, n in paddles.items():
+            p = bidders().document(uid).get().to_dict() or {}
+            people[uid] = {"paddle": n, "name": p.get("name", ""), "phone": p.get("phone", ""), "email": p.get("email", ""),
+                           "leader": uid == d.get("leader")}
+        rows = [x.to_dict() for x in bids().where("lot", "==", lid).stream()]
+        rows.sort(key=lambda r: (r.get("at") or 0, r.get("amount") or 0), reverse=True)
+        return jsonify(lot=public(lid, d), limit=d.get("leader_max"), people=sorted(people.values(), key=lambda p: p["paddle"]),
+                       bids=[{"paddle": paddles.get(r.get("uid")), "amount": r.get("amount"), "auto": bool(r.get("auto")),
+                              "limit": bool(r.get("limit")), "at": r.get("at")} for r in rows])
+
+    @app.post("/auction/admin/lot")
+    def auction_admin_save():
+        uid = member("admin")
+        d = request.get_json(silent=True) or {}
+        now, upd = int(time.time()), {}
+        if "no" in d:
+            upd["no"] = _txt(d.get("no"), 12)
+        for k in ("starts", "ends"):
+            if k in d:
+                upd[k] = _when(d.get(k))
+        if "start_price" in d:
+            upd["start_price"] = _money(d.get("start_price"))
+        if "commission" in d:
+            upd["commission"] = _pct(d.get("commission"))
+        if "ig_url" in d:
+            upd["ig_url"] = _ig(d.get("ig_url"))
+        if "books" in d:
+            upd["books"] = _books(d.get("books"))
+        if "past" in d:
+            upd["past"] = _past(d.get("past"))
+        upd["updated"] = now
+        if d.get("id"):
+            ref = ref_of(d["id"])
+            snap = ref.get()
+            if not snap.exists:
+                raise Gone
+            cur = snap.to_dict()
+            if cur.get("status") != "live":
+                raise Bad("Kapanmış bir lot değiştirilemez.")
+            if cur.get("n") and any(k in upd and upd[k] != cur.get(k) for k in ("start_price", "starts", "commission")):
+                raise Bad("Pey geldikten sonra açılış fiyatı, başlangıç ve komisyon değiştirilemez.")
+            new = dict(cur, **upd)
+            check(new, now)
+            ref.update(upd)
+            changed(d["id"])
+            return jsonify(lot=public(d["id"], new))
+        lst = str(d.get("listing") or "")
+        if not re.fullmatch(r"[0-9a-f]{16}", lst):
+            raise Bad("Müzayedeye konacak eseri seçin.")
+        lref = listings().document(lst)
+        l = lref.get().to_dict()
+        if not l:
+            raise Gone
+        if l.get("status") not in ("draft", "active", "withdrawn"):
+            raise Bad("Bu eser şu an müzayedeye konamaz (satılmış, ayrılmış ya da zaten müzayedede).")
+        if not l.get("photos"):
+            raise Bad("Eserin en az bir fotoğrafı olmalı.")
+        if not l.get("artist") and not l.get("title"):
+            raise Bad("Eserin sanatçısı ya da adı yazılmalı.")
+        doc = dict({"commission": None, "ig_url": "", "books": [], "past": []}, **upd)
+        doc.update(listing=lst, owner=l.get("uid"), art={k: l.get(k, "") for k in ART}, photos=l.get("photos"),
+                   status="live", cur=None, n=0, ext=0, leader=None, leader_max=None, paddles={}, recent=[],
+                   created=now, by=uid, listing_was=l.get("status"))
+        check(doc, now)
+        lid = secrets.token_hex(3)
+        while lots().document(lid).get().exists:
+            lid = secrets.token_hex(3)
+        lots().document(lid).set(doc)
+        lref.update({"status": "auction", "updated": now})   # out of Satış while it is in the auction
+        changed(lid)
+        return jsonify(lot=public(lid, doc))
+
+    def check(d, now):
+        if not d.get("no"):
+            raise Bad("Lot numarasını yazın.")
+        if not d.get("start_price"):
+            raise Bad("Açılış fiyatını yazın.")
+        if not d.get("starts") or not d.get("ends") or d["ends"] <= d["starts"]:
+            raise Bad("Kapanış, başlangıçtan sonra olmalı.")
+        if d["ends"] <= now:
+            raise Bad("Kapanış saati geçmiş olamaz.")
+        if d["ends"] - d["starts"] > 60 * 86400:
+            raise Bad("Bir müzayede en fazla 60 gün açık kalabilir.")
+
+    @app.post("/auction/admin/lot/<lid>/status")
+    def auction_admin_status(lid):
+        member("admin")
+        want = (request.get_json(silent=True) or {}).get("status")
+        ref = ref_of(lid)
+        snap = ref.get()
+        if not snap.exists:
+            raise Gone
+        d = snap.to_dict()
+        if d.get("status") == "live" and time.time() >= d["ends"]:
+            d = close(lid)
+        now = int(time.time())
+        if want == "cancelled" and d.get("status") == "live":
+            upd, back = {"status": "cancelled", "closed": now}, d.get("listing_was") or "withdrawn"
+        elif want == "sold" and d.get("status") in ("ended", "unsold") and d.get("leader"):
+            upd, back = {"status": "sold"}, "sold"
+        elif want == "unsold" and d.get("status") in ("ended", "sold"):
+            upd, back = {"status": "unsold"}, "withdrawn"
+        else:
+            raise Bad("Bu lot için bu işlem yapılamaz.")
+        ref.update(dict(upd, updated=now))
+        lref = listings().document(d.get("listing") or "-")
+        l = lref.get().to_dict()
+        if l and l.get("status") in ("auction", "sold", "withdrawn"):
+            lref.update({"status": back, "updated": now})
+        changed(lid)
+        return jsonify(lot=public(lid, dict(d, **upd)))
+
+    # ---------- account deletion (DELETE /market/me, which the site already calls): the bidder record goes too
+    @app.before_request
+    def auction_wipe():
+        if request.method != "DELETE" or request.path != "/market/me":
+            return None
+        uid = member(None)
+        for s in lots().where("leader", "==", uid).stream():
+            if s.to_dict().get("status") == "live":
+                raise Bad("Açık bir müzayedede en yüksek pey sizde. Hesabınızı müzayede kapandıktan sonra silebilirsiniz.")
+        for s in lots().where("owner", "==", uid).stream():
+            if s.to_dict().get("status") == "live":
+                raise Bad("Bir eseriniz açık bir müzayedede. Hesabınızı müzayede kapandıktan sonra silebilirsiniz.")
+        bidders().document(uid).delete()
+        return None
