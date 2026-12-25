@@ -385,6 +385,12 @@
 "k": "all",
 "src": "na yapmanızı rica ederiz. Müzayedemizde komisyon alınmamaktadır. KDV oranı %20’dir. Ödemeler, müzayede bitiminden itibaren 7 (yedi) iş günü içe"
 },
+"muzayedeapp: Sessiz Müzayede|RC ÖZEL KOLEKSİYON MÜZAYEDESİ": {
+"at": "2026-12-25",
+"c": 0.0,
+"k": "all",
+"src": "adresine gönderilecektir. Müzayedemizde komisyon alınmamaktadır. KDV oranı ise %20'dir. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü iç"
+},
 "muzayedeapp: Sessiz Müzayede|YENİ YIL MÜZAYEDESİ I": {
 "at": "2026-12-11",
 "c": 0.0,
@@ -911,10 +917,10 @@
 "src": "ede evi komisyonu ile kapanış fiyatı ve komisyon tutarı toplamının %20'si kadar KDV eklenecektir. Katalogda yer alan eser tanımları, tarihsel bilgiler"
 },
 "muzayedeapp: Sessiz Müzayede": {
-"at": "2026-12-15",
+"at": "2026-12-25",
 "c": 0.0,
-"k": "in",
-"src": "zi yapmanızı rica ederiz. Müzayedemizde komisyon alınmamaktadır. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü içerisinde alınmaktadır."
+"k": "all",
+"src": "adresine gönderilecektir. Müzayedemizde komisyon alınmamaktadır. KDV oranı ise %20'dir. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü iç"
 },
 "muzayedeapp: Smart Art": {
 "at": "2026-11-28",

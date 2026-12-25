@@ -1,5 +1,5 @@
 {
- "run": "2026-12-25 18:18",
+ "run": "2026-12-25 21:17",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -1314,6 +1314,7 @@
    "lots": 0,
    "current_auctions": 1,
    "house_pages": [
+    "https://www.muzayedeapp.com/canli/iii-grand-era-antiques-minyatur-eserler-muzayedesi-NTAzLTQxNTA4LTM4Mjc3",
     "https://www.muzayedeapp.com/muzayede-evi/grand-era-antiques-503"
    ],
    "note": "house page not found (no current auction on the portal?)"
@@ -1594,8 +1595,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/safi-muzayede-480"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Sancak Müzayede": {
