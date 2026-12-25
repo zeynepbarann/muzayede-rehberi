@@ -8,7 +8,7 @@
       "status": "ok",
       "lots": 0,
       "detail": "muzayedeapp: ended/not live [0 lots]",
-      "last_run": "2026-12-25 06:07",
+      "last_run": "2026-12-25 09:01",
       "method": "muzayedeapp",
       "kind": "house"
     },
@@ -21,7 +21,7 @@
       "status": "ok",
       "lots": 0,
       "detail": "known:artam.com: Artam 410. Müzayede – Modern ve Çağdaş Tablolar (bitti) [0 lots]",
-      "last_run": "2026-12-25 06:07",
+      "last_run": "2026-12-25 09:01",
       "method": "known:artam.com"
     }
   ]
