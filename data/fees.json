@@ -1,6 +1,12 @@
 {
 "at": "2026-11-24 11:42",
 "auctions": {
+"galeriberlin.com|35. Online Çağdaş ve Klasik Eserler Müzayedesi": {
+"at": "2026-12-26",
+"c": 10.0,
+"k": "fee",
+"src": "eme süresi 10 saniye uzayacaktır. Alıcı komisyon oranımız %10 + KDV 'dir. (KDV oranı ise %20'dir). Satışa sunulan tüm eserleri randevu ile mü"
+},
 "muzayedeapp: 7 Art Galeri|7 Art Galeri Müzayede": {
 "at": "2026-12-26",
 "c": 10.0,
@@ -139,6 +145,12 @@
 "k": "in",
 "src": "acaktır. Müzayedemiz de uygulanan alıcı komisyon oranımız %15, KDV oranı ise %20 olarak uygulanmaktadır. Ödeme süresi müzayede bitiminden son"
 },
+"muzayedeapp: Dünün Dünyası|KARMA ESERLER Özgün Tablo Müzayedesi": {
+"at": "2026-12-26",
+"c": 9.0,
+"k": "all",
+"src": "a değer katın. KDV ürün fiyatına dahil. Komisyon %9 Tüm ürünlerde açılış fiyatı 1TL. Kredi kartıyla ödeme imkanı Şimdi Canlı Tamaml"
+},
 "muzayedeapp: Dünün Dünyası|KARMA ESERLER Özgün Tablo Müzayedesi   ": {
 "at": "2026-12-15",
 "c": 9.0,
@@ -198,6 +210,12 @@
 "c": 10.0,
 "k": "",
 "src": "lot 15 saniye daha uzayacaktır. Galeri Komisyonu %10 olarak uygulanmaktadır. Online müzayedeye katılanlar eserleri canlı olarak veya"
+},
+"muzayedeapp: Galeri Berlin|35. Online Çağdaş ve Klasik Eserler Müzayedesi": {
+"at": "2026-12-26",
+"c": 10.0,
+"k": "fee",
+"src": "eme süresi 10 saniye uzayacaktır. Alıcı komisyon oranımız %10 + KDV 'dir. (KDV oranı ise %20'dir). Satışa sunulan tüm eserleri randevu ile mü"
 },
 "muzayedeapp: Galeri Dali|128. KARMA SANAT ESERLERİ BLACK FRIDAY MÜZAYEDESİ": {
 "at": "2026-11-29",
@@ -616,6 +634,12 @@
 "k": "all",
 "src": "Komisyon: 10%"
 },
+"galeriberlin.com": {
+"at": "2026-12-26",
+"c": 10.0,
+"k": "fee",
+"src": "eme süresi 10 saniye uzayacaktır. Alıcı komisyon oranımız %10 + KDV 'dir. (KDV oranı ise %20'dir). Satışa sunulan tüm eserleri randevu ile mü"
+},
 "kalamismuzayede.com": {
 "at": "2026-11-24",
 "c": 15.0,
@@ -749,10 +773,10 @@
 "src": "acaktır. Müzayedemiz de uygulanan alıcı komisyon oranımız %15, KDV oranı ise %20 olarak uygulanmaktadır. Ödeme süresi müzayede bitiminden son"
 },
 "muzayedeapp: Dünün Dünyası": {
-"at": "2026-12-15",
+"at": "2026-12-26",
 "c": 9.0,
 "k": "all",
-"src": "kiyi keşfedin. KDV ürün fiyatına dahil. Komisyon %9 Tüm ürünlerde açılış fiyatı 1TL. Kredi kartıyla ödeme imkanı Şimdi Canlı Tamaml"
+"src": "a değer katın. KDV ürün fiyatına dahil. Komisyon %9 Tüm ürünlerde açılış fiyatı 1TL. Kredi kartıyla ödeme imkanı Şimdi Canlı Tamaml"
 },
 "muzayedeapp: Edition Studio": {
 "at": "2026-12-26",
@@ -789,6 +813,12 @@
 "c": 10.0,
 "k": "",
 "src": "lot 15 saniye daha uzayacaktır. Galeri Komisyonu %10 olarak uygulanmaktadır. Online müzayedeye katılanlar eserleri canlı olarak veya"
+},
+"muzayedeapp: Galeri Berlin": {
+"at": "2026-12-26",
+"c": 10.0,
+"k": "fee",
+"src": "eme süresi 10 saniye uzayacaktır. Alıcı komisyon oranımız %10 + KDV 'dir. (KDV oranı ise %20'dir). Satışa sunulan tüm eserleri randevu ile mü"
 },
 "muzayedeapp: Galeri Dali": {
 "at": "2026-11-29",
