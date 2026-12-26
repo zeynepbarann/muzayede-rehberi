@@ -12,12 +12,14 @@ Safety
   The database rules give browsers no access to anything but each person's own favourites.
 - Every request carries the member's Firebase sign-in, checked here (signature, project, expiry and the "ig" claim).
 - The Meta login "state" is signed and expires in 10 minutes, so a callback can only finish a login this member started.
-- Read-only permissions: the service can read public posts; it cannot post, message or change anything on Instagram.
+- Members' permissions are read-only: the service reads public posts and cannot post, message or change anything on
+  their accounts. The one exception is the 16/22 account itself: admins can put a story on it (/ig/story), which needs
+  instagram_content_publish on that account's token.
 
 Configuration (environment / Secret Manager): META_APP_ID, META_APP_SECRET, ANTHROPIC_API_KEY, TOKEN_KEY, STATE_KEY,
 SELF_URL (this service's address, for Meta's redirect). Until the Meta app exists, /ig/status reports configured=false.
 """
-import base64, concurrent.futures as cf, datetime, hashlib, hmac, json, os, re, time, urllib.parse, zoneinfo
+import base64, concurrent.futures as cf, datetime, hashlib, hmac, io, json, os, re, time, urllib.parse, zoneinfo
 
 import anthropic
 import requests
@@ -949,6 +951,69 @@ def public_edit(media_id):
         item.update({"art": art, "reviewed": now})
     PUB.change(lambda L: L[media_id].update(art=art) if media_id in L else None)
     return jsonify(ok=True, art=art)
+
+
+# ---------- a story on the 16/22 account (admins, Satış: the story button on a work) ----------
+IMG_DOOR = os.environ.get("IMG_DOOR", "https://img-1622-936085250839.europe-west3.run.app")
+
+
+def gpost(path, **data):
+    r = requests.post(GRAPH + path, data=data, timeout=60)
+    d = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+    if r.status_code != 200 or "error" in d:
+        e = d.get("error") or {}
+        if e.get("code") in (10, 200) or "permission" in str(e.get("message", "")).lower():
+            raise RuntimeError("16/22 hesabının anahtarında story yükleme izni yok. Meta uygulamasına "
+                               "instagram_content_publish izni eklenip anahtar yeniden alınmalı.")
+        if e.get("code") == 9 or e.get("error_subcode") == 2207042:
+            raise RuntimeError("Instagram’ın 24 saatlik paylaşım sınırına ulaşıldı. Yarın yeniden deneyin.")
+        raise RuntimeError(e.get("error_user_msg") or e.get("message") or f"Instagram yanıt vermedi ({r.status_code}).")
+    return d
+
+
+@app.post("/ig/story")
+def story():
+    """body: the story picture (JPEG, 1080×1920, drawn by the page). Instagram fetches it from a public address, so it
+    is put behind the image door for the moment it takes, then removed. Instagram does not let an app add a link
+    sticker, so the page also offers the picture for posting by hand."""
+    member("admin")
+    c = conn(SITE_CONN) or {}
+    if not c.get("tok") or not c.get("igId"):
+        return jsonify(error="16/22’nin Instagram hesabı bağlı değil (Yönetim → Instagram)."), 400
+    data = request.get_data(cache=False)
+    if not data or len(data) > 8 * 1024 * 1024:
+        return jsonify(error="Görsel en fazla 8 MB olabilir."), 400
+    from PIL import Image
+    try:
+        im = Image.open(io.BytesIO(data)).convert("RGB")
+    except Exception:
+        return jsonify(error="Görsel okunamadı."), 400
+    if not 0.5 <= im.width / im.height <= 0.6:
+        return jsonify(error="Story görseli dikey (9:16) olmalı."), 400
+    out = io.BytesIO()
+    im.save(out, "JPEG", quality=92)   # saved again: no camera details go to Instagram
+    key = os.urandom(8).hex()
+    blob = bucket().blob(f"i/{key}.jpg")
+    blob.upload_from_string(out.getvalue(), content_type="image/jpeg")
+    try:
+        t, ig = tok(c), c["igId"]
+        made = gpost(f"/{ig}/media", image_url=f"{IMG_DOOR}/i/{key}.jpg", media_type="STORIES", access_token=t)["id"]
+        for _ in range(20):   # a picture is usually ready at once; Instagram says so before it can be published
+            st = graph(f"/{made}", fields="status_code", access_token=t).get("status_code")
+            if st == "FINISHED":
+                break
+            if st in ("ERROR", "EXPIRED"):
+                raise RuntimeError("Instagram görseli işleyemedi. Yeniden deneyin.")
+            time.sleep(1.5)
+        done = gpost(f"/{ig}/media_publish", creation_id=made, access_token=t)
+    except RuntimeError as e:
+        return jsonify(error=str(e)), 502
+    finally:
+        try:
+            blob.delete()
+        except Exception:
+            pass
+    return jsonify(ok=True, id=done.get("id", ""), igUser=c.get("igUser", ""))
 
 
 import books  # catalogue PDFs uploaded by admins
