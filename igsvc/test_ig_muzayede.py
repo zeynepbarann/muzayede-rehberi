@@ -77,9 +77,11 @@ class IgMuzayede(unittest.TestCase):
         self.c = self.app.test_client()
         self._wait = igm.PEY_STORY_WAIT
         igm.PEY_STORY_WAIT = 0.15
+        self._kick, self._self = igm._kick, igm._self_url
 
     def tearDown(self):
         igm.PEY_STORY_WAIT = self._wait
+        igm._kick, igm._self_url = self._kick, self._self
         import auction
         auction._hooks["on_lot_open"] = None
         auction._hooks["on_pey"] = None
@@ -124,7 +126,8 @@ class IgMuzayede(unittest.TestCase):
 
     def test_pey_posts_comment_and_coalesced_story(self):
         lid = self.open_lot(share=True)
-        self.assertTrue(self.wait_until(lambda: (L.DB.collection("auction_lots").document(lid).get().to_dict() or {}).get("ig_media_id")))
+        self.assertTrue(self.wait_until(
+            lambda: (L.DB.collection("auction_lots").document(lid).get().to_dict() or {}).get("ig_open_story"), timeout=5))
         before = len(self.fg.published)
         self.assertEqual(self.c.post(f"/auction/l/{lid}/bid", headers=who("u1"),
                                      json={"amount": 50000, "kind": "single", **FIRST}).status_code, 200)
@@ -140,11 +143,9 @@ class IgMuzayede(unittest.TestCase):
             self.assertNotIn("Ayşe", cm["message"])
             self.assertNotIn("0532", cm["message"])
             self.assertNotIn("@example.com", cm["message"])
-        self.assertTrue(self.wait_until(
-            lambda: (L.DB.collection("auction_lots").document(lid).get().to_dict() or {}).get("ig_pey_story_cur") == 55000))
-        # one pey story for the burst (not one per bid), on top of open carousel+story
-        pey_stories = len(self.fg.published) - before
-        self.assertEqual(pey_stories, 1)
+        # one pey story for the burst (not one per bid); wait for publish, not only the claim flag
+        self.assertTrue(self.wait_until(lambda: len(self.fg.published) > before, timeout=5))
+        self.assertEqual(len(self.fg.published) - before, 1)
         d = L.DB.collection("auction_lots").document(lid).get().to_dict()
         self.assertEqual(d.get("ig_pey_story_cur"), 55000)
         self.assertFalse(d.get("ig_pey_pending"))
@@ -183,6 +184,59 @@ class IgMuzayede(unittest.TestCase):
         self.c.post(f"/auction/l/{lid}/bid", headers=who("u1"), json={"amount": 120000, "kind": "max"})
         time.sleep(0.4)
         self.assertEqual(len(self.fg.comments), n_cm)
+
+    def _story_jpeg(self):
+        b = io.BytesIO()
+        Image.new("RGB", (1080, 1920), (240, 240, 235)).save(b, "JPEG")
+        return b.getvalue()
+
+    def test_listing_share_publishes_feed_and_story(self):
+        L.DB.collection("market_listings").document(L.LISTING).update({"buy_price": 120000, "status": "active"})
+        before = len(self.fg.published)
+        r = igm.share_listing(L.LISTING, kind="sale", show_price=True,
+                              link=f"https://1622art.com/#satis={L.LISTING}", story_jpeg=self._story_jpeg())
+        self.assertEqual(r["state"], "done", r)
+        self.assertTrue(r["permalink"].startswith("https://www.instagram.com/"))
+        self.assertTrue(r.get("story"))
+        self.assertEqual(len(self.fg.published), before + 2)   # feed + story
+        d = L.DB.collection("market_listings").document(L.LISTING).get().to_dict()
+        self.assertEqual(d["ig_post"], r["permalink"])
+        # caption carried the site link and price (solo or carousel container)
+        caps = [c.get("caption", "") for c in self.fg.containers.values() if c.get("caption")]
+        self.assertTrue(any("1622art.com/#satis=" in c and "120.000 TL" in c and "Satış" in c for c in caps), caps)
+
+    def test_listing_share_is_idempotent(self):
+        r1 = igm.share_listing(L.LISTING, kind="sold", show_price=False,
+                               link=f"https://1622art.com/#satis={L.LISTING}", story_jpeg=self._story_jpeg())
+        n = len(self.fg.published)
+        r2 = igm.share_listing(L.LISTING, kind="sale", show_price=True,
+                               link=f"https://1622art.com/#satis={L.LISTING}", story_jpeg=self._story_jpeg())
+        self.assertEqual(r2["state"], "exists")
+        self.assertEqual(r2["permalink"], r1["permalink"])
+        self.assertEqual(len(self.fg.published), n)   # no second feed or story
+
+    def test_listing_caption_respects_kind_and_auction_lot(self):
+        listing = L.DB.collection("market_listings").document(L.LISTING).get().to_dict()
+        listing["buy_price"] = 99000
+        cap = igm.listing_caption(listing, "sale", True, "https://1622art.com/#satis=abc", lot=None)
+        self.assertIn("Satış", cap)
+        self.assertIn("99.000 TL", cap)
+        self.assertIn("1622art.com/#satis=abc", cap)
+        cap2 = igm.listing_caption(listing, "auction", False, "https://1622art.com/l/?abcdef",
+                                   lot={"no": "7", "start_price": 50000, "ends": 1_800_000_000})
+        self.assertIn("Müzayede · Lot 7", cap2)
+        self.assertIn("1622art.com/l/?abcdef", cap2)
+
+    def test_lot_open_still_publishes_feed_when_self_url_missing(self):
+        """Regression: missing SELF_URL must not skip the carousel (and only leave a story / nothing)."""
+        igm._self_url = ""
+        igm._kick = True   # production-like: would previously abort without publishing
+        lid = self.open_lot(share=True)
+        self.assertTrue(self.wait_until(
+            lambda: (L.DB.collection("auction_lots").document(lid).get().to_dict() or {}).get("ig_open_story"), timeout=5))
+        d = L.DB.collection("auction_lots").document(lid).get().to_dict()
+        self.assertTrue(d.get("ig_post", "").startswith("https://www.instagram.com/"))
+        self.assertTrue(d.get("ig_open_story"))
 
 
 if __name__ == "__main__":

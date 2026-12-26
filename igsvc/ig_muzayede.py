@@ -95,36 +95,43 @@ def on_pey(lid):
     _schedule(f"/ig/auto/pey-story/{lid}?at={pending['at']}", lid, delay=PEY_STORY_WAIT)
 
 
-def _schedule(path, lid, delay=0):
-    if not _kick:
-        def run():
-            if delay:
-                time.sleep(delay)
-            if path.startswith("/ig/auto/lot/"):
-                run_lot_open(lid)
-            elif path.startswith("/ig/auto/pey-comment/"):
-                run_pey_comment(lid)
-            elif path.startswith("/ig/auto/pey-story/"):
+def _run_auto_path(path, lid):
+    if path.startswith("/ig/auto/lot/"):
+        run_lot_open(lid)
+    elif path.startswith("/ig/auto/pey-comment/"):
+        run_pey_comment(lid)
+    elif path.startswith("/ig/auto/pey-story/"):
+        at = 0.0
+        if "?at=" in path:
+            try:
+                at = float(path.split("?at=", 1)[1])
+            except ValueError:
                 at = 0.0
-                if "?at=" in path:
-                    try:
-                        at = float(path.split("?at=", 1)[1])
-                    except ValueError:
-                        at = 0.0
-                run_pey_story(lid, at)
-        threading.Thread(target=run, daemon=True).start()
-        return
-    if not _self_url or not _auto_key:
-        _status(lid, "Instagram: SELF_URL veya otomatik anahtar yok; paylaşım ertelendi.")
-        return
+        run_pey_story(lid, at)
+
+
+def _schedule(path, lid, delay=0):
+    """Kick work on a Cloud Run request (self-HTTP). Without SELF_URL, fall back in-process so a missing
+    env var does not silently skip the feed post on lot open."""
+    use_http = _kick and _self_url and _auto_key
 
     def run():
         if delay:
             time.sleep(delay)
-        try:
-            _http.post(f"{_self_url}{path}", headers={AUTO_HDR: _sign(lid)}, timeout=280)
-        except Exception as e:
-            print("ig auto:", path, str(e)[:200], flush=True)
+        if use_http:
+            try:
+                _http.post(f"{_self_url}{path}", headers={AUTO_HDR: _sign(lid)}, timeout=280)
+            except Exception as e:
+                print("ig auto:", path, str(e)[:200], flush=True)
+                # last resort: finish in this instance (photos usually fit; long videos may be cut short)
+                try:
+                    _run_auto_path(path, lid)
+                except Exception as e2:
+                    print("ig auto fallback:", path, str(e2)[:200], flush=True)
+        else:
+            if _kick and (not _self_url or not _auto_key):
+                print("ig auto: SELF_URL/auto_key missing; running in-process", path, flush=True)
+            _run_auto_path(path, lid)
 
     threading.Thread(target=run, daemon=True).start()
 
@@ -273,6 +280,156 @@ def publish_comment(media_id, message):
             raise RuntimeError("Yorum izni yok. Meta uygulamasına instagram_manage_comments eklenmeli.")
         raise RuntimeError(e.get("error_user_msg") or e.get("message") or f"Instagram yorumu yazamadı ({r.status_code}).")
     return d.get("id", "")
+
+
+KIND_TR = {"auction": "Müzayede", "sold": "Satıldı", "sale": "Satış"}
+
+
+def listing_caption(listing, kind, show_price, link, lot=None):
+    """Caption for a Satış / Müzayede feed post: details + the site address (tappable in the caption on the web)."""
+    lines = [listing.get("artist") or "",
+             ", ".join(x for x in (listing.get("title"), listing.get("year")) if x),
+             " · ".join(x for x in (listing.get("technique"), listing.get("size")) if x), ""]
+    if kind == "auction" and lot:
+        tr = datetime.datetime.fromtimestamp(lot["ends"], zoneinfo.ZoneInfo("Europe/Istanbul"))
+        lines += [f"Müzayede · Lot {lot.get('no')}",
+                  f"Açılış fiyatı: {int(lot['start_price']):,} TL".replace(",", "."),
+                  f"Kapanış: {tr.day} {AYLAR[tr.month - 1]} {tr:%H.%M}"]
+    else:
+        lines.append(KIND_TR.get(kind, "Satış"))
+        if show_price and listing.get("buy_price"):
+            lines.append(f"Fiyat: {int(listing['buy_price']):,} TL".replace(",", "."))
+        elif kind == "sale" and listing.get("offers"):
+            lines.append("Teklife açık")
+    addr = (link or "").replace("https://", "").replace("http://", "").strip()
+    tip = "Pey vermek için profildeki bağlantıya dokunun" if kind == "auction" else "Ayrıntılar için"
+    lines += ["", f"{tip}: {addr}" if addr else tip]
+    out = "\n".join(lines).strip()
+    while "\n\n\n" in out:
+        out = out.replace("\n\n\n", "\n\n")
+    return out[:2200]
+
+
+def publish_feed(photo_jpegs, caption, video_urls=None):
+    """Publish a single image or carousel on the 16/22 account. photo_jpegs: list of JPEG bytes.
+    Returns {permalink, ig_media_id, count, dropped, igUser}."""
+    c = _conn()
+    t, ig = _tok(c), c["igId"]
+    keys, items, fresh, left, dropped = [], [], [], [], 0
+    video_urls = video_urls or []
+    mid = link = ""
+
+    def drop(ks):
+        for k in ks:
+            try:
+                _bucket().blob(k).delete()
+            except Exception:
+                pass
+
+    try:
+        for raw in photo_jpegs[:CAROUSEL_MAX]:
+            key = f"i/{os.urandom(8).hex()}.jpg"
+            _bucket().blob(key).upload_from_string(to_post(raw), content_type="image/jpeg")
+            keys.append(key)
+            fresh.append(key)
+        for url in video_urls[:max(0, CAROUSEL_MAX - len(keys))]:
+            keys.append(("vid", url))
+        if not keys:
+            raise RuntimeError("Paylaşılacak görsel veya video yok.")
+        solo = len(keys) == 1
+        for k in keys:
+            if isinstance(k, tuple):
+                kw = {"media_type": "VIDEO", "video_url": k[1], "access_token": t}
+                if solo:
+                    kw["caption"] = caption
+                else:
+                    kw["is_carousel_item"] = "true"
+                made = _gpost(f"/{ig}/media", **kw)
+                items.append({"id": made["id"], "kind": "vid", "solo": solo})
+            else:
+                kw = {"image_url": f"{_img_door}/{k}", "access_token": t}
+                if solo:
+                    kw["caption"] = caption
+                else:
+                    kw["is_carousel_item"] = "true"
+                made = _gpost(f"/{ig}/media", **kw)
+                items.append({"id": made["id"], "kind": "img", "solo": solo})
+        for _ in range(40):   # videos need a while; photos are usually ready at once
+            left, dropped, ready = [], 0, True
+            for it in items:
+                st = _graph(f"/{it['id']}", fields="status_code", access_token=t).get("status_code")
+                if st in ("ERROR", "EXPIRED"):
+                    dropped += 1
+                    continue
+                ready = ready and st == "FINISHED"
+                left.append(it)
+            if ready or not left:
+                break
+            time.sleep(1.5)
+        if not left:
+            raise RuntimeError("Instagram parçaları işleyemedi.")
+        if len(left) == 1 or left[0].get("solo"):
+            box = left[0]["id"]
+        else:
+            box = _gpost(f"/{ig}/media", media_type="CAROUSEL", children=",".join(i["id"] for i in left),
+                         caption=caption, access_token=t)["id"]
+            for _ in range(20):
+                st = _graph(f"/{box}", fields="status_code", access_token=t).get("status_code")
+                if st == "FINISHED":
+                    break
+                if st in ("ERROR", "EXPIRED"):
+                    raise RuntimeError("Instagram carousel’i hazırlayamadı. Yeniden deneyin.")
+                time.sleep(1.5)
+        done = _gpost(f"/{ig}/media_publish", creation_id=box, access_token=t)
+        mid = done.get("id", "")
+        link = _graph(f"/{mid}", fields="permalink", access_token=t).get("permalink") or ""
+    finally:
+        drop(fresh)
+    return {"permalink": link, "ig_media_id": mid, "count": len(left), "dropped": dropped,
+            "igUser": c.get("igUser", "")}
+
+
+def share_listing(lid, *, kind, show_price, link, story_jpeg, lot=None):
+    """Satış button: feed post of the work + story. If this listing already has an ig_post, return it and do not
+    publish again (feed or story). Official API cannot add a link sticker to the story; the address stays on the image
+    and in the feed caption."""
+    if not re.fullmatch(r"[0-9a-f]{16}", lid or ""):
+        return {"error": "Eser bulunamadı.", "code": 404}
+    if kind not in KIND_TR:
+        return {"error": "Story türü anlaşılamadı.", "code": 400}
+    ref = _db().collection("market_listings").document(lid)
+    snap = ref.get()
+    listing = snap.to_dict() if snap.exists else None
+    if not listing:
+        return {"error": "Eser bulunamadı.", "code": 404}
+    if not listing.get("photos"):
+        return {"error": "Eserin en az bir fotoğrafı olmalı.", "code": 400}
+    existing = listing.get("ig_post") or ""
+    if existing.startswith("https://www.instagram.com/"):
+        c = _site_conn() or {}
+        return {"state": "exists", "permalink": existing, "ig_media_id": listing.get("ig_media_id", ""),
+                "igUser": c.get("igUser", ""), "story": False}
+    photos = []
+    for p in listing["photos"][:CAROUSEL_MAX]:
+        try:
+            photos.append(_bucket().blob(f"market/{lid}/{p['id']}.jpg").download_as_bytes())
+        except Exception:
+            continue
+    if not photos:
+        return {"error": "Fotoğraflar okunamadı.", "code": 400}
+    door = _self_url or SITE
+    vids = [f"{door}/market/vid/{lid}/{v['id']}" for v in (listing.get("videos") or [])
+            if v.get("id")][:max(0, CAROUSEL_MAX - len(photos))]
+    cap = listing_caption(listing, kind, bool(show_price), link, lot=lot)
+    feed = publish_feed(photos, cap, video_urls=vids)
+    ref.update({"ig_post": feed["permalink"] or "-", "ig_media_id": feed.get("ig_media_id", ""),
+                "ig_share_kind": kind, "ig_shared_at": int(time.time())})
+    story_id = ""
+    if story_jpeg:
+        story_id = publish_story_jpeg(story_jpeg)
+    return {"state": "done", "permalink": feed["permalink"], "ig_media_id": feed.get("ig_media_id", ""),
+            "igUser": feed.get("igUser", ""), "count": feed.get("count"), "dropped": feed.get("dropped"),
+            "story": story_id or True, "story_id": story_id}
 
 
 def step_carousel(lid, cover=b""):

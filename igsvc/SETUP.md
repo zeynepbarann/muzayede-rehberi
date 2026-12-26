@@ -62,12 +62,15 @@ python auth/roles.py list
 
 They must have signed in on 1622art.com once; the Instagram section appears the next time they open Hesabım.
 
-## 6. Stories on the 16/22 account (the story button in Satış)
+## 6. Feed posts and stories on the 16/22 account (the button in Satış)
 
-Admins see a round story button on each work in Satış (Satıştaki eserlerim, and "Instagram story’si" on a work's page).
-It draws a 1080×1920 picture from the work's first photo and details and sends it to `POST /ig/story`, which posts it
-as a story on the 16/22 account: the one the admins' Instagram connection uses (Yönetim → Instagram, or the `meta-token`
-secret).
+Admins see a round Instagram button on each work in Satış. “Gönderi ve story yükle” calls
+`POST /ig/listing/<id>/share`: it publishes a **feed post** (carousel of the work’s photos, or a single image) with a
+caption that includes the story type (Müzayedede / Satıldı / Satış), optional price, and the work’s site link, then a
+**story** (1080×1920). Both go to @1622art.tr via `ig_conn/_site` / `meta-token`. Pressing again returns the existing
+feed permalink and does not re-publish. Meta’s IG User Media docs state that **publishing stickers (link, poll,
+location) on stories is not supported**; the only way to get a real link sticker is “Bağlantıyla paylaş” (manual).
+`POST /ig/story` remains for older clients (story only).
 
 1. That account must be an Instagram **professional** account linked to a Facebook Page (step 1).
 2. Its token needs **`instagram_content_publish`** besides the read permissions. In the Meta app: **App Review →
