@@ -1,5 +1,5 @@
 {
- "run": "2026-12-26 12:12",
+ "run": "2026-12-26 15:10",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -80,7 +80,7 @@
     ],
     [
      "https://www.dedemuzayede.com/gecmis-muzayede",
-     "The read operation timed out"
+     "HTTP Error 404: Not Found"
     ],
     [
      "https://www.dedemuzayede.com/muzayedeler/gecmis",
@@ -199,7 +199,7 @@
     ],
     [
      "https://www.anatoliamuzayede.com/online-muzayedeler",
-     "<urlopen error _ssl.c:1012: The handshake operation timed ou"
+     "HTTP Error 404: Not Found"
     ]
    ]
   },
@@ -672,7 +672,7 @@
     ],
     [
      "https://www.aysilmuzayede.com/online-muzayedeler",
-     "<urlopen error _ssl.c:1012: The handshake operation timed ou"
+     "HTTP Error 404: Not Found"
     ]
    ]
   },
@@ -1328,10 +1328,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/grand-era-antiques-503"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Guga Müzayede": {
