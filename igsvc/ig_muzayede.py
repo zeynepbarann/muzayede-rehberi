@@ -1,0 +1,478 @@
+"""Instagram for Müzayede on the 16/22 account (@1622art.tr): carousel + opening story when a lot opens,
+and a comment + coalesced story when the visible pey changes.
+
+Uses only the official Graph API. Never edits a published post or story (Instagram does not allow that).
+Stories cannot carry a link sticker from an app, so the lot address is drawn on the picture.
+
+Cloud Run only gives CPU while a request is open, so long work is done inside /ig/auto/… requests that the
+service starts on itself (a short-lived thread only kicks the HTTP call). Pey stories wait PEY_STORY_WAIT
+seconds and only the latest pending pey is posted, so a burst of bids costs one story, not one per pey.
+Apps share a daily publish limit (stories and feed posts together, about 50); comments do not count as posts.
+"""
+import datetime, hashlib, hmac, io, os, re, threading, time, zoneinfo
+
+import requests
+from flask import jsonify, request
+from PIL import Image, ImageDraw, ImageFont
+
+import auction_rules as rules
+
+SITE = "https://1622art.com"
+GRAPH = "https://graph.facebook.com/v23.0"
+AYLAR = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
+CAROUSEL_MAX = 10
+PEY_STORY_WAIT = 60          # seconds: coalesce a burst of peys into one story of the latest amount
+AUTO_HDR = "X-1622-Auto"
+LOT_RE = re.compile(r"^[0-9a-f]{6}$")
+
+_db = _bucket = _site_conn = _graph = _gpost = _tok = None
+_img_door = _self_url = _auto_key = ""
+_kick = True                 # False in tests: run work in-process, no HTTP to self
+_http = requests             # replace in tests
+_pey_lock = threading.Lock()
+
+
+def register(app, *, db, bucket, site_conn, graph, gpost, tok, img_door, self_url, auto_key, kick=True):
+    """Wire Graph helpers from main.py. auto_key signs the self-calls that finish carousel videos and pey stories."""
+    global _db, _bucket, _site_conn, _graph, _gpost, _tok, _img_door, _self_url, _auto_key, _kick
+    _db, _bucket, _site_conn = db, bucket, site_conn
+    _graph, _gpost, _tok = graph, gpost, tok
+    _img_door, _self_url, _auto_key = img_door, (self_url or "").rstrip("/"), auto_key or ""
+    _kick = kick
+
+    @app.post("/ig/auto/lot/<lid>")
+    def auto_lot(lid):
+        if err := _check_auto(lid):
+            return err
+        return jsonify(run_lot_open(lid))
+
+    @app.post("/ig/auto/pey-story/<lid>")
+    def auto_pey_story(lid):
+        if err := _check_auto(lid):
+            return err
+        try:
+            at = float(request.args.get("at") or 0)
+        except ValueError:
+            at = 0.0
+        return jsonify(run_pey_story(lid, at))
+
+    @app.post("/ig/auto/pey-comment/<lid>")
+    def auto_pey_comment(lid):
+        if err := _check_auto(lid):
+            return err
+        return jsonify(run_pey_comment(lid))
+
+
+def _check_auto(lid):
+    if not LOT_RE.fullmatch(lid or ""):
+        return jsonify(error="Lot bulunamadı."), 404
+    if not _auto_key or request.headers.get(AUTO_HDR) != _sign(lid):
+        return jsonify(error="Yetkisiz."), 403
+    return None
+
+
+def _sign(lid):
+    return hmac.new(_auto_key.encode(), lid.encode(), hashlib.sha256).hexdigest()
+
+
+def on_lot_open(lid):
+    """Called from auction.py right after a lot is created with ig_share. Starts carousel + opening story."""
+    _status(lid, "Instagram: carousel ve story hazırlanıyor…")
+    _schedule(f"/ig/auto/lot/{lid}", lid, delay=0)
+
+
+def on_pey(lid):
+    """Called from auction.py when the visible pey (cur) changed. Comment soon; story after the coalesce window."""
+    snap = _db().collection("auction_lots").document(lid).get()
+    d = snap.to_dict() if snap.exists else None
+    if not d or not d.get("cur"):
+        return
+    paddle = (d.get("paddles") or {}).get(d.get("leader") or "")
+    # float at: several peys in the same second must still supersede each other for coalesce
+    pending = {"cur": d["cur"], "paddle": paddle, "n": d.get("n") or 0, "at": time.time()}
+    _db().collection("auction_lots").document(lid).update({"ig_pey_pending": pending})
+    _schedule(f"/ig/auto/pey-comment/{lid}", lid, delay=0)
+    _schedule(f"/ig/auto/pey-story/{lid}?at={pending['at']}", lid, delay=PEY_STORY_WAIT)
+
+
+def _schedule(path, lid, delay=0):
+    if not _kick:
+        def run():
+            if delay:
+                time.sleep(delay)
+            if path.startswith("/ig/auto/lot/"):
+                run_lot_open(lid)
+            elif path.startswith("/ig/auto/pey-comment/"):
+                run_pey_comment(lid)
+            elif path.startswith("/ig/auto/pey-story/"):
+                at = 0.0
+                if "?at=" in path:
+                    try:
+                        at = float(path.split("?at=", 1)[1])
+                    except ValueError:
+                        at = 0.0
+                run_pey_story(lid, at)
+        threading.Thread(target=run, daemon=True).start()
+        return
+    if not _self_url or not _auto_key:
+        _status(lid, "Instagram: SELF_URL veya otomatik anahtar yok; paylaşım ertelendi.")
+        return
+
+    def run():
+        if delay:
+            time.sleep(delay)
+        try:
+            _http.post(f"{_self_url}{path}", headers={AUTO_HDR: _sign(lid)}, timeout=280)
+        except Exception as e:
+            print("ig auto:", path, str(e)[:200], flush=True)
+
+    threading.Thread(target=run, daemon=True).start()
+
+
+def _status(lid, msg):
+    try:
+        _db().collection("auction_lots").document(lid).update({"ig_status": msg[:300]})
+    except Exception:
+        pass
+
+
+def _conn():
+    c = _site_conn() or {}
+    if not c.get("tok") or not c.get("igId"):
+        raise RuntimeError("16/22’nin Instagram hesabı bağlı değil (Yönetim → Instagram).")
+    return c
+
+
+def lot_caption(lid, d):
+    a = d.get("art") or {}
+    tr = datetime.datetime.fromtimestamp(d["ends"], zoneinfo.ZoneInfo("Europe/Istanbul"))
+    lines = [a.get("artist") or "", ", ".join(x for x in (a.get("title"), a.get("year")) if x),
+             " · ".join(x for x in (a.get("technique"), a.get("size")) if x), "",
+             f"Müzayede · Lot {d.get('no')}", f"Açılış fiyatı: {int(d['start_price']):,} TL".replace(",", "."),
+             f"Kapanış: {tr.day} {AYLAR[tr.month - 1]} {tr:%H.%M}", "",
+             f"Pey vermek için profildeki bağlantıya dokunun: 1622art.com/l/?{lid}"]
+    out = "\n".join(lines).strip()
+    while "\n\n\n" in out:
+        out = out.replace("\n\n\n", "\n\n")
+    return out[:2200]
+
+
+def to_post(data):
+    """A photo as Instagram takes it in a carousel: 1080×1350 (4:5), the work whole on white, never cropped."""
+    im = Image.open(io.BytesIO(data)).convert("RGB")
+    im.thumbnail((1080 - 80, 1350 - 80))
+    page = Image.new("RGB", (1080, 1350), "white")
+    page.paste(im, ((1080 - im.width) // 2, (1350 - im.height) // 2))
+    out = io.BytesIO()
+    page.save(out, "JPEG", quality=92)
+    return out.getvalue()
+
+
+def _font(size, bold=False):
+    for path in (("fonts/sans-bold.ttf" if bold else "fonts/sans.ttf"),
+                 ("/app/fonts/sans-bold.ttf" if bold else "/app/fonts/sans.ttf")):
+        if os.path.isfile(path):
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default()
+
+
+def _fit(draw, text, font, max_w):
+    t = text or ""
+    while t and draw.textlength(t, font=font) > max_w and len(t) > 4:
+        t = t[:-2].rstrip() + "…"
+    return t
+
+
+def draw_story(d, lid, *, pey=None, paddle=None):
+    """1080×1920 JPEG for a story. Lot address is written on the picture (apps cannot add link stickers)."""
+    a = d.get("art") or {}
+    page = Image.new("RGB", (1080, 1920), "white")
+    g = ImageDraw.Draw(page)
+    bold44, reg34, bold60, reg38, reg32 = _font(44, True), _font(34), _font(60, True), _font(38), _font(32)
+    bold56, reg30, bold34 = _font(56, True), _font(30), _font(34, True)
+    g.text((80, 270), "16/22", font=bold44, fill="#111111")
+    lab = f"Müzayede · Lot {d.get('no')}"
+    g.text((1080 - 80 - g.textlength(lab, font=reg34), 270), lab, font=reg34, fill="#666666")
+    bx, by, bw, bh = 80, 320, 920, 720
+    g.rounded_rectangle((bx, by, bx + bw, by + bh), radius=40, fill="#F5F5F3")
+    photos = d.get("photos") or []
+    if photos:
+        try:
+            raw = _bucket().blob(f"market/{d['listing']}/{photos[0]['id']}.jpg").download_as_bytes()
+            im = Image.open(io.BytesIO(raw)).convert("RGB")
+            im.thumbnail((bw - 40, bh - 40))
+            page.paste(im, (bx + (bw - im.width) // 2, by + (bh - im.height) // 2))
+        except Exception:
+            pass
+    y = by + bh + 90
+    g.text((bx, y), _fit(g, a.get("artist") or a.get("title") or "", bold60, bw), font=bold60, fill="#111111")
+    if a.get("artist") and a.get("title"):
+        y += 58
+        g.text((bx, y), _fit(g, ", ".join(x for x in (a.get("title"), a.get("year")) if x), reg38, bw),
+               font=reg38, fill="#666666")
+    if pey is None:
+        y += 70
+        g.rounded_rectangle((bx, y, bx + bw, y + 190), radius=36, fill="#F5F5F3")
+        g.text((bx + 40, y + 40), "Açılış fiyatı", font=reg30, fill="#666666")
+        g.text((bx + bw - 40 - g.textlength("Kapanış", font=reg30), y + 40), "Kapanış", font=reg30, fill="#666666")
+        g.text((bx + 40, y + 100), rules.tl(d["start_price"]), font=bold56, fill="#111111")
+        tr = datetime.datetime.fromtimestamp(d["ends"], zoneinfo.ZoneInfo("Europe/Istanbul"))
+        when = f"{tr.day} {AYLAR[tr.month - 1]} {tr:%H.%M}"
+        g.text((bx + bw - 40 - g.textlength(when, font=reg38), y + 108), when, font=reg38, fill="#111111")
+        tip, tip_y = "Pey vermek için adresi yazın veya profildeki bağlantıya dokunun", y + 270
+    else:
+        y += 70
+        g.rounded_rectangle((bx, y, bx + bw, y + 220), radius=36, fill="#F5F5F3")
+        g.text((bx + 40, y + 40), "Güncel pey", font=reg30, fill="#666666")
+        who = f"Katılımcı {paddle}" if paddle else ""
+        if who:
+            g.text((bx + bw - 40 - g.textlength(who, font=reg30), y + 40), who, font=reg30, fill="#666666")
+        g.text((bx + 40, y + 110), rules.tl(pey), font=bold56, fill="#111111")
+        tip, tip_y = "Pey vermek için: 1622art.com/l/?" + lid, y + 300
+    g.text((540 - g.textlength(tip, font=bold34) / 2, tip_y), tip, font=bold34, fill="#111111")
+    url = f"1622art.com/l/?{lid}"
+    g.text((540 - g.textlength(url, font=reg32) / 2, 1840), url, font=reg32, fill="#666666")
+    out = io.BytesIO()
+    page.save(out, "JPEG", quality=92)
+    return out.getvalue()
+
+
+def publish_story_jpeg(data):
+    """Upload a 9:16 JPEG and publish it as a story. Returns the published media id."""
+    c = _conn()
+    t, ig = _tok(c), c["igId"]
+    key = f"i/{os.urandom(8).hex()}.jpg"
+    blob = _bucket().blob(key)
+    blob.upload_from_string(data, content_type="image/jpeg")
+    try:
+        made = _gpost(f"/{ig}/media", image_url=f"{_img_door}/{key}", media_type="STORIES", access_token=t)["id"]
+        for _ in range(20):
+            st = _graph(f"/{made}", fields="status_code", access_token=t).get("status_code")
+            if st == "FINISHED":
+                break
+            if st in ("ERROR", "EXPIRED"):
+                raise RuntimeError("Instagram görseli işleyemedi. Yeniden deneyin.")
+            time.sleep(1.5)
+        done = _gpost(f"/{ig}/media_publish", creation_id=made, access_token=t)
+    finally:
+        try:
+            blob.delete()
+        except Exception:
+            pass
+    return done.get("id", "")
+
+
+def publish_comment(media_id, message):
+    c = _conn()
+    t = _tok(c)
+    r = _http.post(f"{GRAPH}/{media_id}/comments", data={"message": message[:300], "access_token": t}, timeout=30)
+    d = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+    if r.status_code != 200 or "error" in d:
+        e = d.get("error") or {}
+        if e.get("code") in (10, 200) or "permission" in str(e.get("message", "")).lower():
+            raise RuntimeError("Yorum izni yok. Meta uygulamasına instagram_manage_comments eklenmeli.")
+        raise RuntimeError(e.get("error_user_msg") or e.get("message") or f"Instagram yorumu yazamadı ({r.status_code}).")
+    return d.get("id", "")
+
+
+def step_carousel(lid, cover=b""):
+    """One step of carousel publish (same contract as POST /ig/carousel/<lid>). Returns a dict with state or error."""
+    ref = _db().collection("auction_lots").document(lid)
+    snap = ref.get()
+    d = snap.to_dict() if snap.exists else None
+    if not d:
+        return {"error": "Lot bulunamadı.", "code": 404}
+    if d.get("ig_post"):
+        return {"state": "done", "permalink": d["ig_post"], "ig_media_id": d.get("ig_media_id", "")}
+    c = _conn()
+    job, fresh = d.get("ig_job") or {}, []
+
+    def drop(keys):
+        for k in keys:
+            try:
+                _bucket().blob(k).delete()
+            except Exception:
+                pass
+
+    try:
+        t, ig = _tok(c), c["igId"]
+        if not job.get("items") or time.time() - job.get("at", 0) > 20 * 3600:
+            drop(job.get("keys", []))
+            if d.get("status") != "live":
+                return {"error": "Yalnızca açık bir lot paylaşılabilir.", "code": 400}
+            keys_raw, door = [], _self_url or SITE
+            pics = ([("cover", cover)] if cover else []) + [("photo", p["id"]) for p in d.get("photos") or []]
+            for kind, v in pics[:CAROUSEL_MAX]:
+                try:
+                    raw = v if kind == "cover" else _bucket().blob(f"market/{d['listing']}/{v}.jpg").download_as_bytes()
+                    key = f"i/{os.urandom(8).hex()}.jpg"
+                    _bucket().blob(key).upload_from_string(to_post(raw), content_type="image/jpeg")
+                    keys_raw.append(("img", key))
+                    fresh.append(key)
+                except Exception:
+                    continue
+            for v in (d.get("videos") or [])[:max(0, CAROUSEL_MAX - len(keys_raw))]:
+                keys_raw.append(("vid", f"{door}/market/vid/{d['listing']}/{v['id']}"))
+            if not keys_raw:
+                drop(fresh)
+                return {"error": "Paylaşılacak görsel veya video yok.", "code": 400}
+            items, solo = [], len(keys_raw) == 1
+            for kind, val in keys_raw:
+                if kind == "img":
+                    kw = {"image_url": f"{_img_door}/{val}", "access_token": t}
+                    if solo:
+                        kw["caption"] = lot_caption(lid, d)
+                    else:
+                        kw["is_carousel_item"] = "true"
+                    made = _gpost(f"/{ig}/media", **kw)
+                    items.append({"id": made["id"], "kind": "img", "solo": solo})
+                else:
+                    kw = {"media_type": "VIDEO", "video_url": val, "access_token": t}
+                    if solo:
+                        kw["caption"] = lot_caption(lid, d)
+                    else:
+                        kw["is_carousel_item"] = "true"
+                    made = _gpost(f"/{ig}/media", **kw)
+                    items.append({"id": made["id"], "kind": "vid", "solo": solo})
+            job = {"items": items, "keys": fresh, "at": int(time.time()), "dropped": 0}
+            ref.update({"ig_job": job})
+            fresh = []
+        left, ready, dropped = [], True, job.get("dropped", 0)
+        for it in job["items"]:
+            st = _graph(f"/{it['id']}", fields="status_code", access_token=t).get("status_code")
+            if st in ("ERROR", "EXPIRED"):
+                dropped += 1
+                continue
+            ready = ready and st == "FINISHED"
+            left.append(it)
+        if dropped != job.get("dropped", 0):
+            job = dict(job, items=left, dropped=dropped)
+            ref.update({"ig_job": job})
+        if not ready:
+            return {"state": "processing", "of": len(left), "dropped": dropped}
+        if not left:
+            ref.update({"ig_job": {}})
+            drop(job.get("keys", []))
+            return {"error": "Instagram parçaları işleyemedi.", "code": 502}
+        now = ref.get().to_dict() or {}
+        if now.get("ig_post"):
+            return {"state": "done", "permalink": now["ig_post"], "ig_media_id": now.get("ig_media_id", "")}
+        if len(left) == 1 or left[0].get("solo"):
+            box = left[0]["id"]
+        else:
+            box = _gpost(f"/{ig}/media", media_type="CAROUSEL", children=",".join(i["id"] for i in left),
+                         caption=lot_caption(lid, d), access_token=t)["id"]
+            for _ in range(20):
+                st = _graph(f"/{box}", fields="status_code", access_token=t).get("status_code")
+                if st == "FINISHED":
+                    break
+                if st in ("ERROR", "EXPIRED"):
+                    raise RuntimeError("Instagram carousel’i hazırlayamadı. Yeniden deneyin.")
+                time.sleep(1.5)
+        done = _gpost(f"/{ig}/media_publish", creation_id=box, access_token=t)
+        mid = done.get("id", "")
+        link = _graph(f"/{mid}", fields="permalink", access_token=t).get("permalink") or ""
+    except RuntimeError as e:
+        drop(fresh)
+        return {"error": str(e), "code": 502}
+    upd = {"ig_post": link or "-", "ig_media_id": mid, "ig_job": {}}
+    if link and not d.get("ig_url"):
+        upd["ig_url"] = link
+    ref.update(upd)
+    drop(job.get("keys", []))
+    return {"state": "done", "permalink": link, "ig_media_id": mid, "igUser": c.get("igUser", ""),
+            "dropped": dropped, "count": len(left)}
+
+
+def run_lot_open(lid):
+    """Publish carousel (retrying while videos process) then the opening story. Safe to call more than once."""
+    ref = _db().collection("auction_lots").document(lid)
+    snap = ref.get()
+    d = snap.to_dict() if snap.exists else None
+    if not d:
+        return {"error": "Lot bulunamadı."}
+    out = {"carousel": None, "story": None}
+    try:
+        if not d.get("ig_post"):
+            _status(lid, "Instagram: carousel hazırlanıyor…")
+            deadline = time.time() + 240
+            while True:
+                r = step_carousel(lid)
+                if r.get("error"):
+                    _status(lid, "Instagram: " + r["error"])
+                    out["carousel"] = r
+                    return out
+                if r.get("state") == "done":
+                    out["carousel"] = r
+                    break
+                if time.time() >= deadline:
+                    _status(lid, "Instagram: videolar hâlâ işleniyor; birazdan yeniden denenecek…")
+                    out["carousel"] = r
+                    _schedule(f"/ig/auto/lot/{lid}", lid, delay=30)
+                    return out
+                time.sleep(6)
+        else:
+            out["carousel"] = {"state": "done", "permalink": d["ig_post"]}
+        d = ref.get().to_dict() or d
+        if not d.get("ig_open_story"):
+            _status(lid, "Instagram: açılış story’si yükleniyor…")
+            jpeg = draw_story(d, lid)
+            sid = publish_story_jpeg(jpeg)
+            ref.update({"ig_open_story": sid or True})
+            out["story"] = {"id": sid}
+        user = (_site_conn() or {}).get("igUser") or "1622art.tr"
+        _status(lid, f"Instagram: carousel ve story paylaşıldı (@{user}).")
+    except Exception as e:
+        _status(lid, "Instagram: " + str(e)[:240])
+        out["error"] = str(e)
+    return out
+
+
+def run_pey_comment(lid):
+    ref = _db().collection("auction_lots").document(lid)
+    snap = ref.get()
+    d = snap.to_dict() if snap.exists else None
+    if not d or not d.get("cur"):
+        return {"skipped": True}
+    pending = d.get("ig_pey_pending") or {"cur": d["cur"], "paddle": (d.get("paddles") or {}).get(d.get("leader") or "")}
+    cur, paddle = pending.get("cur"), pending.get("paddle")
+    if d.get("ig_comment_cur") == cur:
+        return {"skipped": True, "reason": "already"}
+    mid = d.get("ig_media_id")
+    if not mid or mid == "-":
+        return {"skipped": True, "reason": "no_media"}
+    msg = f"Güncel pey: {rules.tl(cur)}" + (f" · Katılımcı {paddle}" if paddle else "")
+    try:
+        cid = publish_comment(mid, msg)
+        ref.update({"ig_comment_cur": cur})
+        return {"id": cid, "message": msg}
+    except Exception as e:
+        print("ig comment:", lid, str(e)[:200], flush=True)
+        return {"error": str(e)}
+
+
+def run_pey_story(lid, scheduled_at):
+    """Publish one story for the latest pending pey if this timer is still the right one."""
+    ref = _db().collection("auction_lots").document(lid)
+    with _pey_lock:
+        snap = ref.get()
+        d = snap.to_dict() if snap.exists else None
+        if not d:
+            return {"skipped": True}
+        pending = d.get("ig_pey_pending")
+        if not pending:
+            return {"skipped": True, "reason": "none"}
+        if scheduled_at and float(pending.get("at") or 0) > float(scheduled_at) + 1e-9:
+            return {"skipped": True, "reason": "superseded"}   # a newer pey has its own timer
+        if d.get("ig_pey_story_cur") == pending.get("cur"):
+            return {"skipped": True, "reason": "already"}
+        cur = pending.get("cur")
+        ref.update({"ig_pey_story_cur": cur, "ig_pey_pending": {}})
+    try:
+        jpeg = draw_story(d, lid, pey=cur, paddle=pending.get("paddle"))
+        sid = publish_story_jpeg(jpeg)
+        return {"id": sid, "cur": cur}
+    except Exception as e:
+        print("ig pey story:", lid, str(e)[:200], flush=True)
+        ref.update({"ig_pey_story_cur": None, "ig_pey_pending": pending})
+        return {"error": str(e)}

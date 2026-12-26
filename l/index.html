@@ -230,7 +230,8 @@ function result(r){const l=LOT,back=l.ig_url?`<a class="btn" href="${esc(l.ig_ur
 function take(l,srvNow){if(srvNow)OFF=srvNow-Date.now()/1000;if(LOT&&l.ext>lastExt&&l.status==='live')toast('Yeni pey geldi: süre 3 dakika uzadı');lastExt=l.ext||0;
  if(ME&&ME.paddle){const was=ME.leading;ME.leading=l.leader===ME.paddle;if(was&&!ME.leading){ME.max=null;if(l.status==='live')toast('Peyiniz geçildi')}}LOT=l}
 async function load(force){clearTimeout(pollT);try{const d=await api(`/auction/l/${LID}`);take(d.lot,d.now);paint()}catch(e){if(!LOT)$('main').innerHTML=`<p class="empty">${esc(e.message)}</p>`}
- const l=LOT;if(!l||l.status!=='live')return;const left=l.ends-now();pollT=setTimeout(load,now()<l.starts?30000:left<300?2000:5000)}
+ /* Güncel pey: poll while the lot is live so a viewer sees new peys without reloading (2s near close, else 3s). */
+ const l=LOT;if(!l||l.status!=='live')return;const left=l.ends-now();pollT=setTimeout(load,now()<l.starts?30000:left<300?2000:3000)}
 document.addEventListener('visibilitychange',()=>{if(LID&&!ADMIN){if(document.hidden)clearTimeout(pollT);else load()}});
 const two=n=>String(n).padStart(2,'0');
 function left(s){s=Math.max(0,Math.floor(s));const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?`${d} gün ${h} sa`:h?`${h} sa ${two(m)} dk`:m?`${m} dk ${two(s%60)} sn`:`${s} sn`}
@@ -281,10 +282,10 @@ async function admin(){document.body.classList.add('adm');$('topNote').textConte
  <div class="two"><label class="f">Lot no<input id="nNo" inputmode="numeric"></label><label class="f">Açılış fiyatı (TL)<input id="nP" inputmode="numeric"></label></div>
  <label class="f">Başlangıç<input id="nS" type="datetime-local" value="${loc(n)}"></label><label class="f">Kapanış<input id="nE" type="datetime-local" value="${loc(n+3*86400)}"></label>
  <div class="two"><label class="f">Alıcı komisyonu (%)<input id="nC" inputmode="decimal" placeholder="boş: yazılmaz"></label><label class="f">Instagram gönderisi<input id="nIg" inputmode="url" placeholder="https://www.instagram.com/p/…"></label></div>
- <div id="nBk"></div><label class="c"><input type="checkbox" id="nIgP" checked><span>Lot açılınca Instagram’da carousel olarak paylaş (lot görseli, tüm fotoğraflar ve videolar)</span></label><p class="msg" id="msg"></p><button class="btn" id="nGo">Lotu aç</button>`:'<p class="note">Önce sitede Satış bölümünde, fotoğraflı bir eser kaydedin (taslak olabilir). Sonra burada lot olarak açın.</p>'}
+ <div id="nBk"></div><label class="c"><input type="checkbox" id="nIgP" checked><span>Lot açılınca Instagram’da otomatik paylaş (carousel gönderi + story; @1622art.tr)</span></label><p class="msg" id="msg"></p><button class="btn" id="nGo">Lotu aç</button>`:'<p class="note">Önce sitede Satış bölümünde, fotoğraflı bir eser kaydedin (taslak olabilir). Sonra burada lot olarak açın.</p>'}
  <h2>Lotlar</h2>${A.lots.length?A.lots.map(l=>`<div class="alot" data-id="${l.id}"><div class="row"><b>Lot ${esc(l.no)} · ${esc([l.art.artist,l.art.title].filter(Boolean).join(' · '))}</b><span class="lab">${ST[l.status]||''}</span></div>
- <p class="note">${l.cur?tl(l.cur)+`, ${l.n} pey, ${l.bidders} katılımcı`:'Pey yok, açılış '+tl(l.start_price)}. Kapanış: ${when(l.ends)}.</p><p class="note" style="word-break:break-all">${link(l.id)}</p><p class="note" data-igst>${esc(IGMSG[l.id]||'')}</p>
- <div class="acts"><button data-do="copy">Bağlantıyı kopyala</button><a href="./?${l.id}${DEV?'&dev':''}">Sayfayı aç</a><button data-do="story">Story görseli</button><button data-do="post">Gönderi görseli</button><button data-do="who">Peyler ve kişiler</button>${l.ig_url?`<a href="${esc(l.ig_url)}" target="_blank" rel="noopener">Instagram gönderisi</a>`:l.status==='live'?'<button data-do="igpost">Instagram’da paylaş</button>':''}
+ <p class="note">${l.cur?tl(l.cur)+`, ${l.n} pey, ${l.bidders} katılımcı`:'Pey yok, açılış '+tl(l.start_price)}. Kapanış: ${when(l.ends)}.</p><p class="note" style="word-break:break-all">${link(l.id)}</p><p class="note" data-igst>${esc(l.ig_status||IGMSG[l.id]||'')}</p>
+ <div class="acts"><button data-do="copy">Bağlantıyı kopyala</button><a href="./?${l.id}${DEV?'&dev':''}">Sayfayı aç</a><button data-do="story">Story görseli</button><button data-do="post">Gönderi görseli</button><button data-do="who">Peyler ve kişiler</button>${l.ig_url||l.ig_post?`<a href="${esc(l.ig_url||l.ig_post)}" target="_blank" rel="noopener">Instagram gönderisi</a>`:l.status==='live'?'<button data-do="igpost">Instagram’da paylaş</button>':''}
  ${l.status==='live'?'<button data-do="cancelled">İptal et</button>':''}${['ended','unsold'].includes(l.status)&&l.leader?'<button data-do="sold">Satıldı</button>':''}${['ended','sold'].includes(l.status)?'<button data-do="unsold">Satılmadı</button>':''}</div><div class="more"></div></div>`).join(''):'<p class="note">Henüz lot yok.</p>'}`;
  if($('nL')){$('nL').onchange=suggest;$('nGo').onclick=create}
  $('main').querySelectorAll('.alot').forEach(el=>{const l=A.lots.find(x=>x.id===el.dataset.id);el.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>act(l,b.dataset.do,el))})}
@@ -298,11 +299,9 @@ async function suggest(){const x=A.mine.find(m=>m.id===$('nL').value),box=$('nBk
  (A.past.length?`<label class="c"><input type="checkbox" id="nPast" checked><span>Sanatçının son ${A.past.length} müzayede kaydını sayfada göster</span></label>`:'')}
 async function create(){say('');const ts=id=>Math.floor(new Date($(id).value).getTime()/1000);
  const books=A.books.map((b,i)=>({...b,on:document.querySelector(`[data-b="${i}"]`).checked,p:Number(document.querySelector(`[data-p="${i}"]`).value)||0})).filter(b=>b.on);
- const body={listing:$('nL').value,no:$('nNo').value.trim(),start_price:$('nP').value,starts:ts('nS'),ends:ts('nE'),commission:$('nC').value.trim(),ig_url:$('nIg').value.trim(),books,past:$('nPast')&&$('nPast').checked?A.past:[]};
- const auto=$('nIgP')&&$('nIgP').checked&&!body.ig_url;
- busy($('nGo'),1);try{const r=await api('/auction/admin/lot',{method:'POST',body:JSON.stringify(body)});toast('Lot açıldı');await admin();if(auto&&r.lot)igPost(r.lot)}catch(e){say(e.message);busy($('nGo'),0)}}
-/* the lot as one carousel post on the 16/22 account: the lot picture (draw(l,'post')), then every photo and video.
-   Instagram takes a while over videos, so the service is asked again every few seconds until the post is out. */
+ const body={listing:$('nL').value,no:$('nNo').value.trim(),start_price:$('nP').value,starts:ts('nS'),ends:ts('nE'),commission:$('nC').value.trim(),ig_url:$('nIg').value.trim(),books,past:$('nPast')&&$('nPast').checked?A.past:[],ig_share:!!($('nIgP')&&$('nIgP').checked)};
+ busy($('nGo'),1);try{await api('/auction/admin/lot',{method:'POST',body:JSON.stringify(body)});toast(body.ig_share&&!body.ig_url?'Lot açıldı; Instagram paylaşımı sunucuda sürüyor':'Lot açıldı');await admin()}catch(e){say(e.message);busy($('nGo'),0)}}
+/* Manual fallback: the lot as one carousel on @1622art.tr. Prefer automatic share on open (server-side). */
 const IGMSG={},IGRUN={};
 async function igPost(l){if(IGRUN[l.id])return;IGRUN[l.id]=1;const st=m=>{IGMSG[l.id]=m;const p=document.querySelector(`.alot[data-id="${l.id}"] [data-igst]`);if(p)p.textContent=m;else toast(m)},wait=ms=>new Promise(r=>setTimeout(r,ms));
  try{st('Instagram: carousel hazırlanıyor…');let cover='';try{const c=await draw(l,'post');cover=await new Promise(r=>c.toBlob(r,'image/jpeg',.92))||''}catch(e){}
@@ -311,6 +310,8 @@ async function igPost(l){if(IGRUN[l.id])return;IGRUN[l.id]=1;const st=m=>{IGMSG[
   if(d.state!=='done')throw new Error('Instagram hâlâ işliyor. Biraz sonra “Instagram’da paylaş”a yeniden dokunun.');
   st(`Instagram: paylaşıldı${d.igUser?' (@'+d.igUser+')':''}${d.count?`, ${d.count} parça`:''}${d.dropped?`. Instagram ${d.dropped} videoyu kabul etmedi.`:'.'}`);toast('Carousel Instagram’da paylaşıldı');admin()}
  catch(e){st('Instagram: '+e.message)}finally{delete IGRUN[l.id]}}
+/* while a lot is publishing on Instagram, refresh admin status from the server (no need to keep this tab open) */
+setInterval(()=>{if(!ADMIN||document.hidden)return;const need=(A.lots||[]).some(l=>l.status==='live'&&l.ig_status&&/hazırlan|sıraya|işleniyor/i.test(l.ig_status));if(need)admin()},8000);
 async function act(l,what,el){const more=el.querySelector('.more');
  if(what==='copy'){try{await navigator.clipboard.writeText(link(l.id));toast('Bağlantı kopyalandı')}catch(e){toast(link(l.id))}return}
  if(what==='story'||what==='post')return card(l,what);
@@ -333,7 +334,8 @@ async function draw(l,kind){const W=1080,H=kind==='story'?1920:1350,c=document.c
  g.fillStyle='#666';g.font='500 30px Inter';g.fillText('Açılış fiyatı',bx+40,y+62);g.textAlign='right';g.fillText('Kapanış',W-bx-40,y+62);
  g.fillStyle='#111';g.font='700 56px Inter';g.textAlign='left';g.fillText(tl(l.start_price),bx+40,y+132);g.font='600 38px Inter';g.textAlign='right';
  const d=new Date(l.ends*1000);g.fillText(d.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+' '+two(d.getHours())+'.'+two(d.getMinutes()),W-bx-40,y+128);g.textAlign='center';
- g.fillStyle='#111';g.font='600 34px Inter';g.fillText(kind==='story'?'Pey vermek için bağlantıya dokunun':'Pey vermek için profildeki bağlantıya dokunun',W/2,kind==='story'?y+270:H-60);
+ g.fillStyle='#111';g.font='600 34px Inter';g.fillText(kind==='story'?'Pey vermek için adresi yazın veya profildeki bağlantıya dokunun':'Pey vermek için profildeki bağlantıya dokunun',W/2,kind==='story'?y+270:H-60);
+ if(kind==='story'){g.fillStyle='#666';g.font='500 32px Inter';g.fillText('1622art.com/l/?'+l.id,W/2,H-80)}
  return c}
 async function card(l,kind){toast('Görsel hazırlanıyor');try{const c=await draw(l,kind),u=URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/png'))),x=document.createElement('a');x.href=u;x.download=`1622-lot-${l.no}-${kind}.png`;document.body.append(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(e){toast('Görsel hazırlanamadı')}}
 
