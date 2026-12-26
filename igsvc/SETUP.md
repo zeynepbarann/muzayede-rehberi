@@ -74,11 +74,14 @@ secret).
    Permissions and features** → request it (Meta asks for a screen recording of the button in use; until approved it works
    for people with a role on the app). Then make a new token with that permission ticked and connect it again
    (Yönetim → Instagram → anahtar, or a new `meta-token` version and a restart).
+   The same permission lets a new lot go out as a carousel post (l/?yonetim, MUZAYEDE.md); its videos are fetched
+   by Instagram from the service's own `/market/vid/…` address, so the service must stay public (it is).
 3. Deploy `ig-1622` as usual; nothing else to set. The picture is put behind the image door only while Instagram fetches
    it, then deleted.
 
 What Instagram does not allow: a link sticker (or any sticker) on a story posted by an app, so "Görseli indir" saves the
-picture for posting by hand with a link. Instagram also limits posts made by apps to about 50 a day per account.
+picture for posting by hand with a link. Instagram also limits posts made by apps (stories and carousels together) to about 50 a day per account, and a
+carousel to ten pieces.
 
 ## What is stored, and where
 

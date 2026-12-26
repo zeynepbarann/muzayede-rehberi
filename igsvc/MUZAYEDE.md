@@ -42,6 +42,12 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
 2. Open `1622art.com/l/?yonetim`, choose the work, give it a lot number, opening price, start and closing time,
    commission (empty: not mentioned), and the Instagram post's address (for the "Instagram'a dön" button).
    Tick the books the work is printed in and type the page; the artist's latest auction records are offered too.
+   "Lot açılınca Instagram’da carousel olarak paylaş" (ticked unless an Instagram address was typed) posts the lot on
+   the 16/22 account as one carousel as soon as it opens: the lot picture ("Gönderi görseli"), then every photo of the
+   work (on white, 4:5, never cropped) and every video, ten pieces at most, with the details, opening price, closing
+   time and the lot address in the caption. Videos take Instagram a minute or more: keep the page open until it says
+   "paylaşıldı"; if it is closed, "Instagram’da paylaş" on the lot carries on. The post becomes the lot's Instagram
+   address. Service: `POST /ig/carousel/<lot>` in main.py; needs instagram_content_publish (SETUP.md, step 6).
 3. "Story görseli" / "Gönderi görseli" download a picture for Instagram. Add the lot's address as the story's link
    sticker. (Links in captions cannot be tapped on Instagram.)
 4. "Peyler ve kişiler" shows every pey and the bidders' contact details. After closing: "Satıldı" or "Satılmadı".

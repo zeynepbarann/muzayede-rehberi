@@ -160,7 +160,7 @@ const fb=()=>FBP||(FBP=Promise.all(['app','auth'].map(m=>import(`https://www.gst
 const devWho=()=>localStorage.getItem('dev_who')||'';
 const waiting=()=>!DEV&&!!USER&&USER.providerData.some(p=>p.providerId==='password')&&!USER.emailVerified;
 async function token(){if(DEV)return devWho()?'dev:'+devWho():'';return USER?USER.getIdToken():''}
-async function api(path,opt={}){const t=await token(),h={...(opt.body?{'Content-Type':'application/json'}:{}),...(t?{Authorization:'Bearer '+t}:{})};
+async function api(path,opt={}){const t=await token(),h={...(opt.body?{'Content-Type':opt.type||'application/json'}:{}),...(t?{Authorization:'Bearer '+t}:{})};
  let r;try{r=await fetch(API+path,{...opt,headers:h})}catch(e){throw new Error('Bağlantı kurulamadı. İnternetinizi kontrol edip yeniden deneyin.')}
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Bir sorun oluştu. Yeniden deneyin.');return d}
 const authErr=e=>({'auth/invalid-email':'Bu e-posta adresi geçerli görünmüyor.','auth/missing-password':'Şifrenizi yazın.','auth/invalid-credential':'E-posta ya da şifre yanlış.','auth/wrong-password':'E-posta ya da şifre yanlış.','auth/user-not-found':'Bu e-postayla bir hesap yok. “Hesap oluştur”a dokunun.','auth/email-already-in-use':'Bu e-postayla zaten bir hesap var. “Giriş yap”a dokunun.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/admin-restricted-operation':'Yeni üyelik şu an kapalı.','auth/operation-not-allowed':'Bu giriş yolu henüz açılmadı.','auth/too-many-requests':'Çok fazla deneme yapıldı. Biraz sonra yeniden deneyin.','auth/network-request-failed':'Bağlantı kurulamadı.','auth/popup-closed-by-user':'','auth/cancelled-popup-request':'','auth/popup-blocked':'Tarayıcı Google penceresini engelledi. E-posta ile giriş yapın.'}[(e&&e.code)||'']??'Giriş yapılamadı. Yeniden deneyin.');
@@ -281,10 +281,10 @@ async function admin(){document.body.classList.add('adm');$('topNote').textConte
  <div class="two"><label class="f">Lot no<input id="nNo" inputmode="numeric"></label><label class="f">Açılış fiyatı (TL)<input id="nP" inputmode="numeric"></label></div>
  <label class="f">Başlangıç<input id="nS" type="datetime-local" value="${loc(n)}"></label><label class="f">Kapanış<input id="nE" type="datetime-local" value="${loc(n+3*86400)}"></label>
  <div class="two"><label class="f">Alıcı komisyonu (%)<input id="nC" inputmode="decimal" placeholder="boş: yazılmaz"></label><label class="f">Instagram gönderisi<input id="nIg" inputmode="url" placeholder="https://www.instagram.com/p/…"></label></div>
- <div id="nBk"></div><p class="msg" id="msg"></p><button class="btn" id="nGo">Lotu aç</button>`:'<p class="note">Önce sitede Satış bölümünde, fotoğraflı bir eser kaydedin (taslak olabilir). Sonra burada lot olarak açın.</p>'}
+ <div id="nBk"></div><label class="c"><input type="checkbox" id="nIgP" checked><span>Lot açılınca Instagram’da carousel olarak paylaş (lot görseli, tüm fotoğraflar ve videolar)</span></label><p class="msg" id="msg"></p><button class="btn" id="nGo">Lotu aç</button>`:'<p class="note">Önce sitede Satış bölümünde, fotoğraflı bir eser kaydedin (taslak olabilir). Sonra burada lot olarak açın.</p>'}
  <h2>Lotlar</h2>${A.lots.length?A.lots.map(l=>`<div class="alot" data-id="${l.id}"><div class="row"><b>Lot ${esc(l.no)} · ${esc([l.art.artist,l.art.title].filter(Boolean).join(' · '))}</b><span class="lab">${ST[l.status]||''}</span></div>
- <p class="note">${l.cur?tl(l.cur)+`, ${l.n} pey, ${l.bidders} katılımcı`:'Pey yok, açılış '+tl(l.start_price)}. Kapanış: ${when(l.ends)}.</p><p class="note" style="word-break:break-all">${link(l.id)}</p>
- <div class="acts"><button data-do="copy">Bağlantıyı kopyala</button><a href="./?${l.id}${DEV?'&dev':''}">Sayfayı aç</a><button data-do="story">Story görseli</button><button data-do="post">Gönderi görseli</button><button data-do="who">Peyler ve kişiler</button>
+ <p class="note">${l.cur?tl(l.cur)+`, ${l.n} pey, ${l.bidders} katılımcı`:'Pey yok, açılış '+tl(l.start_price)}. Kapanış: ${when(l.ends)}.</p><p class="note" style="word-break:break-all">${link(l.id)}</p><p class="note" data-igst>${esc(IGMSG[l.id]||'')}</p>
+ <div class="acts"><button data-do="copy">Bağlantıyı kopyala</button><a href="./?${l.id}${DEV?'&dev':''}">Sayfayı aç</a><button data-do="story">Story görseli</button><button data-do="post">Gönderi görseli</button><button data-do="who">Peyler ve kişiler</button>${l.ig_url?`<a href="${esc(l.ig_url)}" target="_blank" rel="noopener">Instagram gönderisi</a>`:l.status==='live'?'<button data-do="igpost">Instagram’da paylaş</button>':''}
  ${l.status==='live'?'<button data-do="cancelled">İptal et</button>':''}${['ended','unsold'].includes(l.status)&&l.leader?'<button data-do="sold">Satıldı</button>':''}${['ended','sold'].includes(l.status)?'<button data-do="unsold">Satılmadı</button>':''}</div><div class="more"></div></div>`).join(''):'<p class="note">Henüz lot yok.</p>'}`;
  if($('nL')){$('nL').onchange=suggest;$('nGo').onclick=create}
  $('main').querySelectorAll('.alot').forEach(el=>{const l=A.lots.find(x=>x.id===el.dataset.id);el.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>act(l,b.dataset.do,el))})}
@@ -299,10 +299,22 @@ async function suggest(){const x=A.mine.find(m=>m.id===$('nL').value),box=$('nBk
 async function create(){say('');const ts=id=>Math.floor(new Date($(id).value).getTime()/1000);
  const books=A.books.map((b,i)=>({...b,on:document.querySelector(`[data-b="${i}"]`).checked,p:Number(document.querySelector(`[data-p="${i}"]`).value)||0})).filter(b=>b.on);
  const body={listing:$('nL').value,no:$('nNo').value.trim(),start_price:$('nP').value,starts:ts('nS'),ends:ts('nE'),commission:$('nC').value.trim(),ig_url:$('nIg').value.trim(),books,past:$('nPast')&&$('nPast').checked?A.past:[]};
- busy($('nGo'),1);try{await api('/auction/admin/lot',{method:'POST',body:JSON.stringify(body)});toast('Lot açıldı');admin()}catch(e){say(e.message);busy($('nGo'),0)}}
+ const auto=$('nIgP')&&$('nIgP').checked&&!body.ig_url;
+ busy($('nGo'),1);try{const r=await api('/auction/admin/lot',{method:'POST',body:JSON.stringify(body)});toast('Lot açıldı');await admin();if(auto&&r.lot)igPost(r.lot)}catch(e){say(e.message);busy($('nGo'),0)}}
+/* the lot as one carousel post on the 16/22 account: the lot picture (draw(l,'post')), then every photo and video.
+   Instagram takes a while over videos, so the service is asked again every few seconds until the post is out. */
+const IGMSG={},IGRUN={};
+async function igPost(l){if(IGRUN[l.id])return;IGRUN[l.id]=1;const st=m=>{IGMSG[l.id]=m;const p=document.querySelector(`.alot[data-id="${l.id}"] [data-igst]`);if(p)p.textContent=m;else toast(m)},wait=ms=>new Promise(r=>setTimeout(r,ms));
+ try{st('Instagram: carousel hazırlanıyor…');let cover='';try{const c=await draw(l,'post');cover=await new Promise(r=>c.toBlob(r,'image/jpeg',.92))||''}catch(e){}
+  const ask=b=>api(`/ig/carousel/${l.id}`,{method:'POST',body:b,type:'image/jpeg'});let d=await ask(cover);const t0=Date.now();
+  while(d.state==='processing'&&Date.now()-t0<15*60000){st(`Instagram: ${d.of} parça hazırlanıyor, videolar biraz sürebilir…`);await wait(6000);d=await ask('')}
+  if(d.state!=='done')throw new Error('Instagram hâlâ işliyor. Biraz sonra “Instagram’da paylaş”a yeniden dokunun.');
+  st(`Instagram: paylaşıldı${d.igUser?' (@'+d.igUser+')':''}${d.count?`, ${d.count} parça`:''}${d.dropped?`. Instagram ${d.dropped} videoyu kabul etmedi.`:'.'}`);toast('Carousel Instagram’da paylaşıldı');admin()}
+ catch(e){st('Instagram: '+e.message)}finally{delete IGRUN[l.id]}}
 async function act(l,what,el){const more=el.querySelector('.more');
  if(what==='copy'){try{await navigator.clipboard.writeText(link(l.id));toast('Bağlantı kopyalandı')}catch(e){toast(link(l.id))}return}
  if(what==='story'||what==='post')return card(l,what);
+ if(what==='igpost')return igPost(l);
  if(what==='who'){try{const d=await api(`/auction/admin/lot/${l.id}`);more.innerHTML=`${d.limit?`<p class="note">En yüksek peyin üst sınırı: ${tl(d.limit)} (yalnızca yöneticiler görür)</p>`:''}<table>${d.people.map(p=>`<tr><td>Katılımcı ${p.paddle}${p.leader?' · en yüksek':''}</td><td>${esc(p.name)}<br>${esc(p.phone)}<br>${esc(p.email)}</td></tr>`).join('')||'<tr><td>Henüz katılımcı yok.</td></tr>'}</table><table>${d.bids.map(b=>`<tr><td>Katılımcı ${b.paddle}</td><td>${tl(b.amount)}${b.limit?' (üst sınır)':b.auto?' (otomatik)':''}</td><td>${new Date(b.at*1000).toLocaleString('tr-TR')}</td></tr>`).join('')}</table>`}catch(e){toast(e.message)}return}
  const q={cancelled:'Lot iptal edilsin mi? Verilen peyler geçersiz olur.',sold:'Lot “satıldı” olarak işaretlensin mi?',unsold:'Lot “satılmadı” olarak işaretlensin mi? Eser Satış’ta “yayında değil” olur.'}[what];
  if(!confirm(q))return;try{await api(`/auction/admin/lot/${l.id}/status`,{method:'POST',body:JSON.stringify({status:what})});admin()}catch(e){toast(e.message)}}

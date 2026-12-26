@@ -963,7 +963,7 @@ def gpost(path, **data):
     if r.status_code != 200 or "error" in d:
         e = d.get("error") or {}
         if e.get("code") in (10, 200) or "permission" in str(e.get("message", "")).lower():
-            raise RuntimeError("16/22 hesabının anahtarında story yükleme izni yok. Meta uygulamasına "
+            raise RuntimeError("16/22 hesabının anahtarında Instagram’a paylaşım izni yok. Meta uygulamasına "
                                "instagram_content_publish izni eklenip anahtar yeniden alınmalı.")
         if e.get("code") == 9 or e.get("error_subcode") == 2207042:
             raise RuntimeError("Instagram’ın 24 saatlik paylaşım sınırına ulaşıldı. Yarın yeniden deneyin.")
@@ -1014,6 +1014,133 @@ def story():
         except Exception:
             pass
     return jsonify(ok=True, id=done.get("id", ""), igUser=c.get("igUser", ""))
+
+
+# ---------- a lot as a carousel post on the 16/22 account (admins, l/?yonetim: opened automatically with the lot) ----------
+AYLAR = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
+CAROUSEL_MAX = 10   # what Instagram takes in one carousel
+
+
+def lot_caption(lid, d):
+    a = d.get("art") or {}
+    tr = datetime.datetime.fromtimestamp(d["ends"], zoneinfo.ZoneInfo("Europe/Istanbul"))
+    lines = [a.get("artist") or "", ", ".join(x for x in (a.get("title"), a.get("year")) if x),
+             " · ".join(x for x in (a.get("technique"), a.get("size")) if x), "",
+             f"Müzayede · Lot {d.get('no')}", f"Açılış fiyatı: {int(d['start_price']):,} TL".replace(",", "."),
+             f"Kapanış: {tr.day} {AYLAR[tr.month - 1]} {tr:%H.%M}", "",
+             f"Pey vermek için profildeki bağlantıya dokunun: 1622art.com/l/?{lid}"]
+    out = "\n".join(lines).strip()
+    while "\n\n\n" in out:
+        out = out.replace("\n\n\n", "\n\n")
+    return out[:2200]
+
+
+def to_post(data):
+    """A photo as Instagram takes it in a carousel: 1080×1350 (4:5), the work whole on white, never cropped."""
+    from PIL import Image
+    im = Image.open(io.BytesIO(data)).convert("RGB")
+    im.thumbnail((1080 - 80, 1350 - 80))
+    page = Image.new("RGB", (1080, 1350), "white")
+    page.paste(im, ((1080 - im.width) // 2, (1350 - im.height) // 2))
+    out = io.BytesIO()
+    page.save(out, "JPEG", quality=92)
+    return out.getvalue()
+
+
+@app.post("/ig/carousel/<lid>")
+def lot_carousel(lid):
+    """Puts a lot on the 16/22 account as one carousel: the lot's picture (the body: the page draws it, 1080×1350
+    JPEG, may be empty), then every photo and video of the work, up to ten. Videos take Instagram a while, so this is
+    called again until it answers done: the first call gives Instagram every piece, the later ones look whether they
+    are ready and publish once they are. The post's address becomes the lot's Instagram post."""
+    member("admin")
+    if not re.fullmatch(r"[0-9a-f]{6}", lid):
+        return jsonify(error="Lot bulunamadı."), 404
+    ref = db().collection("auction_lots").document(lid)
+    snap = ref.get()
+    d = snap.to_dict() if snap.exists else None
+    if not d:
+        return jsonify(error="Lot bulunamadı."), 404
+    if d.get("ig_post"):
+        return jsonify(state="done", permalink=d["ig_post"])
+    c = conn(SITE_CONN) or {}
+    if not c.get("tok") or not c.get("igId"):
+        return jsonify(error="16/22’nin Instagram hesabı bağlı değil (site → Yönetim → Instagram)."), 400
+    job, fresh = d.get("ig_job") or {}, []
+
+    def drop(keys):
+        for k in keys:
+            try:
+                bucket().blob(k).delete()
+            except Exception:
+                pass
+
+    try:
+        t, ig = tok(c), c["igId"]
+        if not job.get("items") or time.time() - job.get("at", 0) > 20 * 3600:   # Instagram keeps pieces for a day
+            drop(job.get("keys", []))
+            if d.get("status") != "live":
+                return jsonify(error="Yalnızca açık bir lot paylaşılabilir."), 400
+            items, door = [], os.environ.get("SELF_URL") or "https://" + request.host
+            cover = request.get_data(cache=False)
+            pics = ([("cover", cover)] if cover else []) + [("photo", p["id"]) for p in d.get("photos") or []]
+            for kind, v in pics[:CAROUSEL_MAX]:
+                try:
+                    raw = v if kind == "cover" else bucket().blob(f"market/{d['listing']}/{v}.jpg").download_as_bytes()
+                    key = f"i/{os.urandom(8).hex()}.jpg"
+                    bucket().blob(key).upload_from_string(to_post(raw), content_type="image/jpeg")
+                except Exception:
+                    continue   # a photo that cannot be read is left out
+                fresh.append(key)
+                made = gpost(f"/{ig}/media", image_url=f"{IMG_DOOR}/{key}", is_carousel_item="true", access_token=t)
+                items.append({"id": made["id"], "kind": "img"})
+            for v in (d.get("videos") or [])[:max(0, CAROUSEL_MAX - len(items))]:
+                made = gpost(f"/{ig}/media", media_type="VIDEO", is_carousel_item="true", access_token=t,
+                             video_url=f"{door}/market/vid/{d['listing']}/{v['id']}")
+                items.append({"id": made["id"], "kind": "vid"})
+            job = {"items": items, "keys": fresh, "at": int(time.time()), "dropped": 0}
+            ref.update({"ig_job": job})
+            fresh = []
+        left, ready, dropped = [], True, job.get("dropped", 0)
+        for it in job["items"]:
+            st = graph(f"/{it['id']}", fields="status_code", access_token=t).get("status_code")
+            if st in ("ERROR", "EXPIRED"):
+                dropped += 1   # a video Instagram cannot take: the rest still goes
+                continue
+            ready = ready and st == "FINISHED"
+            left.append(it)
+        if dropped != job.get("dropped", 0):
+            job = dict(job, items=left, dropped=dropped)
+            ref.update({"ig_job": job})
+        if not ready:
+            return jsonify(state="processing", of=len(left), dropped=dropped)
+        if len(left) < 2:
+            ref.update({"ig_job": {}})
+            drop(job.get("keys", []))
+            return jsonify(error="Instagram parçaların çoğunu işleyemedi; carousel için en az iki parça gerekiyor."), 502
+        box = gpost(f"/{ig}/media", media_type="CAROUSEL", children=",".join(i["id"] for i in left),
+                    caption=lot_caption(lid, d), access_token=t)["id"]
+        for _ in range(20):
+            st = graph(f"/{box}", fields="status_code", access_token=t).get("status_code")
+            if st == "FINISHED":
+                break
+            if st in ("ERROR", "EXPIRED"):
+                raise RuntimeError("Instagram carousel’i hazırlayamadı. Yeniden deneyin.")
+            time.sleep(1.5)
+        now = ref.get().to_dict() or {}
+        if now.get("ig_post"):   # another tab published it meanwhile
+            return jsonify(state="done", permalink=now["ig_post"])
+        done = gpost(f"/{ig}/media_publish", creation_id=box, access_token=t)
+        link = graph(f"/{done['id']}", fields="permalink", access_token=t).get("permalink") or ""
+    except RuntimeError as e:
+        drop(fresh)
+        return jsonify(error=str(e)), 502
+    upd = {"ig_post": link or "-", "ig_job": {}}
+    if link and not d.get("ig_url"):
+        upd["ig_url"] = link
+    ref.update(upd)
+    drop(job.get("keys", []))
+    return jsonify(state="done", permalink=link, igUser=c.get("igUser", ""), dropped=dropped, count=len(left))
 
 
 import books  # catalogue PDFs uploaded by admins
