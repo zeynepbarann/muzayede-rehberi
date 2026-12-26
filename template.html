@@ -895,7 +895,6 @@ a.hs-h,a.hs-more,a.hs-t{display:block;text-decoration:none}a.hs-h{display:flex}a
 .bk-ed{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.42)}.bk-ed[hidden]{display:none}
 .bk-edc{display:flex;flex-direction:column;gap:12px;width:min(440px,100%);padding:24px;background:var(--sheet);border-radius:var(--r-lg)}.bk-edc h2{font-size:24px}
 .bk-edc label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}.bk-edc input{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg);color:var(--ink);font-size:16px}.ap-hero h1 a{color:inherit;text-decoration:none}
-
 .col{max-width:980px}.col-lead{max-width:560px;font-size:16px;line-height:1.55;margin:0 0 16px}.col-fine{margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--muted)}
 .col-head{align-items:flex-end;flex-wrap:wrap}.col-head p{margin-top:6px!important}.col-hb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.col-head .col-hb{order:2}.col-hb .btn{height:40px}.col-hb #colShare.on,.col-hb #colDelMany.on{border-color:var(--ink)}
 /* the page's own "are you sure?" box (ask) */
@@ -3815,7 +3814,7 @@ async function satStory(x){const ph=(x.photos||[])[0];if(!ph){toast('Önce esere
  const u=IG.st&&IG.st.igUser,kinds=lot?['auction','sold','sale']:['sold','sale'],kind0=lot&&lot.status!=='sold'?'auction':x.status==='sold'||(lot&&lot.status==='sold')?'sold':'sale';
  const link=k=>k==='auction'&&lot?`https://1622art.com/l/?${lot.id}`:`https://1622art.com/#satis=${x.id}`;
  const v=document.createElement('div');v.className='sat-md igs';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');v.setAttribute('aria-label','Instagram story’si');
- v.innerHTML=`<div class="sat-mdc"><div class="sat-mdh"><div><h2>Instagram paylaşımı</h2><p class="sat-fine">${u?'@'+esc(u)+' hesabı için':'16/22’nin Instagram hesabı için'} · gönderi + story</p></div><button type="button" class="sat-x" data-igs-x aria-label="Kapat">×</button></div>
+ v.innerHTML=`<div class="sat-mdc"><div class="sat-mdh"><div><h2>Instagram story’si</h2><p class="sat-fine">${u?'@'+esc(u)+' hesabı için':'16/22’nin Instagram hesabı için'}</p></div><button type="button" class="sat-x" data-igs-x aria-label="Kapat">×</button></div>
   <div class="igs-b"><div class="igs-pv"><canvas width="1080" height="1920" role="img" aria-label="Story’nin önizlemesi"></canvas><p class="igs-ld">Hazırlanıyor…</p></div>
   <div class="igs-o"><fieldset><legend>Story türü</legend>${kinds.map(k=>`<label><input type="radio" name="igsK" value="${k}"${k===kind0?' checked':''}>${SATSTK[k]}</label>`).join('')}</fieldset>
   <label class="igs-pr"><input type="checkbox" name="igsP"${x.buy_price?' checked':' disabled'}>Fiyatı göster</label></div></div>
