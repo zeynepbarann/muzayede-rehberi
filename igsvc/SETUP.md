@@ -74,11 +74,21 @@ secret).
    Permissions and features** → request it (Meta asks for a screen recording of the button in use; until approved it works
    for people with a role on the app). Then make a new token with that permission ticked and connect it again
    (Yönetim → Instagram → anahtar, or a new `meta-token` version and a restart).
-3. Deploy `ig-1622` as usual; nothing else to set. The picture is put behind the image door only while Instagram fetches
-   it, then deleted.
+   The same permission lets a new lot go out automatically as a carousel (or single image) plus an opening story on
+   **@1622art.tr** when the lot is opened (l/?yonetim, MUZAYEDE.md / `ig_muzayede.py`). Videos are fetched by Instagram
+   from the service's own `/market/vid/…` address, so the service must stay public (it is).
+3. For automatic comments under the lot’s feed post when the güncel pey changes, the token also needs
+   **`instagram_manage_comments`** (App Review → Permissions). Without it, carousel and stories still work; comments
+   are skipped and logged.
+4. Deploy `ig-1622` as usual (Dockerfile copies `ig_muzayede.py`). `SELF_URL` must be the public Cloud Run URL so the
+   service can call itself to finish video processing and coalesced pey stories while Cloud Run allocates CPU.
+   Nothing else to set. Pictures are put behind the image door only while Instagram fetches them, then deleted.
 
-What Instagram does not allow: a link sticker (or any sticker) on a story posted by an app, so "Görseli indir" saves the
-picture for posting by hand with a link. Instagram also limits posts made by apps to about 50 a day per account.
+What Instagram does not allow: a link sticker (or any sticker) on a story posted by an app, so the lot address
+(`1622art.com/l/?…`) is drawn on the story picture, and "Görseli indir" still saves a picture for posting by hand with
+a link. Instagram limits posts made by apps (stories and feed posts together) to about **50 a day** per account; a
+carousel is at most ten pieces. Pey stories are coalesced (60s window, latest pey only) so a burst of bids does not
+burn that budget.
 
 ## What is stored, and where
 

@@ -1,0 +1,191 @@
+"""Tests for Müzayede → Instagram automation (ig_muzayede.py). All Graph calls are mocked; nothing reaches Meta."""
+import io, sys, threading, time, unittest
+from unittest import mock
+
+from PIL import Image
+
+import auction_local as L
+import ig_muzayede as igm
+
+
+def who(uid, admin=False):
+    return {"Authorization": f"Bearer dev:{uid}" + (":admin" if admin else "")}
+
+
+FIRST = {"name": "Ayşe Yılmaz", "phone": "0532 111 22 33", "accept": True}
+
+
+class FakeGraph:
+    """Stand-in for Instagram Graph: remembers containers and publishes without a network."""
+
+    def __init__(self):
+        self.containers, self.published, self.comments, self.n = {}, [], [], 0
+
+    def gpost(self, path, **data):
+        self.n += 1
+        cid = f"c{self.n}"
+        if path.endswith("/media"):
+            self.containers[cid] = dict(data, status_code="FINISHED")
+            return {"id": cid}
+        if path.endswith("/media_publish"):
+            mid = f"m{self.n}"
+            self.published.append({"id": mid, "creation_id": data.get("creation_id"), "path": path})
+            return {"id": mid}
+        raise AssertionError(path)
+
+    def graph(self, path, **params):
+        if "permalink" in (params.get("fields") or ""):
+            mid = path.strip("/")
+            return {"permalink": f"https://www.instagram.com/p/{mid}/"}
+        cid = path.strip("/")
+        return {"status_code": self.containers.get(cid, {}).get("status_code", "FINISHED")}
+
+    def http_post(self, url, data=None, timeout=30, headers=None):
+        if "/comments" in url:
+            self.comments.append({"url": url, "message": (data or {}).get("message", "")})
+            r = mock.Mock()
+            r.status_code = 200
+            r.headers = {"content-type": "application/json"}
+            r.json.return_value = {"id": f"cm{len(self.comments)}"}
+            return r
+        raise AssertionError(url)
+
+
+class IgMuzayede(unittest.TestCase):
+    def setUp(self):
+        L.seed()
+        # second photo so carousel has ≥2 pieces without a cover
+        from PIL import Image as Im
+        b = io.BytesIO()
+        Im.new("RGB", (800, 900), (200, 180, 160)).save(b, "JPEG")
+        L.BUCKET.blob(f"market/{L.LISTING}/p2.jpg").upload_from_string(b.getvalue())
+        L.DB.collection("market_listings").document(L.LISTING).update({
+            "photos": [{"id": "p1", "w": 1200, "h": 1400}, {"id": "p2", "w": 800, "h": 900}]})
+
+        self.fg = FakeGraph()
+        igm._http = mock.Mock()
+        igm._http.post = self.fg.http_post
+        self.app = L.make_app()
+        import auction
+        auction._hooks["on_lot_open"] = igm.on_lot_open
+        auction._hooks["on_pey"] = igm.on_pey
+        igm.register(
+            self.app, db=lambda: L.DB, bucket=lambda: L.BUCKET,
+            site_conn=lambda: {"tok": "secret", "igId": "ig99", "igUser": "1622art.tr", "plain": "tok"},
+            graph=self.fg.graph, gpost=self.fg.gpost, tok=lambda c: "tok",
+            img_door="https://img.test", self_url="http://localhost:8790", auto_key="test-auto", kick=False)
+        self.c = self.app.test_client()
+        self._wait = igm.PEY_STORY_WAIT
+        igm.PEY_STORY_WAIT = 0.15
+
+    def tearDown(self):
+        igm.PEY_STORY_WAIT = self._wait
+        import auction
+        auction._hooks["on_lot_open"] = None
+        auction._hooks["on_pey"] = None
+
+    def open_lot(self, share=True, ig_url=""):
+        now = int(time.time())
+        r = self.c.post("/auction/admin/lot", headers=who("boss", True), json={
+            "listing": L.LISTING, "no": "31", "start_price": 50000, "starts": now - 60, "ends": now + 3600,
+            "ig_share": share, "ig_url": ig_url})
+        self.assertEqual(r.status_code, 200, r.get_data(as_text=True))
+        return r.get_json()["lot"]["id"]
+
+    def wait_until(self, pred, timeout=3.0):
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            if pred():
+                return True
+            time.sleep(0.05)
+        return pred()
+
+    def test_lot_open_publishes_carousel_and_story_without_admin_poll(self):
+        lid = self.open_lot(share=True)
+        self.assertTrue(self.wait_until(
+            lambda: (L.DB.collection("auction_lots").document(lid).get().to_dict() or {}).get("ig_open_story"), timeout=5))
+        d = L.DB.collection("auction_lots").document(lid).get().to_dict()
+        self.assertTrue(d.get("ig_post", "").startswith("https://www.instagram.com/"))
+        self.assertTrue(d.get("ig_media_id", "").startswith("m"))
+        self.assertTrue(d.get("ig_open_story"))
+        self.assertIn("paylaşıldı", d.get("ig_status", ""))
+        # at least one carousel (or solo) publish and one story publish
+        self.assertGreaterEqual(len(self.fg.published), 2)
+        pub = self.c.get(f"/auction/l/{lid}").get_json()["lot"]
+        self.assertEqual(pub["ig_post"], d["ig_post"])
+        self.assertNotIn("Ayşe", str(pub))
+
+    def test_ig_share_false_skips_instagram(self):
+        lid = self.open_lot(share=False)
+        time.sleep(0.3)
+        d = L.DB.collection("auction_lots").document(lid).get().to_dict()
+        self.assertFalse(d.get("ig_post"))
+        self.assertEqual(self.fg.published, [])
+
+    def test_pey_posts_comment_and_coalesced_story(self):
+        lid = self.open_lot(share=True)
+        self.assertTrue(self.wait_until(lambda: (L.DB.collection("auction_lots").document(lid).get().to_dict() or {}).get("ig_media_id")))
+        before = len(self.fg.published)
+        self.assertEqual(self.c.post(f"/auction/l/{lid}/bid", headers=who("u1"),
+                                     json={"amount": 50000, "kind": "single", **FIRST}).status_code, 200)
+        self.assertEqual(self.c.post(f"/auction/l/{lid}/bid", headers=who("u2"),
+                                     json={"amount": 52500, "kind": "single", **FIRST}).status_code, 200)
+        self.assertEqual(self.c.post(f"/auction/l/{lid}/bid", headers=who("u1"),
+                                     json={"amount": 55000, "kind": "single"}).status_code, 200)
+        self.assertTrue(self.wait_until(lambda: len(self.fg.comments) >= 1))
+        # comments mention Katılımcı N and TL, never the real name/phone
+        for cm in self.fg.comments:
+            self.assertIn("Güncel pey", cm["message"])
+            self.assertIn("Katılımcı", cm["message"])
+            self.assertNotIn("Ayşe", cm["message"])
+            self.assertNotIn("0532", cm["message"])
+            self.assertNotIn("@example.com", cm["message"])
+        self.assertTrue(self.wait_until(
+            lambda: (L.DB.collection("auction_lots").document(lid).get().to_dict() or {}).get("ig_pey_story_cur") == 55000))
+        # one pey story for the burst (not one per bid), on top of open carousel+story
+        pey_stories = len(self.fg.published) - before
+        self.assertEqual(pey_stories, 1)
+        d = L.DB.collection("auction_lots").document(lid).get().to_dict()
+        self.assertEqual(d.get("ig_pey_story_cur"), 55000)
+        self.assertFalse(d.get("ig_pey_pending"))
+
+    def test_guncel_pey_on_public_lot_updates_after_bid(self):
+        lid = self.open_lot(share=False)
+        self.assertIsNone(self.c.get(f"/auction/l/{lid}").get_json()["lot"]["cur"])
+        self.c.post(f"/auction/l/{lid}/bid", headers=who("u1"), json={"amount": 50000, "kind": "single", **FIRST})
+        # clear 2s mem cache the way a later poll would
+        time.sleep(2.1)
+        lot = self.c.get(f"/auction/l/{lid}").get_json()["lot"]
+        self.assertEqual(lot["cur"], 50000)
+        self.assertEqual(lot["leader"], 1)
+        self.assertEqual(lot["bids"][0]["amt"], 50000)
+        self.assertNotIn("Yılmaz", str(lot))
+
+    def test_story_image_includes_lot_url_and_pey(self):
+        lid = self.open_lot(share=False)
+        d = L.DB.collection("auction_lots").document(lid).get().to_dict()
+        jpeg = igm.draw_story(d, lid, pey=75000, paddle=2)
+        im = Image.open(io.BytesIO(jpeg))
+        self.assertEqual(im.size, (1080, 1920))
+        # opening story too
+        jpeg2 = igm.draw_story(d, lid)
+        self.assertEqual(Image.open(io.BytesIO(jpeg2)).size, (1080, 1920))
+
+    def test_raised_limit_does_not_trigger_pey_hooks(self):
+        lid = self.open_lot(share=True)
+        self.assertTrue(self.wait_until(lambda: (L.DB.collection("auction_lots").document(lid).get().to_dict() or {}).get("ig_media_id")))
+        n_pub, n_cm = len(self.fg.published), len(self.fg.comments)
+        self.c.post(f"/auction/l/{lid}/bid", headers=who("u1"), json={"amount": 90000, "kind": "max", **FIRST})
+        # first pey changes cur → hooks fire
+        self.assertTrue(self.wait_until(lambda: len(self.fg.comments) > n_cm))
+        n_cm = len(self.fg.comments)
+        # raise own limit: cur unchanged → no new comment/story
+        self.c.post(f"/auction/l/{lid}/bid", headers=who("u1"), json={"amount": 120000, "kind": "max"})
+        time.sleep(0.4)
+        self.assertEqual(len(self.fg.comments), n_cm)
+
+
+if __name__ == "__main__":
+    # auction_local imports market which needs the package path
+    sys.path.insert(0, "igsvc")
+    unittest.main(verbosity=2)

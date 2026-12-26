@@ -8,8 +8,9 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
 | The page (one lot, the list of open lots, the admins' screen) | `l/index.html` → `1622art.com/l/?<lot id>`, `1622art.com/l/`, `1622art.com/l/?yonetim` |
 | The service: lots, peys, who sees what | `igsvc/auction.py` |
 | The bidding rules, alone | `igsvc/auction_rules.py` |
+| Instagram auto publish (carousel, stories, pey comments) | `igsvc/ig_muzayede.py` |
 | E-mails ("peyiniz geçildi", "kazandınız") | `igsvc/mailer.py` |
-| Tests, and a stand-in service for this computer | `igsvc/test_auction.py`, `igsvc/auction_local.py` |
+| Tests, and a stand-in service for this computer | `igsvc/test_auction.py`, `igsvc/test_ig_muzayede.py`, `igsvc/auction_local.py` |
 
 ## The rules as built
 
@@ -42,15 +43,26 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
 2. Open `1622art.com/l/?yonetim`, choose the work, give it a lot number, opening price, start and closing time,
    commission (empty: not mentioned), and the Instagram post's address (for the "Instagram'a dön" button).
    Tick the books the work is printed in and type the page; the artist's latest auction records are offered too.
-3. "Story görseli" / "Gönderi görseli" download a picture for Instagram. Add the lot's address as the story's link
-   sticker. (Links in captions cannot be tapped on Instagram.)
-4. "Peyler ve kişiler" shows every pey and the bidders' contact details. After closing: "Satıldı" or "Satılmadı".
+   "Lot açılınca Instagram’da otomatik paylaş" (ticked unless an Instagram address was typed) posts on **@1622art.tr**
+   from the server as soon as the lot opens — no need to keep the admin page open: (1) a carousel feed post (every
+   photo on white, 4:5, and videos, ten pieces at most; one photo alone becomes a single image post) with details and
+   `1622art.com/l/?<id>` in the caption, and (2) an opening story with the same address drawn on the picture (apps
+   cannot add link stickers). Status text on the lot updates as it runs. Manual "Instagram’da paylaş" remains as a
+   fallback. Module: `igsvc/ig_muzayede.py`; needs `instagram_content_publish` (SETUP.md, step 6).
+3. When someone places a pey that changes the visible amount, the service comments under that lot’s Instagram post
+   (`Güncel pey: … · Katılımcı N` — never a name, phone or e-mail) and, after a **60-second coalesce** window, posts
+   one story for the latest pey in the burst (so a flurry of bids costs one story, not one per pey). Comments need
+   `instagram_manage_comments`. Stories and feed posts share Instagram’s ~50/day app publish limit.
+4. "Story görseli" / "Gönderi görseli" still download a picture for posting by hand if you want a link sticker.
+5. "Peyler ve kişiler" shows every pey and the bidders' contact details. After closing: "Satıldı" or "Satılmadı".
+   The public lot page polls every few seconds so "Güncel pey" stays current without a reload.
 
 ## Trying it on this computer
 
 ```
 pip install flask google-cloud-firestore google-cloud-storage pillow
 python igsvc/test_auction.py
+python igsvc/test_ig_muzayede.py       # Instagram paths with mocks (no real Meta calls)
 python igsvc/auction_local.py          # a stand-in service: memory only, made-up sign-in
 python -m http.server 8765             # in the repository folder
 ```

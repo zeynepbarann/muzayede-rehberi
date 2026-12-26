@@ -13,8 +13,9 @@ Safety
 - Every request carries the member's Firebase sign-in, checked here (signature, project, expiry and the "ig" claim).
 - The Meta login "state" is signed and expires in 10 minutes, so a callback can only finish a login this member started.
 - Members' permissions are read-only: the service reads public posts and cannot post, message or change anything on
-  their accounts. The one exception is the 16/22 account itself: admins can put a story on it (/ig/story), which needs
-  instagram_content_publish on that account's token.
+  their accounts. The one exception is the 16/22 account itself (@1622art.tr): admins can put a story on it (/ig/story),
+  and Müzayede auto-publishes carousels/stories/comments (ig_muzayede.py), which need instagram_content_publish and
+  (for pey comments) instagram_manage_comments on that account's token.
 
 Configuration (environment / Secret Manager): META_APP_ID, META_APP_SECRET, ANTHROPIC_API_KEY, TOKEN_KEY, STATE_KEY,
 SELF_URL (this service's address, for Meta's redirect). Until the Meta app exists, /ig/status reports configured=false.
@@ -963,7 +964,7 @@ def gpost(path, **data):
     if r.status_code != 200 or "error" in d:
         e = d.get("error") or {}
         if e.get("code") in (10, 200) or "permission" in str(e.get("message", "")).lower():
-            raise RuntimeError("16/22 hesabının anahtarında story yükleme izni yok. Meta uygulamasına "
+            raise RuntimeError("16/22 hesabının anahtarında Instagram’a paylaşım izni yok. Meta uygulamasına "
                                "instagram_content_publish izni eklenip anahtar yeniden alınmalı.")
         if e.get("code") == 9 or e.get("error_subcode") == 2207042:
             raise RuntimeError("Instagram’ın 24 saatlik paylaşım sınırına ulaşıldı. Yarın yeniden deneyin.")
@@ -992,28 +993,29 @@ def story():
         return jsonify(error="Story görseli dikey (9:16) olmalı."), 400
     out = io.BytesIO()
     im.save(out, "JPEG", quality=92)   # saved again: no camera details go to Instagram
-    key = os.urandom(8).hex()
-    blob = bucket().blob(f"i/{key}.jpg")
-    blob.upload_from_string(out.getvalue(), content_type="image/jpeg")
     try:
-        t, ig = tok(c), c["igId"]
-        made = gpost(f"/{ig}/media", image_url=f"{IMG_DOOR}/i/{key}.jpg", media_type="STORIES", access_token=t)["id"]
-        for _ in range(20):   # a picture is usually ready at once; Instagram says so before it can be published
-            st = graph(f"/{made}", fields="status_code", access_token=t).get("status_code")
-            if st == "FINISHED":
-                break
-            if st in ("ERROR", "EXPIRED"):
-                raise RuntimeError("Instagram görseli işleyemedi. Yeniden deneyin.")
-            time.sleep(1.5)
-        done = gpost(f"/{ig}/media_publish", creation_id=made, access_token=t)
+        import ig_muzayede as igm
+        done_id = igm.publish_story_jpeg(out.getvalue())
     except RuntimeError as e:
         return jsonify(error=str(e)), 502
-    finally:
-        try:
-            blob.delete()
-        except Exception:
-            pass
-    return jsonify(ok=True, id=done.get("id", ""), igUser=c.get("igUser", ""))
+    return jsonify(ok=True, id=done_id, igUser=c.get("igUser", ""))
+
+
+@app.post("/ig/carousel/<lid>")
+def lot_carousel(lid):
+    """Puts a lot on the 16/22 account as one carousel (manual fallback from l/?yonetim). Body may be a cover JPEG.
+    Prefer automatic publish on lot open (ig_muzayede); this endpoint remains for retries and the admin button."""
+    member("admin")
+    if not re.fullmatch(r"[0-9a-f]{6}", lid):
+        return jsonify(error="Lot bulunamadı."), 404
+    import ig_muzayede as igm
+    try:
+        r = igm.step_carousel(lid, cover=request.get_data(cache=False) or b"")
+    except RuntimeError as e:
+        return jsonify(error=str(e)), 502
+    if r.get("error"):
+        return jsonify(error=r["error"]), r.get("code") or 502
+    return jsonify(r)
 
 
 import books  # catalogue PDFs uploaded by admins
@@ -1028,8 +1030,15 @@ collection.register(app, member, db, bucket)
 import market  # Satış: works for sale by approved sellers, buy now or make an offer
 market.register(app, member, db, bucket)
 
+import ig_muzayede  # Müzayede → @1622art.tr: auto carousel/story on open, comment+story on pey
+ig_muzayede.register(
+    app, db=db, bucket=bucket, site_conn=lambda: conn(SITE_CONN), graph=graph, gpost=gpost, tok=tok,
+    img_door=IMG_DOOR, self_url=SELF_URL or secret("SELF_URL"),
+    auto_key=secret("STATE_KEY") or secret("TOKEN_KEY") or "local-dev-auto")
+
 import auction  # Müzayede: lots the site puts up for bidding, reached from Instagram (l/index.html)
-auction.register(app, member, db, bucket)
+auction.register(app, member, db, bucket, hooks={
+    "on_lot_open": ig_muzayede.on_lot_open, "on_pey": ig_muzayede.on_pey})
 
 
 @app.get("/")
