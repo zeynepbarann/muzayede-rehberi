@@ -142,11 +142,9 @@ class IgMuzayede(unittest.TestCase):
             self.assertNotIn("Ayşe", cm["message"])
             self.assertNotIn("0532", cm["message"])
             self.assertNotIn("@example.com", cm["message"])
-        self.assertTrue(self.wait_until(
-            lambda: (L.DB.collection("auction_lots").document(lid).get().to_dict() or {}).get("ig_pey_story_cur") == 55000))
-        # one pey story for the burst (not one per bid), on top of open carousel+story
-        pey_stories = len(self.fg.published) - before
-        self.assertEqual(pey_stories, 1)
+        # one pey story for the burst (not one per bid); wait for publish, not only the claim flag
+        self.assertTrue(self.wait_until(lambda: len(self.fg.published) > before, timeout=5))
+        self.assertEqual(len(self.fg.published) - before, 1)
         d = L.DB.collection("auction_lots").document(lid).get().to_dict()
         self.assertEqual(d.get("ig_pey_story_cur"), 55000)
         self.assertFalse(d.get("ig_pey_pending"))
