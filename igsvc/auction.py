@@ -42,8 +42,9 @@ LOT = re.compile(r"^[0-9a-f]{6}$")
 SITE = "https://1622art.com"
 ART = ("artist", "title", "year", "technique", "size", "signature", "edition", "condition", "description", "seller_name")
 SHOWN = ("no", "starts", "ends", "start_price", "cur", "n", "ext", "commission", "ig_url", "books", "past", "art",
-         "listing", "photos", "videos", "extra", "status", "closed")
+         "listing", "photos", "videos", "extra", "status", "closed", "ig_status", "ig_post")
 RULES = 1   # the version of the rules a bidder accepted
+_hooks = {"on_lot_open": None, "on_pey": None}
 
 
 def _when(v):
@@ -101,10 +102,12 @@ def _past(v):
     return [r for r in out if r["price"] and (r["t"] or r["s"])]
 
 
-def register(app, member, db, bucket, transactional=None):
+def register(app, member, db, bucket, transactional=None, hooks=None):
     if transactional is None:
         from google.cloud import firestore
         transactional = firestore.transactional
+    if hooks:
+        _hooks.update({k: hooks[k] for k in _hooks if k in hooks})
 
     lots = lambda: db().collection("auction_lots")
     bids = lambda: db().collection("auction_bids")
@@ -120,6 +123,8 @@ def register(app, member, db, bucket, transactional=None):
     def public(lid, d):
         """What everyone may see of a lot: no uid, no upper limit."""
         out = {k: d.get(k) for k in SHOWN}
+        if out.get("ig_post") in (None, "", "-"):
+            out["ig_post"] = ""
         out.update(id=lid, next=rules.floor(d), step=rules.step(d.get("cur") or d["start_price"]),
                    leader=(d.get("paddles") or {}).get(d.get("leader") or ""), bids=d.get("recent") or [])
         return out
@@ -289,6 +294,12 @@ def register(app, member, db, bucket, transactional=None):
             mailer.send(w.get("email"), f"Peyiniz geçildi: {name_of(lot)}", "Peyiniz geçildi",
                         f"{name_of(lot)} (Lot {lot.get('no')}) için güncel pey {rules.tl(lot['cur'])}. "
                         "Müzayede kapanmadan yeni bir pey verebilirsiniz.", "Yeni pey ver", f"{SITE}/l/?{lid}")
+        # Instagram: a new visible pey → comment under the lot's post + coalesced story (no names/phones)
+        if outcome != "raised" and lot.get("cur") and _hooks.get("on_pey"):
+            try:
+                _hooks["on_pey"](lid)
+            except Exception as e:
+                print("ig on_pey:", lid, str(e)[:200], flush=True)
         return jsonify(lot=public(lid, lot), me=mine(lot, uid, prof), result=outcome, now=now)
 
     # ---------- admins
@@ -373,10 +384,12 @@ def register(app, member, db, bucket, transactional=None):
         if not l.get("artist") and not l.get("title"):
             raise Bad("Eserin sanatçısı ya da adı yazılmalı.")
         doc = dict({"commission": None, "ig_url": "", "books": [], "past": []}, **upd)
+        share = bool(d.get("ig_share")) and not doc.get("ig_url")
         doc.update(listing=lst, owner=l.get("uid"), art={k: l.get(k, "") for k in ART}, photos=l.get("photos"),
                    videos=l.get("videos") or [], extra=l.get("extra") or [],
                    status="live", cur=None, n=0, ext=0, leader=None, leader_max=None, paddles={}, recent=[],
-                   created=now, by=uid, listing_was=l.get("status"))
+                   created=now, by=uid, listing_was=l.get("status"),
+                   ig_share=share, ig_status=("Instagram: paylaşım sıraya alındı…" if share else ""))
         check(doc, now)
         lid = secrets.token_hex(3)
         while lots().document(lid).get().exists:
@@ -384,6 +397,14 @@ def register(app, member, db, bucket, transactional=None):
         lots().document(lid).set(doc)
         lref.update({"status": "auction", "updated": now})   # out of Satış while it is in the auction
         changed(lid)
+        # Instagram carousel + opening story on the server (no admin page left open)
+        if share and _hooks.get("on_lot_open"):
+            try:
+                _hooks["on_lot_open"](lid)
+            except Exception as e:
+                print("ig on_lot_open:", lid, str(e)[:200], flush=True)
+                doc["ig_status"] = "Instagram: " + str(e)[:240]
+                lots().document(lid).update({"ig_status": doc["ig_status"]})
         return jsonify(lot=public(lid, doc))
 
     def check(d, now):
