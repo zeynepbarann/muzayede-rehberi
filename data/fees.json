@@ -451,6 +451,12 @@
 "k": "all",
 "src": "iyon Müzayedesi Müzayedemizde uygulanan komisyon oranı %10, KDV oranı %20'dir.Ödeme süresi müzayede bitiminden sonraki 7 iş günüdür,Açık a"
 },
+"muzayedeapp: TA Sanat|42.Online Özel Koleksiyon Müzayedesi": {
+"at": "2026-12-26",
+"c": 10.0,
+"k": "all",
+"src": "iyon Müzayedesi Müzayedemizde uygulanan komisyon oranı %10, KDV oranı %20'dir.Ödeme süresi müzayede bitiminden sonraki 7 iş günüdür,Açık a"
+},
 "muzayedeapp: The Hu Art|7.ONLINE ÇAĞDAŞ VE KLASIK ESERLER MÜZAYEDESI": {
 "at": "2026-12-15",
 "c": 10.0,
@@ -935,7 +941,7 @@
 "src": "İTAPLARI MÜZAYEDESİ Kitap alımları için % 30 komisyon oranı uygulanmaktadır. Her lotun ekranda kalma süresi 25 saniyedir. Lotlar sıra"
 },
 "muzayedeapp: TA Sanat": {
-"at": "2026-11-25",
+"at": "2026-12-26",
 "c": 10.0,
 "k": "all",
 "src": "iyon Müzayedesi Müzayedemizde uygulanan komisyon oranı %10, KDV oranı %20'dir.Ödeme süresi müzayede bitiminden sonraki 7 iş günüdür,Açık a"
