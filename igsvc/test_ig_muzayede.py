@@ -126,7 +126,8 @@ class IgMuzayede(unittest.TestCase):
 
     def test_pey_posts_comment_and_coalesced_story(self):
         lid = self.open_lot(share=True)
-        self.assertTrue(self.wait_until(lambda: (L.DB.collection("auction_lots").document(lid).get().to_dict() or {}).get("ig_media_id")))
+        self.assertTrue(self.wait_until(
+            lambda: (L.DB.collection("auction_lots").document(lid).get().to_dict() or {}).get("ig_open_story"), timeout=5))
         before = len(self.fg.published)
         self.assertEqual(self.c.post(f"/auction/l/{lid}/bid", headers=who("u1"),
                                      json={"amount": 50000, "kind": "single", **FIRST}).status_code, 200)
