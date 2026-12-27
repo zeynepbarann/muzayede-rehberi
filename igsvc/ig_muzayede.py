@@ -440,6 +440,8 @@ def share_listing(lid, *, kind, show_price, link, story_jpeg=None, lot=None):
                      if isinstance(u, str) and re.match(r"^https://(www\.)?instagram\.com/", u.strip(), re.I)), "")
     if existing:
         c = _site_conn() or {}
+        # Media id may have landed after an earlier bid left ig_pey_pending on a linked lot.
+        _flush_pey_comments_for_listing(lid)
         return {"state": "exists", "permalink": existing, "ig_media_id": listing.get("ig_media_id", ""),
                 "igUser": c.get("igUser", ""), "story": False}
     photos = []
@@ -459,13 +461,14 @@ def share_listing(lid, *, kind, show_price, link, story_jpeg=None, lot=None):
     ref.update({"ig_post": feed["permalink"] or "-", "ig_media_id": feed.get("ig_media_id", ""),
                 "ig_share_kind": kind, "ig_shared_at": int(time.time())})
     # story_jpeg deliberately unused — no automatic / button-driven story publish
+    _flush_pey_comments_for_listing(lid)
     return {"state": "done", "permalink": feed["permalink"], "ig_media_id": feed.get("ig_media_id", ""),
             "igUser": feed.get("igUser", ""), "count": feed.get("count"), "dropped": feed.get("dropped"),
             "story": False, "story_id": ""}
 
 
 def _listing_ig(listing_id):
-    """Permalink saved on the Satış listing (ig_post or earlier ig_url), or ''."""
+    """Permalink and media id saved on the Satış listing (ig_post / ig_url / ig_media_id)."""
     if not listing_id:
         return "", ""
     snap = _db().collection("market_listings").document(listing_id).get()
@@ -474,7 +477,38 @@ def _listing_ig(listing_id):
         return "", ""
     link = next((u.strip() for u in (ld.get("ig_post"), ld.get("ig_url"))
                  if isinstance(u, str) and re.match(r"^https://(www\.)?instagram\.com/", u.strip(), re.I)), "")
-    return link, (ld.get("ig_media_id") or "") if link else ""
+    mid = (ld.get("ig_media_id") or "").strip()
+    if mid == "-":
+        mid = ""
+    return link, mid
+
+
+def _ig_media_ok(mid):
+    return bool(mid) and mid != "-"
+
+
+def _schedule_pey_if_pending(lid):
+    """Retry a waiting Güncel pey comment once the feed post / media id is known."""
+    try:
+        snap = _db().collection("auction_lots").document(lid).get()
+        d = snap.to_dict() if snap.exists else None
+        if d and d.get("ig_pey_pending"):
+            _schedule(f"/ig/auto/pey-comment/{lid}", lid, delay=0)
+    except Exception as e:
+        print("ig pey retry:", lid, str(e)[:200], flush=True)
+
+
+def _flush_pey_comments_for_listing(listing_id):
+    """After a Satış share saves ig_media_id on the listing, finish pending lot comments."""
+    if not listing_id:
+        return
+    try:
+        for snap in _db().collection("auction_lots").where("listing", "==", listing_id).stream():
+            d = snap.to_dict() or {}
+            if d.get("ig_pey_pending"):
+                _schedule(f"/ig/auto/pey-comment/{snap.id}", snap.id, delay=0)
+    except Exception as e:
+        print("ig pey flush:", listing_id, str(e)[:200], flush=True)
 
 
 def step_carousel(lid, cover=b""):
@@ -485,6 +519,7 @@ def step_carousel(lid, cover=b""):
     if not d:
         return {"error": "Lot bulunamadı.", "code": 404}
     if d.get("ig_post"):
+        _schedule_pey_if_pending(lid)
         return {"state": "done", "permalink": d["ig_post"], "ig_media_id": d.get("ig_media_id", "")}
     # Earlier share via Satış stored the permalink on market_listings only — do not publish a second post.
     existing, media_id = _listing_ig(d.get("listing"))
@@ -493,6 +528,7 @@ def step_carousel(lid, cover=b""):
         if not d.get("ig_url"):
             upd["ig_url"] = existing
         ref.update(upd)
+        _schedule_pey_if_pending(lid)
         c = _conn() or {}
         return {"state": "done", "permalink": existing, "ig_media_id": media_id, "igUser": c.get("igUser", ""),
                 "count": 0, "dropped": 0}
@@ -592,6 +628,7 @@ def step_carousel(lid, cover=b""):
         upd["ig_url"] = link
     ref.update(upd)
     drop(job.get("keys", []))
+    _schedule_pey_if_pending(lid)
     return {"state": "done", "permalink": link, "ig_media_id": mid, "igUser": c.get("igUser", ""),
             "dropped": dropped, "count": len(left)}
 
@@ -648,9 +685,20 @@ def run_pey_comment(lid):
     cur, paddle = pending.get("cur"), pending.get("paddle")
     if d.get("ig_comment_cur") == cur:
         return {"skipped": True, "reason": "already"}
-    mid = d.get("ig_media_id")
-    if not mid or mid == "-":
-        return {"skipped": True, "reason": "no_media"}
+    mid = (d.get("ig_media_id") or "").strip()
+    if not _ig_media_ok(mid):
+        # Satış share stores ig_media_id on market_listings; lot may still be empty.
+        link, mid = _listing_ig(d.get("listing"))
+        if _ig_media_ok(mid):
+            upd = {"ig_media_id": mid}
+            if link:
+                upd["ig_post"] = link
+                if not d.get("ig_url"):
+                    upd["ig_url"] = link
+            ref.update(upd)
+        else:
+            # Keep ig_pey_pending so a later share / carousel can flush the comment.
+            return {"skipped": True, "reason": "no_media"}
     msg = f"Güncel pey: {rules.tl(cur)}" + (f" · Katılımcı {paddle}" if paddle else "")
     try:
         cid = publish_comment(mid, msg)
