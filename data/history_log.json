@@ -1,11 +1,11 @@
 {
- "run": "2026-12-27 18:10",
+ "run": "2026-12-27 21:13",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
    "auctions_found": 1,
-   "read": 1,
-   "lots": 200,
+   "read": 0,
+   "lots": 0,
    "tried": [
     [
      "https://www.nefsmuzayede.com/gecmis-muzayedeler",
@@ -611,8 +611,8 @@
   },
   "aysilmuzayede.com": {
    "auctions_found": 16,
-   "read": 0,
-   "lots": 0,
+   "read": 1,
+   "lots": 198,
    "tried": [
     [
      "https://www.aysilmuzayede.com/gecmis-muzayedeler",
@@ -678,8 +678,8 @@
   },
   "nisartgallery.com": {
    "auctions_found": 8,
-   "read": 0,
-   "lots": 0,
+   "read": 1,
+   "lots": 100,
    "tried": [
     [
      "https://www.nisartgallery.com/gecmis-muzayedeler",
@@ -703,7 +703,7 @@
     ],
     [
      "https://www.nisartgallery.com/muzayede-arsivi",
-     1
+     2
     ],
     [
      "https://www.nisartgallery.com/arsiv",
@@ -711,7 +711,7 @@
     ],
     [
      "https://www.nisartgallery.com/muzayedeler",
-     7
+     6
     ],
     [
      "https://www.nisartgallery.com/muzayede",
@@ -1034,10 +1034,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/beyond-auction-517"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Bir Müzayede": {
@@ -1060,7 +1058,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 8,
+   "current_auctions": 7,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/bit-mezat-31"
    ],
@@ -1176,11 +1174,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/canli/edition-studio-6-online-cagdas-ve-klasik-sanat-eserleri-muzayedesi-NDEwLTQxNjM0LTM4NDAz",
-    "https://www.muzayedeapp.com/muzayede-evi/edition-studio-410"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Efes Müzayede": {
@@ -1195,10 +1190,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/eksen-muzayede-396"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Enmodern Müzayede": {
@@ -1223,10 +1216,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/eskiz-sanat-109"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Euphemia Müzayede": {
@@ -1439,10 +1430,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/klasik-gallery-235"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Kutub Mezat": {
@@ -1687,6 +1676,7 @@
    "lots": 0,
    "current_auctions": 1,
    "house_pages": [
+    "https://www.muzayedeapp.com/canli/the-online-muzayede-no-95-nadir-osmanli-cumhuriyet-yabanci-kagit-ve-madeni-pa-NTktNDEzMDMtMzgwNzI=",
     "https://www.muzayedeapp.com/muzayede-evi/the_online-59"
    ],
    "note": "house page not found (no current auction on the portal?)"
@@ -1765,6 +1755,7 @@
    "lots": 0,
    "current_auctions": 2,
    "house_pages": [
+    "https://www.muzayedeapp.com/canli/65-ulusoy-art-yeni-yil-muzayedesi-MzU0LTQxNTg0LTM4MzUz",
     "https://www.muzayedeapp.com/muzayede-evi/ulusoy-art-354"
    ],
    "note": "house page not found (no current auction on the portal?)"
@@ -1815,20 +1806,16 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/cetinkaya-muzayede-394"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Çukurcuma Müzayede": {
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/cukurcuma-muzayede-72"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Öz Antik Sanat": {
@@ -1867,10 +1854,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/istanbul-antik-sanat-73"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: İstanbul Müzayede": {
@@ -1883,6 +1868,6 @@
   }
  },
  "skip": [],
- "added": 200,
- "total": 53895
+ "added": 298,
+ "total": 54193
 }
