@@ -3750,7 +3750,8 @@ $('acctDel').onclick=async()=>{const me=ACCT;if(!me)return;const pw=acctPass(me)
 /* ---------- Satış (igsvc/market.py): works for sale by sellers an admin has approved. "Hemen Al" reserves the work and
    "Teklif ver" sends an offer to the seller's page; the buyer gives name, T.C. Kimlik No, address and phone, and their
    verified sign-in e-mail. A framework: no payment on the site, plans are only recorded. Routes: #satis (works on sale),
-   #satis=<id> (one work), #satici (seller page, offers made), #satis-yonetim (admins: seller applications) */
+   #satis=<id> (one work; if status is auction with a live lot, redirects to /l/?<lot>), #satici (seller page, offers made),
+   #satis-yonetim (admins: seller applications) */
 let SAT=null,SATME=null,SATED=null,SATCUR=null;const SATBLOB=new Map();
 const satTL=n=>n?Number(n).toLocaleString('tr-TR')+' TL':'';
 const satSrc=(lid,fid,small)=>IG_API+`/market/img/${lid}/${fid}${small?'?s=t':''}`;
@@ -3775,6 +3776,9 @@ function satPaintList(){const box=$('satBody');if(!box||!SAT||!SAT.length)return
 document.addEventListener('click',e=>{if(e.target.closest('[data-satqs]')){SATQS='';$('gq').value='';satPaintList()}});
 async function satOpen(lid){const box=$('satBody');let x=(SAT||[]).find(y=>y.id===lid);if(!x)box.innerHTML=satSkel();
  try{x=(await satGet('/market/l/'+lid)).item}catch(e){if(!x){box.innerHTML=`<button type="button" class="acct-txt sat-back" data-sat-go="satis">← Satış</button><p class="sat-empty">${esc(e.message)}</p>`;return}}
+ /* Old Instagram / shared #satis=<listing> links: when the work is in a live auction, open the pey page
+    (l/?<lot>) instead of the Satış “Hemen Al” page. replace so Back does not bounce between the two. */
+ if(x.status==='auction'&&x.lot){location.replace('/l/?'+encodeURIComponent(x.lot));return}
  SATCUR=x;satHead(x.artist||'Satış',x.title||'');const ph=x.photos||[],own=SATME&&SATME.listings&&SATME.listings.some(y=>y.id===x.id),live=x.status==='active',auc=x.status==='auction';
  const facts=[['Tarih',x.year],['Teknik',x.technique],['Ölçü',x.size],['İmza',x.signature],['Baskı',x.edition],['Durumu',x.condition]].filter(f=>f[1]).concat((x.extra||[]).filter(r=>r.k||r.v).map(r=>[esc(r.k),r.v])),pub=['active','reserved','sold'].includes(x.status);
  box.innerHTML=`<button type="button" class="acct-txt sat-back" data-sat-go="satis">← Satıştaki eserler</button><div class="sat-one"><div class="sat-gal"><div class="sat-main">${satImg(x,ph[0],0,x.artist)}</div>${ph.length>1?`<div class="sat-th">${ph.map((p,i)=>`<button type="button" class="${i?'':'on'}" data-sat-ph="${i}">${satImg(x,p,1)}</button>`).join('')}</div>`:''}${pub?(x.videos||[]).map(v=>`<video class="sat-vid" controls playsinline preload="metadata" src="${IG_API}/market/vid/${x.id}/${v.id}"></video>`).join(''):''}</div>
