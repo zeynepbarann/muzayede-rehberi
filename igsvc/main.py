@@ -1002,10 +1002,9 @@ def story():
 
 @app.post("/ig/listing/<lid>/share")
 def listing_share(lid):
-    """Satış story button: publish a feed post of the work (carousel or single image) and a story on @1622art.tr.
-    JSON: {kind, price, link, story_b64, lot?}. A second press returns the existing feed permalink (no re-publish).
-    Official API cannot put a link sticker on the story (Meta IG User Media docs); the address is on the image and in
-    the feed caption. "Bağlantıyla paylaş" remains the only way to get a real link sticker by hand."""
+    """Satış “Gönderi yükle”: publish a feed post only (carousel or single image) on @1622art.tr. No story.
+    JSON: {kind, price, link, lot?}. story_b64 is accepted from older clients but ignored.
+    A second press returns the existing feed permalink (no re-publish)."""
     member("admin")
     if not re.fullmatch(r"[0-9a-f]{16}", lid or ""):
         return jsonify(error="Eser bulunamadı."), 404
@@ -1014,27 +1013,6 @@ def listing_share(lid):
     link = (d.get("link") or "").strip()
     if link and not re.match(r"^https://1622art\.com(/|#)", link):
         return jsonify(error="Bağlantı 1622art.com olmalı."), 400
-    story = b""
-    b64 = d.get("story_b64") or ""
-    if b64:
-        try:
-            if "," in b64:
-                b64 = b64.split(",", 1)[1]
-            story = base64.b64decode(b64)
-        except Exception:
-            return jsonify(error="Story görseli okunamadı."), 400
-        if len(story) > 8 * 1024 * 1024:
-            return jsonify(error="Görsel en fazla 8 MB olabilir."), 400
-        from PIL import Image
-        try:
-            im = Image.open(io.BytesIO(story)).convert("RGB")
-        except Exception:
-            return jsonify(error="Story görseli okunamadı."), 400
-        if not 0.5 <= im.width / im.height <= 0.6:
-            return jsonify(error="Story görseli dikey (9:16) olmalı."), 400
-        buf = io.BytesIO()
-        im.save(buf, "JPEG", quality=92)
-        story = buf.getvalue()
     lot = d.get("lot") if isinstance(d.get("lot"), dict) else None
     if lot:
         try:
@@ -1043,7 +1021,7 @@ def listing_share(lid):
             lot = None
     import ig_muzayede as igm
     try:
-        r = igm.share_listing(lid, kind=kind, show_price=bool(d.get("price")), link=link, story_jpeg=story, lot=lot)
+        r = igm.share_listing(lid, kind=kind, show_price=bool(d.get("price")), link=link, story_jpeg=None, lot=lot)
     except RuntimeError as e:
         return jsonify(error=str(e)), 502
     if r.get("error"):
