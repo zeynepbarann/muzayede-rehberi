@@ -1,11 +1,11 @@
 {
- "run": "2026-12-27 15:16",
+ "run": "2026-12-27 18:10",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
    "auctions_found": 1,
-   "read": 0,
-   "lots": 0,
+   "read": 1,
+   "lots": 200,
    "tried": [
     [
      "https://www.nefsmuzayede.com/gecmis-muzayedeler",
@@ -272,8 +272,8 @@
   },
   "turkartproject.com": {
    "auctions_found": 29,
-   "read": 1,
-   "lots": 150,
+   "read": 0,
+   "lots": 0,
    "tried": [
     [
      "https://www.turkartproject.com/gecmis-muzayedeler",
@@ -297,7 +297,7 @@
     ],
     [
      "https://www.turkartproject.com/muzayede-arsivi",
-     28
+     29
     ],
     [
      "https://www.turkartproject.com/arsiv",
@@ -305,7 +305,7 @@
     ],
     [
      "https://www.turkartproject.com/muzayedeler",
-     7
+     6
     ],
     [
      "https://www.turkartproject.com/muzayede",
@@ -1178,6 +1178,7 @@
    "lots": 0,
    "current_auctions": 1,
    "house_pages": [
+    "https://www.muzayedeapp.com/canli/edition-studio-6-online-cagdas-ve-klasik-sanat-eserleri-muzayedesi-NDEwLTQxNjM0LTM4NDAz",
     "https://www.muzayedeapp.com/muzayede-evi/edition-studio-410"
    ],
    "note": "house page not found (no current auction on the portal?)"
@@ -1882,6 +1883,6 @@
   }
  },
  "skip": [],
- "added": 150,
- "total": 53695
+ "added": 200,
+ "total": 53895
 }
