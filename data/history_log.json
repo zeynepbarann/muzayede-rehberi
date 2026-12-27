@@ -1,5 +1,5 @@
 {
- "run": "2026-12-27 21:13",
+ "run": "2026-12-28 00:15",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -611,8 +611,8 @@
   },
   "aysilmuzayede.com": {
    "auctions_found": 16,
-   "read": 1,
-   "lots": 198,
+   "read": 0,
+   "lots": 0,
    "tried": [
     [
      "https://www.aysilmuzayede.com/gecmis-muzayedeler",
@@ -678,8 +678,8 @@
   },
   "nisartgallery.com": {
    "auctions_found": 8,
-   "read": 1,
-   "lots": 100,
+   "read": 0,
+   "lots": 0,
    "tried": [
     [
      "https://www.nisartgallery.com/gecmis-muzayedeler",
@@ -1138,7 +1138,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 14,
+   "current_auctions": 12,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/dunun-dunyasi-369"
    ],
@@ -1630,7 +1630,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 2,
+   "current_auctions": 1,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/sessiz-muzayede-55"
    ],
@@ -1676,7 +1676,6 @@
    "lots": 0,
    "current_auctions": 1,
    "house_pages": [
-    "https://www.muzayedeapp.com/canli/the-online-muzayede-no-95-nadir-osmanli-cumhuriyet-yabanci-kagit-ve-madeni-pa-NTktNDEzMDMtMzgwNzI=",
     "https://www.muzayedeapp.com/muzayede-evi/the_online-59"
    ],
    "note": "house page not found (no current auction on the portal?)"
@@ -1755,7 +1754,6 @@
    "lots": 0,
    "current_auctions": 2,
    "house_pages": [
-    "https://www.muzayedeapp.com/canli/65-ulusoy-art-yeni-yil-muzayedesi-MzU0LTQxNTg0LTM4MzUz",
     "https://www.muzayedeapp.com/muzayede-evi/ulusoy-art-354"
    ],
    "note": "house page not found (no current auction on the portal?)"
@@ -1868,6 +1866,6 @@
   }
  },
  "skip": [],
- "added": 298,
+ "added": 0,
  "total": 54193
 }
