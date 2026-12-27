@@ -239,6 +239,17 @@ class IgMuzayede(unittest.TestCase):
         self.assertEqual(r2["permalink"], r1["permalink"])
         self.assertEqual(len(self.fg.published), n)   # no second feed
 
+    def test_listing_share_recognizes_previous_ig_url(self):
+        L.DB.collection("market_listings").document(L.LISTING).update({
+            "ig_post": "", "ig_url": "https://www.instagram.com/p/PREV123/",
+        })
+        n = len(self.fg.published)
+        r = igm.share_listing(L.LISTING, kind="sale", show_price=False,
+                              link=f"https://1622art.com/#satis={L.LISTING}")
+        self.assertEqual(r["state"], "exists")
+        self.assertEqual(r["permalink"], "https://www.instagram.com/p/PREV123/")
+        self.assertEqual(len(self.fg.published), n)
+
     def test_listing_caption_respects_kind_and_auction_lot(self):
         listing = L.DB.collection("market_listings").document(L.LISTING).get().to_dict()
         listing["buy_price"] = 99000

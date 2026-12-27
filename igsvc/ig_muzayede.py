@@ -436,8 +436,9 @@ def share_listing(lid, *, kind, show_price, link, story_jpeg=None, lot=None):
         return {"error": "Eser bulunamadı.", "code": 404}
     if not listing.get("photos"):
         return {"error": "Eserin en az bir fotoğrafı olmalı.", "code": 400}
-    existing = listing.get("ig_post") or ""
-    if existing.startswith("https://www.instagram.com/") or existing.startswith("https://instagram.com/"):
+    existing = next((u.strip() for u in (listing.get("ig_post"), listing.get("ig_url"))
+                     if isinstance(u, str) and re.match(r"^https://(www\.)?instagram\.com/", u.strip(), re.I)), "")
+    if existing:
         c = _site_conn() or {}
         return {"state": "exists", "permalink": existing, "ig_media_id": listing.get("ig_media_id", ""),
                 "igUser": c.get("igUser", ""), "story": False}

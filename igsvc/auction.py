@@ -226,8 +226,12 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         snap = ref_of(lid).get()
         if not snap.exists:
             raise Gone
+        d = snap.to_dict()
+        if d.get("status") == "live" and time.time() >= d["ends"]:
+            d = close(lid)
         p = bidders().document(uid).get().to_dict()
-        return jsonify(me=mine(snap.to_dict(), uid, p), name=(p or {}).get("name", ""), phone=(p or {}).get("phone", ""),
+        return jsonify(me=mine(d, uid, p), lot=public(lid, d), now=int(time.time()),
+                       name=(p or {}).get("name", ""), phone=(p or {}).get("phone", ""),
                        admin=bool(request.environ.get("member_admin")))
 
     def profile(uid, d):

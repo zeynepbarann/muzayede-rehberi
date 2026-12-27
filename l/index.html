@@ -152,6 +152,9 @@ const tl=n=>Number(n).toLocaleString('tr-TR')+' TL';
 const pic=(l,p,small)=>`${API}/market/img/${l.listing}/${p.id}${small?'?s=t':''}`;
 const link=id=>`https://1622art.com/l/?${id}`;
 let LOT=null,ME=null,OFF=0,USER=null,pollT=0,toastT=0,after=null,lastExt=0,lateAt=0;
+let meReady=false,meUid=null,whoSeq=0,whoP=null,whoPUid=null,loadSeq=0;
+const curUid=()=>DEV?(devWho()||null):(USER&&USER.uid)||null;
+const isLead=l=>Boolean(l&&ME&&ME.paddle&&(ME.leading||l.leader===ME.paddle));
 const now=()=>Date.now()/1000+OFF;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
 
@@ -166,8 +169,24 @@ async function api(path,opt={}){const t=await token(),h={...(opt.body?{'Content-
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Bir sorun oluştu. Yeniden deneyin.');return d}
 const authErr=e=>({'auth/invalid-email':'Bu e-posta adresi geçerli görünmüyor.','auth/missing-password':'Şifrenizi yazın.','auth/invalid-credential':'E-posta ya da şifre yanlış.','auth/wrong-password':'E-posta ya da şifre yanlış.','auth/user-not-found':'Bu e-postayla bir hesap yok. “Hesap oluştur”a dokunun.','auth/email-already-in-use':'Bu e-postayla zaten bir hesap var. “Giriş yap”a dokunun.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/admin-restricted-operation':'Yeni üyelik şu an kapalı.','auth/operation-not-allowed':'Bu giriş yolu henüz açılmadı.','auth/too-many-requests':'Çok fazla deneme yapıldı. Biraz sonra yeniden deneyin.','auth/network-request-failed':'Bağlantı kurulamadı.','auth/popup-closed-by-user':'','auth/cancelled-popup-request':'','auth/popup-blocked':'Tarayıcı Google penceresini engelledi. E-posta ile giriş yapın.'}[(e&&e.code)||'']??'Giriş yapılamadı. Yeniden deneyin.');
 async function boot(){if(DEV){devBar();USER=devWho()?{dev:true}:null;return who()}
- try{const{u,auth}=await fb();u.onAuthStateChanged(auth,x=>{USER=x||null;who()})}catch(e){}}
-async function who(){ME=null;if(ADMIN)return admin();if(USER&&!waiting()&&LID){try{const d=await api(`/auction/l/${LID}/me`);ME=d.me;ME.name=d.name;ME.adm=d.admin}catch(e){}}paint()}
+ try{const{u,auth}=await fb();u.onAuthStateChanged(auth,x=>{USER=x||null;who()})}catch(e){meReady=true;paint()}}
+async function who(){
+ if(ADMIN){ME=null;return admin()}
+ const uid=curUid();
+ if(!USER||waiting()||!LID){ME=null;meUid=null;meReady=true;whoSeq++;whoP=null;whoPUid=null;paint();return}
+ if(uid!==meUid){ME=null;meUid=uid;meReady=false}
+ if(whoP&&whoPUid===uid)return whoP;
+ const seq=++whoSeq;whoPUid=uid;
+ const p=(async()=>{
+  try{
+   const d=await api(`/auction/l/${LID}/me`);
+   if(seq!==whoSeq)return;
+   ME=Object.assign({},d.me,{name:d.name,adm:d.admin});meUid=uid;
+   if(d.lot)take(d.lot,d.now);
+  }catch(e){}
+  if(seq===whoSeq){meReady=true;paint()}
+ })().finally(()=>{if(whoP===p){whoP=null;whoPUid=null}});
+ whoP=p;return p}
 function devBar(){const d=document.createElement('div');d.className='dev';d.innerHTML='Deneme: gerçek bir şey yok. Kimsiniz? <select><option value="">(girişsiz)</option><option>ayse</option><option>mehmet</option><option>zeynep</option><option value="boss:admin">yönetici</option></select>';
  const s=d.querySelector('select');s.value=devWho();s.onchange=()=>{localStorage.setItem('dev_who',s.value);location.reload()};document.body.prepend(d);document.body.style.paddingTop='26px'}
 
@@ -203,10 +222,12 @@ function verifySheet(){sheet(`<h3>E-postanızı doğrulayın</h3><p>${esc(USER.e
 /* ---------- pey */
 const BID={kind:'single',amt:0};
 function ownSheet(){sheet(`<h3>Bu sizin eseriniz</h3><p>Katılımcılar bu düğmeyle pey verir ve her pey fiyatı yükseltir. Eser sizin hesabınıza kayıtlı olduğu için siz pey veremezsiniz; denemek için başka bir hesapla açın.</p><button class="btn soft" id="rStay">Tamam</button>`);$('rStay').onclick=shut}
-function bidStart(){if(!USER){after=bidStart;return signSheet()}if(ME&&ME.owner)return ownSheet();if(waiting())return verifySheet();bidSheet()}
-function bidSheet(){const l=LOT;if(!l||l.status!=='live')return;const lead=ME&&ME.leading;if(lead)BID.kind='max';
- const low=lead?Math.max(l.next,(ME.max||0)+step(ME.max||l.cur)):l.next,a=[low];for(let i=0;i<2;i++)a.push(a[i]+step(a[i]));if(!a.includes(BID.amt))BID.amt=a[0];
- sheet(`<h3>${lead?'Üst sınırınızı yükseltin':'Pey ver'}</h3><p>${lead?`En yüksek pey sizde. Üst sınırınız ${tl(ME.max)}.`:`Güncel pey ${l.cur?tl(l.cur):'yok'}. En düşük pey ${tl(l.next)}.`}</p>
+async function bidStart(){if(!USER){after=bidStart;return signSheet()}if(!meReady)await who();if(ME&&ME.owner)return ownSheet();if(waiting())return verifySheet();bidSheet()}
+function bidSheet(){const l=LOT;if(!l||l.status!=='live')return;const lead=isLead(l);if(lead)BID.kind='max';
+ const top=(ME&&ME.max)||l.cur||0;
+ const low=lead?Math.max(l.next,top+step(top)):l.next,a=[low];for(let i=0;i<2;i++)a.push(a[i]+step(a[i]));if(!a.includes(BID.amt))BID.amt=a[0];
+ const leadSub=ME&&ME.max?`En yüksek pey sizde. Üst sınırınız ${tl(ME.max)}.`:`En yüksek pey sizde. Güncel pey ${tl(l.cur)}.`;
+ sheet(`<h3>${lead?'Üst sınırınızı yükseltin':'Pey ver'}</h3><p>${lead?leadSub:`Güncel pey ${l.cur?tl(l.cur):'yok'}. En düşük pey ${tl(l.next)}.`}</p>
  ${lead?'':`<div class="seg"><button data-k="single" class="${BID.kind==='single'?'on':''}">Tek pey</button><button data-k="max" class="${BID.kind==='max'?'on':''}">Üst sınır</button></div>`}
  <div class="chips">${a.map(v=>`<button data-a="${v}" class="${v===BID.amt?'on':''}">${v.toLocaleString('tr-TR')}</button>`).join('')}</div>
  <label class="f">Başka bir tutar (TL)<input id="bAmt" inputmode="numeric" placeholder="${low.toLocaleString('tr-TR')} ve üzeri"></label>
@@ -222,16 +243,17 @@ function bidSheet(){const l=LOT;if(!l||l.status!=='live')return;const lead=ME&&M
  $('sheetIn').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{BID.amt=Number(b.dataset.a);$('bAmt').value='';draw()});
  $('bAmt').oninput=()=>{const t=$('bAmt').value.replace(/\D/g,'');$('bAmt').value=t?Number(t).toLocaleString('tr-TR'):'';draw()};draw();
  $('bGo').onclick=async()=>{say('');const body={amount:amt(),kind:BID.kind};if($('bName')){Object.assign(body,{name:$('bName').value.trim(),phone:$('bTel').value.trim(),accept:$('bOk').checked})}
-  busy($('bGo'),1);try{const d=await api(`/auction/l/${LID}/bid`,{method:'POST',body:JSON.stringify(body)});take(d.lot,d.now);ME={...ME,...d.me};paint();result(d.result)}catch(e){say(e.message);load(true)}busy($('bGo'),0)}}
-function result(r){const l=LOT,back=l.ig_url?`<a class="btn" href="${esc(l.ig_url)}">Instagram’a dön</a>`:'';
+  busy($('bGo'),1);try{const d=await api(`/auction/l/${LID}/bid`,{method:'POST',body:JSON.stringify(body)});++loadSeq;++whoSeq;ME={...ME,...d.me};meUid=curUid();meReady=true;take(d.lot,d.now,true);paint();result(d.result)}catch(e){say(e.message);load(true)}busy($('bGo'),0)}}
+function result(r){const l=LOT;
  if(r==='outbid')sheet(`<div class="tick red"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg></div><h3>Peyiniz geçildi</h3><p>Başka bir katılımcının üst sınırı daha yüksek. Güncel pey ${tl(l.cur)}.</p><div class="stack"><button class="btn" id="rAgain">Yeni pey ver: ${tl(l.next)}</button><button class="btn soft" id="rStay">Kapat</button></div>`);
- else sheet(`<div class="tick"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>${r==='raised'?'Üst sınırınız güncellendi':'En yüksek pey sizde'}</h3><p>${ME.max&&ME.max>l.cur?`Güncel pey ${tl(l.cur)}, üst sınırınız ${tl(ME.max)}. `:`Güncel pey ${tl(l.cur)}. `}Peyiniz geçilirse bu sayfada görürsünüz${DEV?'':' ve e-posta ile haber veririz'}.</p><div class="stack">${back}<button class="btn soft" id="rStay">Eser sayfasında kal</button></div>`);
+ else sheet(`<div class="tick"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>${r==='raised'?'Üst sınırınız güncellendi':'En yüksek pey sizde'}</h3><p>${ME.max&&ME.max>l.cur?`Güncel pey ${tl(l.cur)}, üst sınırınız ${tl(ME.max)}. `:`Güncel pey ${tl(l.cur)}. `}Peyiniz geçilirse bu sayfada görürsünüz${DEV?'':' ve e-posta ile haber veririz'}.</p><div class="stack"><button class="btn" id="rStay">Eser sayfasında kal</button></div>`);
  $('rStay').onclick=shut;if($('rAgain'))$('rAgain').onclick=()=>{BID.amt=0;bidSheet()}}
 
 /* ---------- the lot */
-function take(l,srvNow){if(srvNow)OFF=srvNow-Date.now()/1000;if(LOT&&l.ext>lastExt&&l.status==='live')toast('Yeni pey geldi: süre 3 dakika uzadı');lastExt=l.ext||0;
- if(ME&&ME.paddle){const was=ME.leading;ME.leading=l.leader===ME.paddle;if(was&&!ME.leading){ME.max=null;if(l.status==='live')toast('Peyiniz geçildi')}}LOT=l}
-async function load(force){clearTimeout(pollT);try{const d=await api(`/auction/l/${LID}`);take(d.lot,d.now);paint()}catch(e){if(!LOT)$('main').innerHTML=`<p class="empty">${esc(e.message)}</p>`}
+function newerLot(next,cur){if(!cur||!next||next.id!==cur.id)return true;if(cur.status!=='live'&&next.status==='live')return false;if(cur.status==='live'&&next.status==='live'&&((next.n||0)<(cur.n||0)||(next.cur||0)<(cur.cur||0)))return false;return true}
+function take(l,srvNow,fresh){if(srvNow)OFF=srvNow-Date.now()/1000;if(!fresh&&!newerLot(l,LOT))return false;if(LOT&&l.ext>lastExt&&l.status==='live')toast('Yeni pey geldi: süre 3 dakika uzadı');lastExt=l.ext||0;
+ if(ME&&ME.paddle){const was=ME.leading;ME.leading=l.leader===ME.paddle;if(was&&!ME.leading){ME.max=null;if(l.status==='live')toast('Peyiniz geçildi')}else if(ME.leading&&!ME.max&&USER&&!waiting())who()}LOT=l;return true}
+async function load(force){clearTimeout(pollT);const seq=++loadSeq;try{const d=await api(`/auction/l/${LID}`);if(seq===loadSeq&&take(d.lot,d.now,false))paint()}catch(e){if(!LOT)$('main').innerHTML=`<p class="empty">${esc(e.message)}</p>`}
  /* Güncel pey: poll while the lot is live so a viewer sees new peys without reloading (2s near close, else 3s). */
  const l=LOT;if(!l||l.status!=='live')return;const left=l.ends-now();pollT=setTimeout(load,now()<l.starts?30000:left<300?2000:3000)}
 document.addEventListener('visibilitychange',()=>{if(LID&&!ADMIN){if(document.hidden)clearTimeout(pollT);else load()}});
@@ -243,7 +265,7 @@ const ago=t=>{const s=Math.max(0,now()-t);return s<60?'şimdi':s<3600?Math.floor
 function clock(){const l=LOT,c=$('clock');if(!l||!c)return;const n=now();if(l.status==='live'&&n>=l.ends){c.textContent='Kapanıyor';return}
  c.textContent=l.status!=='live'?'Kapandı':n<l.starts?'Başlamadı':left(l.ends-n)+' kaldı';c.classList.toggle('off',l.status!=='live'||n<l.starts)}
 setInterval(()=>{clock();const l=LOT;if(l&&l.status==='live'&&now()>=l.ends+1&&!document.hidden&&Date.now()-lateAt>3000){lateAt=Date.now();load()}},1000);
-function paint(){const l=LOT;if(!l||ADMIN)return;const a=l.art||{},live=l.status==='live',open=live&&now()>=l.starts&&now()<l.ends,mine=ME&&ME.paddle,lead=mine&&l.leader===ME.paddle;
+function paint(){const l=LOT;if(!l||ADMIN)return;const a=l.art||{},live=l.status==='live',open=live&&now()>=l.starts&&now()<l.ends,mine=ME&&ME.paddle,lead=isLead(l),settling=open&&!meReady&&!!l.leader;
  document.title=`${a.artist||a.title||'Eser'} · Lot ${l.no} · 16/22 art`;
  const ended={ended:'Müzayede kapandı',sold:'Satıldı',unsold:'Müzayede kapandı',cancelled:'Bu müzayede iptal edildi'}[l.status];
  const ban=!mine?'':live?(lead?`<div class="ban green">En yüksek pey sizde${ME.max&&ME.max>l.cur?`. Üst sınırınız ${tl(ME.max)}`:''}.</div>`:`<div class="ban red">Peyiniz geçildi. Güncel pey ${tl(l.cur)}.</div>`):l.status==='cancelled'?'':lead?'<div class="ban green">Müzayedeyi kazandınız. Ödeme ve teslimat için sizinle iletişime geçeceğiz.</div>':'';
@@ -259,9 +281,11 @@ function paint(){const l=LOT;if(!l||ADMIN)return;const a=l.art||{},live=l.status
  ${l.past&&l.past.length?`<h2>Sanatçının son müzayedeleri</h2><div>${l.past.map(p=>`<div class="past">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span>${esc(p.t)}<small>${esc([p.s,p.date].filter(Boolean).join(' · '))}</small></span><b>${tl(p.price)}</b></div>`).join('')}</div>`:''}
  <details><summary>Müzayede kuralları</summary><ol><li>Verilen her pey bağlayıcıdır ve geri alınamaz.</li><li>En düşük artış fiyata göre değişir; şu an ${tl(l.step)}.</li><li>“Üst sınır” verirseniz yalnızca gerektiği kadarı görünür; başkası pey verdikçe sizin adınıza sınırınıza kadar artırılır. Eşit iki sınırda önce verilen geçerlidir.</li><li>Son 3 dakikada pey gelirse kapanış 3 dakika uzar.</li>${l.commission?`<li>Kazanan pey üzerine %${String(l.commission).replace('.',',')} alıcı komisyonu eklenir.</li>`:''}<li>Site üzerinden ödeme alınmaz. Müzayede kapandığında en yüksek peyi veren katılımcıyla 16/22 iletişime geçer.</li></ol></details>`;
  if(keep)$('body').innerHTML=html;else $('main').innerHTML=`<div class="pics${l.photos.length+vs.length>1?' many':''}" id="pics" data-k="${l.listing+l.photos.length+'.'+vs.length}">${l.photos.map((p,i)=>`<img src="${pic(l,p)}" alt="${esc([a.artist,a.title].filter(Boolean).join(', '))}" ${i?'loading="lazy"':''}>`).join('')}${vs.map(v=>`<video controls playsinline preload="metadata" src="${API}/market/vid/${l.listing}/${v.id}"></video>`).join('')}</div><div id="body">${html}</div>`;
- clock();const ig=l.ig_url?`<a class="btn soft slim" href="${esc(l.ig_url)}">Instagram’a dön</a>`:'';
- $('bar').hidden=false;$('barIn').innerHTML=(open?`<button class="btn" id="go">${lead?'Üst sınırı yükselt':`Pey ver: ${tl(l.next)}`}</button>`:'')+ig+(!open&&!ig?'<a class="btn soft slim" href="./">Açık müzayedeler</a>':'');
- if($('go'))$('go').onclick=bidStart;if(ME&&ME.adm)$('topNote').innerHTML='<a class="link" href="./?yonetim'+(DEV?'&dev':'')+'">Yönetim</a>'}
+ clock();
+ $('bar').hidden=false;
+ const barKey=open?(settling?'w':(lead?'r':'b:'+l.next)):'c';
+ if($('barIn').dataset.k!==barKey){$('barIn').dataset.k=barKey;$('barIn').innerHTML=open?(settling?'<button class="btn" id="go" disabled>Yükleniyor…</button>':`<button class="btn" id="go">${lead?'Üst sınırı yükselt':`Pey ver: ${tl(l.next)}`}</button>`):'<a class="btn soft slim" href="./">Açık müzayedeler</a>';if($('go')&&!settling)$('go').onclick=bidStart}
+ if(ME&&ME.adm)$('topNote').innerHTML='<a class="link" href="./?yonetim'+(DEV?'&dev':'')+'">Yönetim</a>'}
 
 /* ---------- no lot in the address: the open ones */
 async function list(){try{const d=await api('/auction');OFF=d.now-Date.now()/1000;const it=d.items;
@@ -272,6 +296,7 @@ const norm=s=>(s||'').toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD'
 const akey=s=>norm((s||'').replace(/\(.*?\)/g,' ').replace(/[`'’ʼ]/g,'')).replace(/\d+/g,' ').replace(/\s+/g,' ').trim();
 const getJ=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
 const ST={live:'Açık',ended:'Kapandı',sold:'Satıldı',unsold:'Satılmadı',cancelled:'İptal'};
+const igUrl=l=>[l&&l.ig_post,l&&l.ig_url].map(u=>(u||'').trim()).find(u=>/^https:\/\/(www\.)?instagram\.com\//i.test(u))||'';
 const A={lots:[],mine:[],books:[],past:[],mail:false};
 async function admin(){document.body.classList.add('adm');$('topNote').textContent='Yönetim';
  if(!USER){$('main').innerHTML='<h1>Müzayede yönetimi</h1><p class="sub">Yönetici hesabınızla giriş yapın.</p><p style="margin-top:20px"><button class="btn" id="aIn">Giriş yap</button></p>';$('aIn').onclick=()=>{after=null;signSheet()};return}
@@ -287,7 +312,7 @@ async function admin(){document.body.classList.add('adm');$('topNote').textConte
  <div id="nBk"></div><label class="c"><input type="checkbox" id="nIgP" checked><span>Lot açılınca Instagram’da otomatik paylaş (carousel gönderi + story; @1622art.tr)</span></label><p class="msg" id="msg"></p><button class="btn" id="nGo">Lotu aç</button>`:'<p class="note">Önce sitede Satış bölümünde, fotoğraflı bir eser kaydedin (taslak olabilir). Sonra burada lot olarak açın.</p>'}
  <h2>Lotlar</h2>${A.lots.length?A.lots.map(l=>`<div class="alot" data-id="${l.id}"><div class="row"><b>Lot ${esc(l.no)} · ${esc([l.art.artist,l.art.title].filter(Boolean).join(' · '))}</b><span class="lab">${ST[l.status]||''}</span></div>
  <p class="note">${l.cur?tl(l.cur)+`, ${l.n} pey, ${l.bidders} katılımcı`:'Pey yok, açılış '+tl(l.start_price)}. Kapanış: ${when(l.ends)}.</p><p class="note" style="word-break:break-all">${link(l.id)}</p><p class="note" data-igst>${esc(l.ig_status||IGMSG[l.id]||'')}</p>
- <div class="acts"><button data-do="copy">Bağlantıyı kopyala</button><a href="./?${l.id}${DEV?'&dev':''}">Sayfayı aç</a><button data-do="story">Story görseli</button><button data-do="post">Gönderi görseli</button><button data-do="who">Peyler ve kişiler</button>${l.ig_url||l.ig_post?`<a href="${esc(l.ig_url||l.ig_post)}" target="_blank" rel="noopener">Instagram gönderisi</a><button data-do="iglink">Bağlantı ekle</button>`:l.status==='live'?'<button data-do="igpost">Instagram’da paylaş</button>':''}
+ <div class="acts"><button data-do="copy">Bağlantıyı kopyala</button><a href="./?${l.id}${DEV?'&dev':''}">Sayfayı aç</a><button data-do="story">Story görseli</button><button data-do="post">Gönderi görseli</button><button data-do="who">Peyler ve kişiler</button>${igUrl(l)?`<a href="${esc(igUrl(l))}" target="_blank" rel="noopener">Instagram gönderisi</a><button data-do="iglink">Bağlantı ekle</button>`:l.status==='live'?'<button data-do="igpost">Instagram’da paylaş</button>':''}
  ${l.status==='live'?'<button data-do="cancelled">İptal et</button>':''}${['ended','unsold'].includes(l.status)&&l.leader?'<button data-do="sold">Satıldı</button>':''}${['ended','sold'].includes(l.status)?'<button data-do="unsold">Satılmadı</button>':''}</div><div class="more"></div></div>`).join(''):'<p class="note">Henüz lot yok.</p>'}`;
  if($('nL')){$('nL').onchange=suggest;$('nGo').onclick=create}
  $('main').querySelectorAll('.alot').forEach(el=>{const l=A.lots.find(x=>x.id===el.dataset.id);el.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>act(l,b.dataset.do,el))})}
@@ -319,8 +344,8 @@ async function act(l,what,el){const more=el.querySelector('.more');
  if(what==='copy'){try{await navigator.clipboard.writeText(link(l.id));toast('Bağlantı kopyalandı')}catch(e){toast(link(l.id))}return}
  if(what==='story'||what==='post')return card(l,what);
  if(what==='igpost')return igPost(l);
- if(what==='iglink'){const ig=l.ig_post||l.ig_url||'';
-  if(!/^https:\/\/(www\.)?instagram\.com\//i.test(ig)){toast('Bu lotun henüz bir Instagram gönderisi yok.');return}
+ if(what==='iglink'){const ig=igUrl(l);
+  if(!ig){toast('Bu lotun henüz bir Instagram gönderisi yok.');return}
   const site=link(l.id);try{const t=document.createElement('textarea');t.value=site;t.setAttribute('readonly','');t.style.cssText='position:fixed;left:0;top:0;opacity:0';document.body.append(t);t.focus();t.select();document.execCommand('copy');t.remove()}catch(e){try{navigator.clipboard.writeText(site)}catch(_){}}
   const a=document.createElement('a');a.href=ig;a.target='_blank';a.rel='noopener noreferrer';a.style.display='none';document.body.append(a);a.click();a.remove();
   toast('Site bağlantısı kopyalandı. Instagram’da ⋯ → Düzenle ile yapıştırın.');return}
@@ -357,7 +382,7 @@ async function draw(l,kind){const W=1080,H=kind==='story'?1920:1350,c=document.c
  return c}
 async function card(l,kind){toast('Görsel hazırlanıyor');try{const c=await draw(l,kind),u=URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/png'))),x=document.createElement('a');x.href=u;x.download=`1622-lot-${l.no}-${kind}.png`;document.body.append(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(e){toast('Görsel hazırlanamadı')}}
 
-if(ADMIN){boot()}else if(LID){load();boot()}else{list();if(DEV)devBar()}
+if(ADMIN){boot()}else if(LID){load();boot();setTimeout(()=>{if(!meReady){meReady=true;paint()}},4000)}else{list();if(DEV)devBar()}
 </script>
 </body>
 </html>

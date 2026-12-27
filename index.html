@@ -1454,7 +1454,7 @@ body[data-view=sat]:not([data-sat=satici]) #satBk,.sat:has(#satEdBack,#satPickBa
 .sl-w .sat-igs{top:2px;left:40px;right:auto;width:32px;height:32px}.sl-w .sat-igs svg{width:17px;height:17px}.sl-w .sat-igs::after{content:"";position:absolute;inset:-6px}
 .igs .sat-mdc{width:min(560px,100%)}.igs h2{margin:0;font:600 28px/1.1 var(--serif)}
 .igs-b{display:flex;gap:18px;align-items:flex-start;margin-top:6px}
-.igs-pv{position:relative;flex:none;width:150px}.igs-pv canvas{display:block;width:150px;height:auto;aspect-ratio:9/16;border-radius:10px;box-shadow:0 0 0 1px var(--line);background:#fff}
+.igs-pv{position:relative;flex:none;width:150px}.igs-pv canvas{display:block;width:150px;height:auto;aspect-ratio:4/5;border-radius:10px;box-shadow:0 0 0 1px var(--line);background:#fff}
 .igs-ld{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;font-size:13px;color:#666}
 .igs-o{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}.igs-o fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .igs-o legend{padding:0;margin-bottom:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -3782,54 +3782,51 @@ async function satOpen(lid){const box=$('satBody');let x=(SAT||[]).find(y=>y.id=
  <div class="sat-box">${!live?`<span class="sat-st ${x.status==='sold'?'no':'wait'}">${(SATST[x.status]||['Satışta değil'])[0]}</span>`:''}${auc?`<small>Bu eser açık artırmada. “Hemen Al” yoktur; pey vererek katılabilirsiniz.</small><a class="btn pri" href="l/${x.lot?'?'+x.lot:''}" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Pey ver</a>`:''}${x.buy_price&&!auc?`<div><small>Hemen Al</small><div class="sat-big">${satTL(x.buy_price)}</div></div>`:''}${x.offers&&!auc?`<small>${x.min_offer?`Teklife açık · en düşük ${satTL(x.min_offer)}`:'Teklife açık'}</small>`:''}
  ${live&&!own?`${x.buy_price?`<button type="button" class="btn pri" data-sat-buy="buy">Hemen Al</button>`:''}${x.offers?`<button type="button" class="btn${x.buy_price?'':' pri'}" data-sat-buy="offer">Teklif ver</button>`:''}`:''}${own?'<button type="button" class="btn" data-sat-go="satici">Satıcı sayfamda düzenle</button>':`<button type="button" class="btn" data-sat-ask="${x.id}">Satıcıya sor</button>`}
  <p class="sat-seller">Satıcı: ${esc(x.seller_name||'')}${x.city?' · '+esc(x.city):''}</p><p class="sat-fine">Ödeme ve teslimat satıcıyla doğrudan konuşulur.</p></div></div></div>`;satPaintPics(box)}
-/* ===== Instagram on the 16/22 account (admins). Sheet: upload a feed post (“Gönderi yükle”), copy the site link and
-   open the existing Instagram post (“Bağlantı ekle”), or optionally hand-share a story JPEG (“Bağlantıyla paylaş”).
-   No automatic stories. Feed images show “1622 art” + short clues (never pey). ===== */
+/* ===== Instagram on the 16/22 account (admins). Sheet: copy the site link and open the existing Instagram post
+   (“Bağlantı ekle”), or upload a feed post (“Gönderi yükle”). No stories and no “Bağlantıyla paylaş”.
+   Feed images show “1622 art” + artist and title (never pey). ===== */
 const IGS_ICON='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 0 1 9 9"/><path d="M21 12a9 9 0 0 1-9 9M12 21a9 9 0 0 1-9-9M3 12a9 9 0 0 1 9-9" stroke-dasharray="2.2 3"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
 const SATSTK={sold:'Satıldı',sale:'Satışta',auction:'Müzayedede'};
 const satStoryBtn=x=>PDF.on&&(x.photos||[]).length?`<button type="button" class="sat-igs" data-sat-story="${esc(x.id)}" aria-label="Instagram’da paylaş" title="Instagram’da paylaş">${IGS_ICON}</button>`:'';
-/* optional story JPEG for hand-sharing (Bağlantıyla paylaş); upload no longer posts stories */
-async function satStoryDraw(c,x,o){const W=1080,H=1920,g=c.getContext('2d'),a=x,lot=o.lot,two=n=>String(n).padStart(2,'0');
- await Promise.all(['700 60px Inter','500 40px Inter','600 34px Inter'].map(f=>document.fonts.load(f).catch(()=>{})));
- const img=o.photo;g.setTransform(1,0,0,1,0,0);if('letterSpacing' in g)g.letterSpacing='0px';
+/* 4:5 feed preview matching server to_post: uncropped work + “1622 art” and at most artist & title */
+async function satPostDraw(c,x,img){const W=1080,H=1350,g=c.getContext('2d');
+ await Promise.all(['700 36px Inter','700 32px Inter','500 30px Inter'].map(f=>document.fonts.load(f).catch(()=>{})));
+ g.setTransform(1,0,0,1,0,0);if('letterSpacing' in g)g.letterSpacing='0px';
  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#111';g.textBaseline='alphabetic';g.textAlign='left';
- const top=270;g.font='700 44px Inter';g.fillText('1622 art',80,top);g.font='500 34px Inter';g.fillStyle='#666';g.textAlign='right';g.fillText(o.kind==='auction'?'Müzayede · Lot '+lot.no:o.kind==='sold'?'Satıldı':'Satış',W-80,top);g.textAlign='left';
- const bx=80,by=top+50,bw=W-160,bh=720,s=Math.min(bw/img.width,bh/img.height),iw=img.width*s,ih=img.height*s,ix=bx+(bw-iw)/2,iy=by+(bh-ih)/2;
- g.save();g.beginPath();if(g.roundRect)g.roundRect(bx,by,bw,bh,40);else g.rect(bx,by,bw,bh);g.fillStyle='#F5F5F3';g.fill();g.clip();g.drawImage(img,ix,iy,iw,ih);g.restore();
- const fit=(t,font,max)=>{g.font=font;while(g.measureText(t).width>max&&t.length>4)t=t.slice(0,-2).trimEnd()+'…';return t};let y=by+bh+90;
- g.fillStyle='#111';g.fillText(fit(a.artist||a.title||'','700 60px Inter',bw),bx,y);if(a.artist&&a.title){y+=58;g.fillStyle='#666';g.fillText(fit([a.title,a.year].filter(Boolean).join(', '),'500 38px Inter',bw),bx,y)}
- if(a.technique||a.size){y+=52;g.fillStyle='#666';g.fillText(fit([a.technique,a.size].filter(Boolean).join(' · '),'500 32px Inter',bw),bx,y)}
- y+=70;g.beginPath();if(g.roundRect)g.roundRect(bx,y,bw,190,36);else g.rect(bx,y,bw,190);g.fillStyle='#F5F5F3';g.fill();
- const pr=o.price&&x.buy_price?satTL(x.buy_price):'',d=lot?new Date(lot.ends*1000):null;
- const [L,R]=o.kind==='auction'?[['Açılış fiyatı',satTL(lot.start_price)],['Kapanış',d.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+' '+two(d.getHours())+'.'+two(d.getMinutes())]]
-  :o.kind==='sold'?[['Durum','Satıldı'],pr?['Fiyat',pr]:null]:[pr?['Fiyat',pr]:['Durum','Satışta'],pr?['Durum','Satışta']:x.offers?['Fiyat','Teklife açık']:null];
- g.fillStyle='#666';g.font='500 30px Inter';g.fillText(L[0],bx+40,y+62);if(R){g.textAlign='right';g.fillText(R[0],W-bx-40,y+62)}
- g.fillStyle='#111';g.textAlign='left';g.fillText(fit(L[1],'700 56px Inter',R?bw/2+40:bw-80),bx+40,y+132);if(R){g.textAlign='right';g.fillText(fit(R[1],'600 38px Inter',bw/2-120),W-bx-40,y+128)}
- g.textAlign='center';g.fillStyle='#111';
- g.fillText(fit(o.sticker?(o.kind==='auction'?'Pey vermek için bağlantıya dokunun':'Ayrıntılar için bağlantıya dokunun'):(o.kind==='auction'?'Pey vermek için: ':'Ayrıntılar: ')+o.link.replace(/^https:\/\//,''),'600 34px Inter',bw),W/2,y+270);g.textAlign='left'}
+ const fit=(t,font,max)=>{g.font=font;let s=t||'';while(g.measureText(s).width>max&&s.length>4)s=s.slice(0,-2).trimEnd()+'…';return s};
+ const lines=[x.artist,x.title].map(s=>(s||'').trim()).filter(Boolean).slice(0,2);
+ let band=52+(lines.length?14:0);lines.forEach((_,i)=>{band+=(i?34:40)+10});band=Math.max(band+32,88);
+ const bandTop=H-band,maxH=bandTop-60,s=Math.min((W-80)/img.width,maxH/img.height),iw=img.width*s,ih=img.height*s;
+ g.drawImage(img,(W-iw)/2,30+(maxH-ih)/2,iw,ih);g.strokeStyle='#E8E8E4';g.lineWidth=2;g.beginPath();g.moveTo(56,bandTop);g.lineTo(W-56,bandTop);g.stroke();
+ let y=bandTop+26;g.fillStyle='#111';g.font='700 32px Inter';g.fillText('1622 art',56,y);y+=42;
+ lines.forEach((line,i)=>{g.fillStyle=i?'#555':'#111';g.font=i?'500 30px Inter':'700 36px Inter';g.fillText(fit(line,g.font,W-112),56,y);y+=(i?34:40)+10})}
 async function satStory(x){const ph=(x.photos||[])[0];if(!ph){toast('Önce esere fotoğraf ekleyin');return}
- let lot=null;if(x.status==='auction'){try{const L=((await colApi('/auction/admin')).lots||[]).filter(l=>l.listing===x.id);lot=L.find(l=>l.status==='live')||L[0]||null}catch(e){}}
+ let lots=[],lot=null;
+ try{lots=((await colApi('/auction/admin')).lots||[]).filter(l=>l.listing===x.id);if(x.status==='auction')lot=lots.find(l=>l.status==='live')||lots[0]||null}catch(e){}
  const u=IG.st&&IG.st.igUser,kinds=lot?['auction','sold','sale']:['sold','sale'],kind0=lot&&lot.status!=='sold'?'auction':x.status==='sold'||(lot&&lot.status==='sold')?'sold':'sale';
  const link=k=>k==='auction'&&lot?`https://1622art.com/l/?${lot.id}`:`https://1622art.com/#satis=${x.id}`;
  const v=document.createElement('div');v.className='sat-md igs';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');v.setAttribute('aria-label','Instagram paylaşımı');
  v.innerHTML=`<div class="sat-mdc"><div class="sat-mdh"><div><h2>Instagram</h2><p class="sat-fine">${u?'@'+esc(u)+' hesabı için':'16/22’nin Instagram hesabı için'}</p></div><button type="button" class="sat-x" data-igs-x aria-label="Kapat">×</button></div>
-  <div class="igs-b"><div class="igs-pv"><canvas width="1080" height="1920" role="img" aria-label="Önizleme"></canvas><p class="igs-ld">Hazırlanıyor…</p></div>
+  <div class="igs-b"><div class="igs-pv"><canvas width="1080" height="1350" role="img" aria-label="Gönderi önizlemesi"></canvas><p class="igs-ld">Hazırlanıyor…</p></div>
   <div class="igs-o"><fieldset><legend>Tür</legend>${kinds.map(k=>`<label><input type="radio" name="igsK" value="${k}"${k===kind0?' checked':''}>${SATSTK[k]}</label>`).join('')}</fieldset>
   <label class="igs-pr"><input type="checkbox" name="igsP"${x.buy_price?' checked':' disabled'}>Fiyatı göster</label></div></div>
   <div class="igs-ln"><span><small>Bağlantı</small><b data-igs-l></b></span><button type="button" class="btn" data-igs-cp>Kopyala</button></div>
-  <div class="igs-a"><button type="button" class="btn pri" data-igs-addlink><span>Bağlantı ekle</span></button><button type="button" class="btn" data-igs-up disabled><span>Gönderi yükle</span></button><button type="button" class="btn" data-igs-sh disabled>Bağlantıyla paylaş</button></div>
+  <div class="igs-a"><button type="button" class="btn pri" data-igs-addlink><span>Bağlantı ekle</span></button><button type="button" class="btn" data-igs-up disabled><span>Gönderi yükle</span></button></div>
   <p class="igs-m" role="status" aria-live="polite"></p>
   <p class="sat-fine">Bağlantı ekle: site adresini kopyalar ve Instagram gönderisini açar (⋯ → Düzenle). Gönderi yükle: yalnızca feed gönderisi paylaşır.</p></div>`;
- const q=s=>v.querySelector(s),c=q('canvas'),up=q('[data-igs-up]'),sh=q('[data-igs-sh]'),add=q('[data-igs-addlink]'),msg=(t,k)=>{const m=q('.igs-m');m.textContent=t||'';m.className='igs-m'+(k?' '+k:'')};let photo=null,busy=false;
+ const q=s=>v.querySelector(s),c=q('canvas'),up=q('[data-igs-up]'),add=q('[data-igs-addlink]'),msg=(t,k)=>{const m=q('.igs-m');m.textContent=t||'';m.className='igs-m'+(k?' '+k:'')};let photo=null,busy=false;
  const UP_LAB='Gönderi yükle';
- /* accept www.instagram.com and instagram.com; ignore "-" placeholders */
- const igPermalink=()=>{const p=(x.ig_post||'').trim();return/^https:\/\/(www\.)?instagram\.com\//i.test(p)?p:''};
+ const validIg=p=>{const s=(p||'').trim();return/^https:\/\/(www\.)?instagram\.com\//i.test(s)?s:''};
+ /* check both new ig_post and earlier ig_url across this listing and any matching auction lots */
+ const igPermalink=()=>{const k=q('[name=igsK]:checked').value;
+  const lotUrls=lots.flatMap(l=>[l.ig_post,l.ig_url]);
+  const list=k==='auction'&&lot?[lot.ig_post,lot.ig_url,x.ig_post,x.ig_url,...lotUrls]:[x.ig_post,x.ig_url,lot&&lot.ig_post,lot&&lot.ig_url,...lotUrls];
+  return list.map(validIg).find(Boolean)||''};
  const copySync=text=>{try{const t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.cssText='position:fixed;left:0;top:0;opacity:0';document.body.append(t);t.focus();t.select();const ok=document.execCommand('copy');t.remove();return!!ok}catch(e){return false}};
  const openIg=url=>{const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.style.display='none';document.body.append(a);a.click();a.remove()};
- const opt=sticker=>{const k=q('[name=igsK]:checked').value,pb=q('[name=igsP]');pb.closest('label').hidden=k==='auction';return{kind:k,price:pb.checked,lot,link:link(k),sticker,photo}};
+ const opt=()=>{const k=q('[name=igsK]:checked').value,pb=q('[name=igsP]');pb.closest('label').hidden=k==='auction';return{kind:k,price:pb.checked,lot,link:link(k)}};
  const close=()=>{v.remove();removeEventListener('keydown',key,true);if(!document.querySelector('.sat-md,.col-view'))document.body.style.overflow=''},key=e=>{if(e.key==='Escape'&&!document.querySelector('.ask')){e.stopPropagation();close()}};
- const paint=async()=>{const o=opt(true);q('[data-igs-l]').textContent=o.link.replace(/^https:\/\//,'');add.disabled=busy;if(!photo)return;await satStoryDraw(c,x,o);q('.igs-ld').hidden=true;up.disabled=busy;sh.disabled=false};
- const jpeg=async sticker=>{const k=document.createElement('canvas');k.width=1080;k.height=1920;await satStoryDraw(k,x,opt(sticker));return new Promise((res,rej)=>k.toBlob(b=>b?res(b):rej(new Error('Görsel hazırlanamadı.')),'image/jpeg',.92))};
+ const paint=async()=>{const o=opt();q('[data-igs-l]').textContent=o.link.replace(/^https:\/\//,'');add.disabled=busy;if(!photo)return;await satPostDraw(c,x,photo);q('.igs-ld').hidden=true;up.disabled=busy};
  const copy=async()=>{const l=link(q('[name=igsK]:checked').value);if(copySync(l))return true;try{await navigator.clipboard.writeText(l);return true}catch(e){return false}};
  v.addEventListener('change',()=>{msg('');up.querySelector('span').textContent=UP_LAB;paint()});
  v.addEventListener('click',async e=>{if(e.target===v||e.target.closest('[data-igs-x]'))return close();
@@ -3839,10 +3836,7 @@ async function satStory(x){const ph=(x.photos||[])[0];if(!ph){toast('Önce esere
    const site=link(q('[name=igsK]:checked').value),ok=copySync(site);openIg(ig);
    if(!ok)navigator.clipboard&&navigator.clipboard.writeText(site).catch(()=>{});
    msg(ok?'Site bağlantısı kopyalandı. Instagram’da ⋯ → Düzenle ile yapıştırın.':'Instagram açıldı. Yapıştırılacak adres: '+site,'ok');return}
-  /* Bağlantıyla paylaş: optional hand-share of a story JPEG + site link (not auto-posted) */
-  if(e.target.closest('[data-igs-sh]')){try{const ok=await copy(),f=new File([await jpeg(true)],`1622-story-${x.id}.jpg`,{type:'image/jpeg'});msg(ok?'Bağlantı kopyalandı. İsterseniz story görselini paylaşın.':'Bağlantı: '+link(q('[name=igsK]:checked').value),'ok');
-    if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a'),h=URL.createObjectURL(f);a.href=h;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(h),4000)}}catch(err){msg(err.message,'err')}return}
-  if(e.target.closest('[data-igs-up]')){const k=q('[name=igsK]:checked').value,o=opt(false);if(!await ask(`Gönderi ${u?'@'+u:'16/22'} hesabına yüklensin mi?\n\n${SATSTK[k]} · ${[x.artist,x.title].filter(Boolean).join(' · ')}.`,{ok:'Yükle'}))return;
+  if(e.target.closest('[data-igs-up]')){const o=opt(),k=o.kind;if(!await ask(`Gönderi ${u?'@'+u:'16/22'} hesabına yüklensin mi?\n\n${SATSTK[k]} · ${[x.artist,x.title].filter(Boolean).join(' · ')}.`,{ok:'Yükle'}))return;
    busy=true;up.disabled=true;add.disabled=true;up.querySelector('span').textContent='Yükleniyor…';msg('');
    try{const body={kind:o.kind,price:o.price,link:o.link};if(o.kind==='auction'&&lot)body.lot={no:lot.no,start_price:lot.start_price,ends:lot.ends};
     const d=await colApi(`/ig/listing/${x.id}/share`,{body:JSON.stringify(body)});
