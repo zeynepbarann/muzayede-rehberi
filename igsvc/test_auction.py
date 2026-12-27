@@ -231,6 +231,11 @@ class Service(unittest.TestCase):
         self.assertEqual(ls.get().to_dict()["status"], "auction")
         self.assertEqual(self.c.delete(f"/market/listing/{L.LISTING}", headers=who("seller")).status_code, 400)
         self.assertEqual(self.c.get(f"/market/img/{L.LISTING}/p1?s=t").status_code, 200)
+        L.DB.collection("market_listings").document(L.LISTING).update({"buy_price": 90_000, "offers": True})
+        it = self.c.get(f"/market/l/{L.LISTING}").get_json()["item"]             # its Satış page: no buy now, the way to the lot
+        self.assertEqual((it["status"], it["lot"], it["buy_price"], it["offers"]), ("auction", self.lid, None, False))
+        r = self.c.post(f"/market/l/{L.LISTING}/offer", headers=who("u1"), json={"kind": "buy"})
+        self.assertEqual(r.status_code, 400)                                     # and nobody can buy it past the auction
         r = self.c.post("/auction/admin/lot", headers=who("boss", True), json={"listing": L.LISTING, "no": "15", "start_price": 1000,
                                                                               "starts": 1_700_000_000, "ends": int(time.time()) + 600})
         self.assertEqual(r.status_code, 400)                                    # not twice

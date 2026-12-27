@@ -205,11 +205,16 @@ def register(app, member, db, bucket):
     @app.get("/market/l/<lid>")
     def market_one(lid):
         _, d = listing(lid)
-        if d.get("status") not in ("active", "reserved", "sold"):
+        if d.get("status") not in ("active", "reserved", "sold", "auction"):
             uid, adm = who()
             if d.get("uid") != uid and not adm:
                 raise Gone
-        return jsonify(item=public(lid, d))
+        item = public(lid, d)
+        if d.get("status") == "auction":   # no "Hemen Al" while it is a lot in Müzayede: the page sends people to give a pey
+            item.update(buy_price=None, offers=False, min_offer=None,
+                        lot=next((x.id for x in db().collection("auction_lots").where("listing", "==", lid).stream()
+                                  if x.to_dict().get("status") == "live"), None))
+        return jsonify(item=item)
 
     @app.get("/market/img/<lid>/<fid>")
     def market_img(lid, fid):

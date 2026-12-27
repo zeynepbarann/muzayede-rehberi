@@ -44,6 +44,7 @@ h1{font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-.6px;margin:20
 .clock.off{background:#DDDDDA;color:var(--ink)}
 .price{font-size:38px;line-height:1.15;font-weight:700;letter-spacing:-1.2px;margin-top:6px;font-variant-numeric:tabular-nums}
 .note{font-size:14px;color:var(--muted);margin:6px 0 0}
+.how{font-size:14px;color:#333;margin:12px 0 0;padding-top:12px;border-top:1px solid #E4E4E1}.how b{font-weight:600;white-space:nowrap}
 .ban{border-radius:16px;padding:14px 16px;margin-top:12px;font-size:15px;font-weight:500}
 .ban.red{background:var(--red-bg);color:var(--red)}.ban.green{background:var(--green-bg);color:var(--green)}
 h2{font-size:17px;font-weight:700;letter-spacing:-.2px;margin:32px 0 10px}
@@ -201,7 +202,8 @@ function verifySheet(){sheet(`<h3>E-postanızı doğrulayın</h3><p>${esc(USER.e
 
 /* ---------- pey */
 const BID={kind:'single',amt:0};
-function bidStart(){if(!USER){after=bidStart;return signSheet()}if(waiting())return verifySheet();bidSheet()}
+function ownSheet(){sheet(`<h3>Bu sizin eseriniz</h3><p>Katılımcılar bu düğmeyle pey verir ve her pey fiyatı yükseltir. Eser sizin hesabınıza kayıtlı olduğu için siz pey veremezsiniz; denemek için başka bir hesapla açın.</p><button class="btn soft" id="rStay">Tamam</button>`);$('rStay').onclick=shut}
+function bidStart(){if(!USER){after=bidStart;return signSheet()}if(ME&&ME.owner)return ownSheet();if(waiting())return verifySheet();bidSheet()}
 function bidSheet(){const l=LOT;if(!l||l.status!=='live')return;const lead=ME&&ME.leading;if(lead)BID.kind='max';
  const low=lead?Math.max(l.next,(ME.max||0)+step(ME.max||l.cur)):l.next,a=[low];for(let i=0;i<2;i++)a.push(a[i]+step(a[i]));if(!a.includes(BID.amt))BID.amt=a[0];
  sheet(`<h3>${lead?'Üst sınırınızı yükseltin':'Pey ver'}</h3><p>${lead?`En yüksek pey sizde. Üst sınırınız ${tl(ME.max)}.`:`Güncel pey ${l.cur?tl(l.cur):'yok'}. En düşük pey ${tl(l.next)}.`}</p>
@@ -250,7 +252,7 @@ function paint(){const l=LOT;if(!l||ADMIN)return;const a=l.art||{},live=l.status
  const html=`<span class="pill">Lot ${esc(l.no)}</span><h1>${esc(a.artist||a.title||'Eser')}</h1>${a.artist&&a.title?`<p class="sub">${esc(a.title)}${a.year?', '+esc(a.year):''}</p>`:''}
  <div class="card"><div class="row"><span class="lab">${l.cur?(live?'Güncel pey':'Son pey'):'Açılış fiyatı'}</span><span class="clock" id="clock"></span></div>
  <div class="price">${tl(l.cur||l.start_price)}</div>
- <p class="note">${ended?esc(ended)+'. ':''}${l.n?`${l.n} pey, açılış ${tl(l.start_price)}. `:live?'Henüz pey yok. ':''}${live?(now()<l.starts?`Başlangıç: ${when(l.starts)}. `:'')+`Kapanış: ${when(l.ends)}.`:''}${!live&&l.leader&&l.status!=='cancelled'?` En yüksek pey: Katılımcı ${l.leader}${lead?' (siz)':''}.`:''}</p></div>${ban}
+ <p class="note">${ended?esc(ended)+'. ':''}${l.n?`${l.n} pey, açılış ${tl(l.start_price)}. `:live?'Henüz pey yok. ':''}${live?(now()<l.starts?`Başlangıç: ${when(l.starts)}. `:'')+`Kapanış: ${when(l.ends)}.`:''}${!live&&l.leader&&l.status!=='cancelled'?` En yüksek pey: Katılımcı ${l.leader}${lead?' (siz)':''}.`:''}</p>${open?`<p class="how">Açık artırma: her pey fiyatı yükseltir, kapanışta en yüksek peyi veren kazanır. ${l.cur?'Sıradaki':'İlk'} pey en az <b>${tl(l.next)}</b>.</p>`:''}</div>${ban}
  ${l.bids.length?`<h2>Son peyler</h2><div>${l.bids.map(b=>`<div class="bid"><span>Katılımcı ${b.p}${mine&&b.p===ME.paddle?' (siz)':''}<small>${ago(b.at)}${b.auto?' · üst sınırdan otomatik':''}</small></span><b>${tl(b.amt)}</b></div>`).join('')}</div>`:''}
  ${l.books&&l.books.length?`<h2>Yer aldığı kitaplar</h2>${l.books.map(b=>`<a class="book" href="${IMG_BASE}/b/${esc(b.id)}.pdf${b.p?'#page='+b.p:''}" target="_blank" rel="noopener">${b.c?`<img src="${IMG_BASE}/t/${esc(b.c)}.jpg" alt="" loading="lazy">`:''}<span><b>${esc(b.t)}</b><small>${esc([b.pub,b.y].filter(Boolean).join(', '))}${b.p?` · sayfa ${b.p}`:''}</small><u>${b.p?'Sayfayı aç':'Kitabı aç'}</u></span></a>`).join('')}`:''}
  <h2>Eser bilgisi</h2><dl>${info.map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${a.description?`<p class="desc">${esc(a.description)}</p>`:''}
@@ -258,7 +260,7 @@ function paint(){const l=LOT;if(!l||ADMIN)return;const a=l.art||{},live=l.status
  <details><summary>Müzayede kuralları</summary><ol><li>Verilen her pey bağlayıcıdır ve geri alınamaz.</li><li>En düşük artış fiyata göre değişir; şu an ${tl(l.step)}.</li><li>“Üst sınır” verirseniz yalnızca gerektiği kadarı görünür; başkası pey verdikçe sizin adınıza sınırınıza kadar artırılır. Eşit iki sınırda önce verilen geçerlidir.</li><li>Son 3 dakikada pey gelirse kapanış 3 dakika uzar.</li>${l.commission?`<li>Kazanan pey üzerine %${String(l.commission).replace('.',',')} alıcı komisyonu eklenir.</li>`:''}<li>Site üzerinden ödeme alınmaz. Müzayede kapandığında en yüksek peyi veren katılımcıyla 16/22 iletişime geçer.</li></ol></details>`;
  if(keep)$('body').innerHTML=html;else $('main').innerHTML=`<div class="pics${l.photos.length+vs.length>1?' many':''}" id="pics" data-k="${l.listing+l.photos.length+'.'+vs.length}">${l.photos.map((p,i)=>`<img src="${pic(l,p)}" alt="${esc([a.artist,a.title].filter(Boolean).join(', '))}" ${i?'loading="lazy"':''}>`).join('')}${vs.map(v=>`<video controls playsinline preload="metadata" src="${API}/market/vid/${l.listing}/${v.id}"></video>`).join('')}</div><div id="body">${html}</div>`;
  clock();const ig=l.ig_url?`<a class="btn soft slim" href="${esc(l.ig_url)}">Instagram’a dön</a>`:'';
- $('bar').hidden=false;$('barIn').innerHTML=(open?(ME&&ME.owner?'':`<button class="btn" id="go">${lead?'Üst sınırı yükselt':`Pey ver: ${tl(l.next)}`}</button>`):'')+ig+(!open&&!ig?'<a class="btn soft slim" href="./">Açık müzayedeler</a>':'');
+ $('bar').hidden=false;$('barIn').innerHTML=(open?`<button class="btn" id="go">${lead?'Üst sınırı yükselt':`Pey ver: ${tl(l.next)}`}</button>`:'')+ig+(!open&&!ig?'<a class="btn soft slim" href="./">Açık müzayedeler</a>':'');
  if($('go'))$('go').onclick=bidStart;if(ME&&ME.adm)$('topNote').innerHTML='<a class="link" href="./?yonetim'+(DEV?'&dev':'')+'">Yönetim</a>'}
 
 /* ---------- no lot in the address: the open ones */
