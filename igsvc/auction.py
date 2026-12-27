@@ -294,7 +294,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             mailer.send(w.get("email"), f"Peyiniz geçildi: {name_of(lot)}", "Peyiniz geçildi",
                         f"{name_of(lot)} (Lot {lot.get('no')}) için güncel pey {rules.tl(lot['cur'])}. "
                         "Müzayede kapanmadan yeni bir pey verebilirsiniz.", "Yeni pey ver", f"{SITE}/l/?{lid}")
-        # Instagram: a new visible pey → comment under the lot's post + coalesced story (no names/phones)
+        # Instagram: a new visible pey → comment under the lot's post (no automatic story)
         if outcome != "raised" and lot.get("cur") and _hooks.get("on_pey"):
             try:
                 _hooks["on_pey"](lid)
@@ -397,7 +397,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         lots().document(lid).set(doc)
         lref.update({"status": "auction", "updated": now})   # out of Satış while it is in the auction
         changed(lid)
-        # Instagram carousel + opening story on the server (no admin page left open)
+        # Instagram feed carousel on the server (no automatic story; no admin page left open)
         if share and _hooks.get("on_lot_open"):
             try:
                 _hooks["on_lot_open"](lid)

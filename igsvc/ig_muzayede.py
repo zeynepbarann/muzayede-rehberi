@@ -1,13 +1,10 @@
-"""Instagram for Müzayede on the 16/22 account (@1622art.tr): carousel + opening story when a lot opens,
-and a comment + coalesced story when the visible pey changes.
+"""Instagram for Müzayede on the 16/22 account (@1622art.tr): feed carousel when a lot opens,
+and a “Güncel pey” comment when the visible pey changes. No automatic stories.
 
-Uses only the official Graph API. Never edits a published post or story (Instagram does not allow that).
-Stories cannot carry a link sticker from an app, so the lot address is drawn on the picture.
-
+Uses only the official Graph API. Never edits a published post (Instagram does not allow that).
 Cloud Run only gives CPU while a request is open, so long work is done inside /ig/auto/… requests that the
-service starts on itself (a short-lived thread only kicks the HTTP call). Pey stories wait PEY_STORY_WAIT
-seconds and only the latest pending pey is posted, so a burst of bids costs one story, not one per pey.
-Apps share a daily publish limit (stories and feed posts together, about 50); comments do not count as posts.
+service starts on itself (a short-lived thread only kicks the HTTP call).
+Apps share a daily publish limit (about 50); comments do not count as posts.
 """
 import datetime, hashlib, hmac, io, os, re, threading, time, zoneinfo
 
@@ -21,7 +18,7 @@ SITE = "https://1622art.com"
 GRAPH = "https://graph.facebook.com/v23.0"
 AYLAR = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
 CAROUSEL_MAX = 10
-PEY_STORY_WAIT = 60          # seconds: coalesce a burst of peys into one story of the latest amount
+PEY_STORY_WAIT = 60          # kept for the unused pey-story endpoint (no longer scheduled)
 AUTO_HDR = "X-1622-Auto"
 LOT_RE = re.compile(r"^[0-9a-f]{6}$")
 
@@ -33,7 +30,7 @@ _pey_lock = threading.Lock()
 
 
 def register(app, *, db, bucket, site_conn, graph, gpost, tok, img_door, self_url, auto_key, kick=True):
-    """Wire Graph helpers from main.py. auto_key signs the self-calls that finish carousel videos and pey stories."""
+    """Wire Graph helpers from main.py. auto_key signs the self-calls that finish carousel videos and pey comments."""
     global _db, _bucket, _site_conn, _graph, _gpost, _tok, _img_door, _self_url, _auto_key, _kick
     _db, _bucket, _site_conn = db, bucket, site_conn
     _graph, _gpost, _tok = graph, gpost, tok
@@ -48,6 +45,7 @@ def register(app, *, db, bucket, site_conn, graph, gpost, tok, img_door, self_ur
 
     @app.post("/ig/auto/pey-story/<lid>")
     def auto_pey_story(lid):
+        """Kept for old timers already in flight; no longer schedules new pey stories."""
         if err := _check_auto(lid):
             return err
         try:
@@ -76,23 +74,22 @@ def _sign(lid):
 
 
 def on_lot_open(lid):
-    """Called from auction.py right after a lot is created with ig_share. Starts carousel + opening story."""
-    _status(lid, "Instagram: carousel ve story hazırlanıyor…")
+    """Called from auction.py right after a lot is created with ig_share. Starts the feed carousel only (no story)."""
+    _status(lid, "Instagram: carousel hazırlanıyor…")
     _schedule(f"/ig/auto/lot/{lid}", lid, delay=0)
 
 
 def on_pey(lid):
-    """Called from auction.py when the visible pey (cur) changed. Comment soon; story after the coalesce window."""
+    """Called from auction.py when the visible pey (cur) changed. Posts a “Güncel pey” comment under the feed post."""
     snap = _db().collection("auction_lots").document(lid).get()
     d = snap.to_dict() if snap.exists else None
     if not d or not d.get("cur"):
         return
     paddle = (d.get("paddles") or {}).get(d.get("leader") or "")
-    # float at: several peys in the same second must still supersede each other for coalesce
     pending = {"cur": d["cur"], "paddle": paddle, "n": d.get("n") or 0, "at": time.time()}
     _db().collection("auction_lots").document(lid).update({"ig_pey_pending": pending})
     _schedule(f"/ig/auto/pey-comment/{lid}", lid, delay=0)
-    _schedule(f"/ig/auto/pey-story/{lid}?at={pending['at']}", lid, delay=PEY_STORY_WAIT)
+    # no automatic pey story
 
 
 def _run_auto_path(path, lid):
@@ -165,50 +162,43 @@ def lot_caption(lid, d):
 
 
 def art_lines(art):
-    """Artist / title+year / technique·size lines for feed and story text (skip empties). Never includes pey."""
+    """Short feed clues under “1622 art”: artist and/or title only (at most two). Never pey, year, technique, size."""
     a = art or {}
     lines = []
     artist = (a.get("artist") or "").strip()
-    title, year = (a.get("title") or "").strip(), (a.get("year") or "").strip()
-    tech, size = (a.get("technique") or "").strip(), (a.get("size") or "").strip()
+    title = (a.get("title") or "").strip()
     if artist:
         lines.append(artist)
-    title_line = ", ".join(x for x in (title, year) if x)
-    if title_line:
-        lines.append(title_line)
-    det = " · ".join(x for x in (tech, size) if x)
-    if det:
-        lines.append(det)
-    return lines
+    if title:
+        lines.append(title)
+    return lines[:2]
 
 
 def to_post(data, art=None):
     """A photo as Instagram takes it in a carousel: 1080×1350 (4:5). The work stays whole (never cropped);
-    artwork details and “1622 art” sit in a bottom band. No pey / bid amount on the image."""
+    “1622 art” plus at most two short clues sit in a bottom band. No pey / bid amount on the image."""
     im = Image.open(io.BytesIO(data)).convert("RGB")
     page = Image.new("RGB", (1080, 1350), "white")
     g = ImageDraw.Draw(page)
-    brand, bold36, reg30, reg26 = _font(32, True), _font(36, True), _font(30), _font(26)
+    brand, bold36, reg30 = _font(32, True), _font(36, True), _font(30)
     pad_x, gap = 56, 10
     lines = art_lines(art)
-    # bottom band: brand + detail lines; height grows with what we have to write
-    band_h = 52 + (0 if not lines else 18) + sum(
-        (40 if i == 0 else 34 if i == 1 else 30) + gap for i in range(len(lines))) + 36
-    band_h = max(band_h, 100)
+    band_h = 52 + (0 if not lines else 14) + sum(
+        (40 if i == 0 else 34) + gap for i in range(len(lines))) + 32
+    band_h = max(band_h, 88)
     band_top = 1350 - band_h
-    # image area above the band — full work visible, letterboxed on white
     max_w, max_h = 1080 - 80, band_top - 60
     im.thumbnail((max(1, max_w), max(1, max_h)))
     page.paste(im, ((1080 - im.width) // 2, 30 + (max_h - im.height) // 2))
     g.line((pad_x, band_top, 1080 - pad_x, band_top), fill="#E8E8E4", width=2)
-    y = band_top + 28
+    y = band_top + 26
     g.text((pad_x, y), "1622 art", font=brand, fill="#111111")
-    y += 44
+    y += 42
     for i, line in enumerate(lines):
-        font = bold36 if i == 0 else (reg30 if i == 1 else reg26)
+        font = bold36 if i == 0 else reg30
         fill = "#111111" if i == 0 else "#555555"
         g.text((pad_x, y), _fit(g, line, font, 1080 - 2 * pad_x), font=font, fill=fill)
-        y += (40 if i == 0 else 34 if i == 1 else 30) + gap
+        y += (40 if i == 0 else 34) + gap
     out = io.BytesIO()
     page.save(out, "JPEG", quality=92)
     return out.getvalue()
@@ -432,10 +422,9 @@ def publish_feed(photo_jpegs, caption, video_urls=None, art=None):
             "igUser": c.get("igUser", "")}
 
 
-def share_listing(lid, *, kind, show_price, link, story_jpeg, lot=None):
-    """Satış button: feed post of the work + story. If this listing already has an ig_post, return it and do not
-    publish again (feed or story). Official API cannot add a link sticker to the story; the address stays on the image
-    and in the feed caption."""
+def share_listing(lid, *, kind, show_price, link, story_jpeg=None, lot=None):
+    """Satış button: feed post of the work only (no story). If this listing already has an ig_post, return it and do
+    not publish again. story_jpeg is ignored (kept in the signature for older clients)."""
     if not re.fullmatch(r"[0-9a-f]{16}", lid or ""):
         return {"error": "Eser bulunamadı.", "code": 404}
     if kind not in KIND_TR:
@@ -448,7 +437,7 @@ def share_listing(lid, *, kind, show_price, link, story_jpeg, lot=None):
     if not listing.get("photos"):
         return {"error": "Eserin en az bir fotoğrafı olmalı.", "code": 400}
     existing = listing.get("ig_post") or ""
-    if existing.startswith("https://www.instagram.com/"):
+    if existing.startswith("https://www.instagram.com/") or existing.startswith("https://instagram.com/"):
         c = _site_conn() or {}
         return {"state": "exists", "permalink": existing, "ig_media_id": listing.get("ig_media_id", ""),
                 "igUser": c.get("igUser", ""), "story": False}
@@ -468,12 +457,10 @@ def share_listing(lid, *, kind, show_price, link, story_jpeg, lot=None):
     feed = publish_feed(photos, cap, video_urls=vids, art=art)
     ref.update({"ig_post": feed["permalink"] or "-", "ig_media_id": feed.get("ig_media_id", ""),
                 "ig_share_kind": kind, "ig_shared_at": int(time.time())})
-    story_id = ""
-    if story_jpeg:
-        story_id = publish_story_jpeg(story_jpeg)
+    # story_jpeg deliberately unused — no automatic / button-driven story publish
     return {"state": "done", "permalink": feed["permalink"], "ig_media_id": feed.get("ig_media_id", ""),
             "igUser": feed.get("igUser", ""), "count": feed.get("count"), "dropped": feed.get("dropped"),
-            "story": story_id or True, "story_id": story_id}
+            "story": False, "story_id": ""}
 
 
 def step_carousel(lid, cover=b""):
@@ -586,7 +573,7 @@ def step_carousel(lid, cover=b""):
 
 
 def run_lot_open(lid):
-    """Publish carousel (retrying while videos process) then the opening story. Safe to call more than once."""
+    """Publish the feed carousel only (no opening story). Safe to call more than once."""
     ref = _db().collection("auction_lots").document(lid)
     snap = ref.get()
     d = snap.to_dict() if snap.exists else None
@@ -615,14 +602,12 @@ def run_lot_open(lid):
         else:
             out["carousel"] = {"state": "done", "permalink": d["ig_post"]}
         d = ref.get().to_dict() or d
+        # mark so older clients / status checks know we intentionally skip the opening story
         if not d.get("ig_open_story"):
-            _status(lid, "Instagram: açılış story’si yükleniyor…")
-            jpeg = draw_story(d, lid)
-            sid = publish_story_jpeg(jpeg)
-            ref.update({"ig_open_story": sid or True})
-            out["story"] = {"id": sid}
+            ref.update({"ig_open_story": "skipped"})
+        out["story"] = {"skipped": True}
         user = (_site_conn() or {}).get("igUser") or "1622art.tr"
-        _status(lid, f"Instagram: carousel ve story paylaşıldı (@{user}).")
+        _status(lid, f"Instagram: carousel paylaşıldı (@{user}).")
     except Exception as e:
         _status(lid, "Instagram: " + str(e)[:240])
         out["error"] = str(e)
@@ -645,7 +630,8 @@ def run_pey_comment(lid):
     msg = f"Güncel pey: {rules.tl(cur)}" + (f" · Katılımcı {paddle}" if paddle else "")
     try:
         cid = publish_comment(mid, msg)
-        ref.update({"ig_comment_cur": cur})
+        # clear pending (was also used for pey stories; stories are no longer scheduled)
+        ref.update({"ig_comment_cur": cur, "ig_pey_pending": {}})
         return {"id": cid, "message": msg}
     except Exception as e:
         print("ig comment:", lid, str(e)[:200], flush=True)
@@ -653,7 +639,7 @@ def run_pey_comment(lid):
 
 
 def run_pey_story(lid, scheduled_at):
-    """Publish one story for the latest pending pey if this timer is still the right one."""
+    """No-op: automatic pey stories are disabled. Clears a pending flag left by an old timer if any."""
     ref = _db().collection("auction_lots").document(lid)
     with _pey_lock:
         snap = ref.get()
@@ -661,19 +647,7 @@ def run_pey_story(lid, scheduled_at):
         if not d:
             return {"skipped": True}
         pending = d.get("ig_pey_pending")
-        if not pending:
-            return {"skipped": True, "reason": "none"}
-        if scheduled_at and float(pending.get("at") or 0) > float(scheduled_at) + 1e-9:
-            return {"skipped": True, "reason": "superseded"}   # a newer pey has its own timer
-        if d.get("ig_pey_story_cur") == pending.get("cur"):
-            return {"skipped": True, "reason": "already"}
-        cur = pending.get("cur")
-        ref.update({"ig_pey_story_cur": cur, "ig_pey_pending": {}})
-    try:
-        jpeg = draw_story(d, lid, pey=cur, paddle=pending.get("paddle"))
-        sid = publish_story_jpeg(jpeg)
-        return {"id": sid, "cur": cur}
-    except Exception as e:
-        print("ig pey story:", lid, str(e)[:200], flush=True)
-        ref.update({"ig_pey_story_cur": None, "ig_pey_pending": pending})
-        return {"error": str(e)}
+        if pending:
+            # drop the pending story request; the comment path already used the same pending blob
+            ref.update({"ig_pey_pending": {}})
+        return {"skipped": True, "reason": "stories_disabled"}
