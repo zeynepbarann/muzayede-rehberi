@@ -287,7 +287,7 @@ async function admin(){document.body.classList.add('adm');$('topNote').textConte
  <div id="nBk"></div><label class="c"><input type="checkbox" id="nIgP" checked><span>Lot açılınca Instagram’da otomatik paylaş (carousel gönderi + story; @1622art.tr)</span></label><p class="msg" id="msg"></p><button class="btn" id="nGo">Lotu aç</button>`:'<p class="note">Önce sitede Satış bölümünde, fotoğraflı bir eser kaydedin (taslak olabilir). Sonra burada lot olarak açın.</p>'}
  <h2>Lotlar</h2>${A.lots.length?A.lots.map(l=>`<div class="alot" data-id="${l.id}"><div class="row"><b>Lot ${esc(l.no)} · ${esc([l.art.artist,l.art.title].filter(Boolean).join(' · '))}</b><span class="lab">${ST[l.status]||''}</span></div>
  <p class="note">${l.cur?tl(l.cur)+`, ${l.n} pey, ${l.bidders} katılımcı`:'Pey yok, açılış '+tl(l.start_price)}. Kapanış: ${when(l.ends)}.</p><p class="note" style="word-break:break-all">${link(l.id)}</p><p class="note" data-igst>${esc(l.ig_status||IGMSG[l.id]||'')}</p>
- <div class="acts"><button data-do="copy">Bağlantıyı kopyala</button><a href="./?${l.id}${DEV?'&dev':''}">Sayfayı aç</a><button data-do="story">Story görseli</button><button data-do="post">Gönderi görseli</button><button data-do="who">Peyler ve kişiler</button>${l.ig_url||l.ig_post?`<a href="${esc(l.ig_url||l.ig_post)}" target="_blank" rel="noopener">Instagram gönderisi</a>`:l.status==='live'?'<button data-do="igpost">Instagram’da paylaş</button>':''}
+ <div class="acts"><button data-do="copy">Bağlantıyı kopyala</button><a href="./?${l.id}${DEV?'&dev':''}">Sayfayı aç</a><button data-do="story">Story görseli</button><button data-do="post">Gönderi görseli</button><button data-do="who">Peyler ve kişiler</button>${l.ig_url||l.ig_post?`<a href="${esc(l.ig_url||l.ig_post)}" target="_blank" rel="noopener">Instagram gönderisi</a><button data-do="iglink">Bağlantı ekle</button>`:l.status==='live'?'<button data-do="igpost">Instagram’da paylaş</button>':''}
  ${l.status==='live'?'<button data-do="cancelled">İptal et</button>':''}${['ended','unsold'].includes(l.status)&&l.leader?'<button data-do="sold">Satıldı</button>':''}${['ended','sold'].includes(l.status)?'<button data-do="unsold">Satılmadı</button>':''}</div><div class="more"></div></div>`).join(''):'<p class="note">Henüz lot yok.</p>'}`;
  if($('nL')){$('nL').onchange=suggest;$('nGo').onclick=create}
  $('main').querySelectorAll('.alot').forEach(el=>{const l=A.lots.find(x=>x.id===el.dataset.id);el.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>act(l,b.dataset.do,el))})}
@@ -306,9 +306,10 @@ async function create(){say('');const ts=id=>Math.floor(new Date($(id).value).ge
 /* Manual fallback: the lot as one carousel on @1622art.tr. Prefer automatic share on open (server-side). */
 const IGMSG={},IGRUN={};
 async function igPost(l){if(IGRUN[l.id])return;IGRUN[l.id]=1;const st=m=>{IGMSG[l.id]=m;const p=document.querySelector(`.alot[data-id="${l.id}"] [data-igst]`);if(p)p.textContent=m;else toast(m)},wait=ms=>new Promise(r=>setTimeout(r,ms));
- try{st('Instagram: carousel hazırlanıyor…');let cover='';try{const c=await draw(l,'post');cover=await new Promise(r=>c.toBlob(r,'image/jpeg',.92))||''}catch(e){}
-  const ask=b=>api(`/ig/carousel/${l.id}`,{method:'POST',body:b,type:'image/jpeg'});let d=await ask(cover);const t0=Date.now();
-  while(d.state==='processing'&&Date.now()-t0<15*60000){st(`Instagram: ${d.of} parça hazırlanıyor, videolar biraz sürebilir…`);await wait(6000);d=await ask('')}
+ try{st('Instagram: carousel hazırlanıyor…');
+  // empty body: server composes every slide with artwork details + “1622 art” (no client cover, so no double band)
+  const ask=()=>api(`/ig/carousel/${l.id}`,{method:'POST',body:'',type:'image/jpeg'});let d=await ask();const t0=Date.now();
+  while(d.state==='processing'&&Date.now()-t0<15*60000){st(`Instagram: ${d.of} parça hazırlanıyor, videolar biraz sürebilir…`);await wait(6000);d=await ask()}
   if(d.state!=='done')throw new Error('Instagram hâlâ işliyor. Biraz sonra “Instagram’da paylaş”a yeniden dokunun.');
   st(`Instagram: paylaşıldı${d.igUser?' (@'+d.igUser+')':''}${d.count?`, ${d.count} parça`:''}${d.dropped?`. Instagram ${d.dropped} videoyu kabul etmedi.`:'.'}`);toast('Carousel Instagram’da paylaşıldı');admin()}
  catch(e){st('Instagram: '+e.message)}finally{delete IGRUN[l.id]}}
@@ -318,26 +319,40 @@ async function act(l,what,el){const more=el.querySelector('.more');
  if(what==='copy'){try{await navigator.clipboard.writeText(link(l.id));toast('Bağlantı kopyalandı')}catch(e){toast(link(l.id))}return}
  if(what==='story'||what==='post')return card(l,what);
  if(what==='igpost')return igPost(l);
+ if(what==='iglink'){const ig=l.ig_post||l.ig_url||'';
+  if(!/^https:\/\/www\.instagram\.com\//.test(ig)){toast('Bu lotun henüz bir Instagram gönderisi yok.');return}
+  try{await navigator.clipboard.writeText(link(l.id))}catch(e){}
+  window.open(ig,'_blank','noopener');toast('Site bağlantısı kopyalandı. Instagram’da ⋯ → Düzenle ile yapıştırın.');return}
  if(what==='who'){try{const d=await api(`/auction/admin/lot/${l.id}`);more.innerHTML=`${d.limit?`<p class="note">En yüksek peyin üst sınırı: ${tl(d.limit)} (yalnızca yöneticiler görür)</p>`:''}<table>${d.people.map(p=>`<tr><td>Katılımcı ${p.paddle}${p.leader?' · en yüksek':''}</td><td>${esc(p.name)}<br>${esc(p.phone)}<br>${esc(p.email)}</td></tr>`).join('')||'<tr><td>Henüz katılımcı yok.</td></tr>'}</table><table>${d.bids.map(b=>`<tr><td>Katılımcı ${b.paddle}</td><td>${tl(b.amount)}${b.limit?' (üst sınır)':b.auto?' (otomatik)':''}</td><td>${new Date(b.at*1000).toLocaleString('tr-TR')}</td></tr>`).join('')}</table>`}catch(e){toast(e.message)}return}
  const q={cancelled:'Lot iptal edilsin mi? Verilen peyler geçersiz olur.',sold:'Lot “satıldı” olarak işaretlensin mi?',unsold:'Lot “satılmadı” olarak işaretlensin mi? Eser Satış’ta “yayında değil” olur.'}[what];
  if(!confirm(q))return;try{await api(`/auction/admin/lot/${l.id}/status`,{method:'POST',body:JSON.stringify({status:what})});admin()}catch(e){toast(e.message)}}
-/* the picture for Instagram: story 1080×1920 (room left for the link sticker) or post 1080×1350 */
-async function draw(l,kind){const W=1080,H=kind==='story'?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),a=l.art;
- await Promise.all(['700 60px Inter','500 40px Inter','600 34px Inter'].map(f=>document.fonts.load(f)));
+/* the picture for Instagram: story 1080×1920 (room left for the link sticker) or post 1080×1350 (artwork + details band) */
+async function draw(l,kind){const W=1080,H=kind==='story'?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),a=l.art||{};
+ await Promise.all(['700 60px Inter','500 40px Inter','600 34px Inter','700 36px Inter','700 32px Inter'].map(f=>document.fonts.load(f).catch(()=>{})));
  const img=await createImageBitmap(await(await fetch(pic(l,l.photos[0]))).blob());
- g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#111';g.textBaseline='alphabetic';
- const top=kind==='story'?270:70;g.font='700 44px Inter';g.fillText('16/22',80,top);g.font='500 34px Inter';g.fillStyle='#666';g.textAlign='right';g.fillText('Müzayede · Lot '+l.no,W-80,top);g.textAlign='left';
- const bx=80,by=top+50,bw=W-160,bh=kind==='story'?720:700,s=Math.min(bw/img.width,bh/img.height),iw=img.width*s,ih=img.height*s,ix=bx+(bw-iw)/2,iy=by+(bh-ih)/2;
+ const fit=(t,font,max)=>{g.font=font;let s=t||'';while(g.measureText(s).width>max&&s.length>4)s=s.slice(0,-2).trimEnd()+'…';return s};
+ g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#111';g.textBaseline='alphabetic';g.textAlign='left';
+ if(kind==='post'){
+  /* match server to_post: work fully visible above a details band; “1622 art”; no pey on the image */
+  const lines=[a.artist,[a.title,a.year].filter(Boolean).join(', '),[a.technique,a.size].filter(Boolean).join(' · ')].filter(Boolean);
+  let band=52+(lines.length?18:0);lines.forEach((_,i)=>{band+=(i?i===1?34:30:40)+10});band=Math.max(band+36,100);
+  const bandTop=H-band,maxH=bandTop-60,s=Math.min((W-80)/img.width,maxH/img.height),iw=img.width*s,ih=img.height*s;
+  g.drawImage(img,(W-iw)/2,30+(maxH-ih)/2,iw,ih);g.strokeStyle='#E8E8E4';g.lineWidth=2;g.beginPath();g.moveTo(56,bandTop);g.lineTo(W-56,bandTop);g.stroke();
+  let y=bandTop+28;g.fillStyle='#111';g.font='700 32px Inter';g.fillText('1622 art',56,y);y+=44;
+  lines.forEach((line,i)=>{g.fillStyle=i?'#555':'#111';g.font=i?(i===1?'500 30px Inter':'500 26px Inter'):'700 36px Inter';g.fillText(fit(line,g.font,W-112),56,y);y+=(i?i===1?34:30:40)+10});
+  return c}
+ const top=270;g.font='700 44px Inter';g.fillText('1622 art',80,top);g.font='500 34px Inter';g.fillStyle='#666';g.textAlign='right';g.fillText('Müzayede · Lot '+l.no,W-80,top);g.textAlign='left';
+ const bx=80,by=top+50,bw=W-160,bh=720,s=Math.min(bw/img.width,bh/img.height),iw=img.width*s,ih=img.height*s,ix=bx+(bw-iw)/2,iy=by+(bh-ih)/2;
  g.save();g.beginPath();g.roundRect(bx,by,bw,bh,40);g.fillStyle='#F5F5F3';g.fill();g.clip();g.drawImage(img,ix,iy,iw,ih);g.restore();
- const fit=(t,font,max)=>{g.font=font;while(g.measureText(t).width>max&&t.length>4)t=t.slice(0,-2).trimEnd()+'…';return t};let y=by+bh+90;
- g.fillStyle='#111';g.fillText(fit(a.artist||a.title||'',`700 60px Inter`,bw),bx,y);if(a.artist&&a.title){y+=58;g.fillStyle='#666';g.fillText(fit([a.title,a.year].filter(Boolean).join(', '),'500 38px Inter',bw),bx,y)}
- if(kind==='story'&&(a.technique||a.size)){y+=52;g.fillStyle='#666';g.fillText(fit([a.technique,a.size].filter(Boolean).join(' · '),'500 32px Inter',bw),bx,y)}
- y+=kind==='story'?70:50;g.beginPath();g.roundRect(bx,y,bw,kind==='story'?190:170,36);g.fillStyle='#F5F5F3';g.fill();
+ let y=by+bh+90;
+ g.fillStyle='#111';g.fillText(fit(a.artist||a.title||'','700 60px Inter',bw),bx,y);if(a.artist&&a.title){y+=58;g.fillStyle='#666';g.fillText(fit([a.title,a.year].filter(Boolean).join(', '),'500 38px Inter',bw),bx,y)}
+ if(a.technique||a.size){y+=52;g.fillStyle='#666';g.fillText(fit([a.technique,a.size].filter(Boolean).join(' · '),'500 32px Inter',bw),bx,y)}
+ y+=70;g.beginPath();g.roundRect(bx,y,bw,190,36);g.fillStyle='#F5F5F3';g.fill();
  g.fillStyle='#666';g.font='500 30px Inter';g.fillText('Açılış fiyatı',bx+40,y+62);g.textAlign='right';g.fillText('Kapanış',W-bx-40,y+62);
  g.fillStyle='#111';g.font='700 56px Inter';g.textAlign='left';g.fillText(tl(l.start_price),bx+40,y+132);g.font='600 38px Inter';g.textAlign='right';
  const d=new Date(l.ends*1000);g.fillText(d.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+' '+two(d.getHours())+'.'+two(d.getMinutes()),W-bx-40,y+128);g.textAlign='center';
- g.fillStyle='#111';g.font='600 34px Inter';g.fillText(kind==='story'?'Pey vermek için adresi yazın veya profildeki bağlantıya dokunun':'Pey vermek için profildeki bağlantıya dokunun',W/2,kind==='story'?y+270:H-60);
- if(kind==='story'){g.fillStyle='#666';g.font='500 32px Inter';g.fillText('1622art.com/l/?'+l.id,W/2,H-80)}
+ g.fillStyle='#111';g.font='600 34px Inter';g.fillText('Pey vermek için adresi yazın veya profildeki bağlantıya dokunun',W/2,y+270);
+ g.fillStyle='#666';g.font='500 32px Inter';g.fillText('1622art.com/l/?'+l.id,W/2,H-80);
  return c}
 async function card(l,kind){toast('Görsel hazırlanıyor');try{const c=await draw(l,kind),u=URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/png'))),x=document.createElement('a');x.href=u;x.download=`1622-lot-${l.no}-${kind}.png`;document.body.append(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(e){toast('Görsel hazırlanamadı')}}
 
