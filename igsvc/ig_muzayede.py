@@ -164,12 +164,51 @@ def lot_caption(lid, d):
     return out[:2200]
 
 
-def to_post(data):
-    """A photo as Instagram takes it in a carousel: 1080×1350 (4:5), the work whole on white, never cropped."""
+def art_lines(art):
+    """Artist / title+year / technique·size lines for feed and story text (skip empties). Never includes pey."""
+    a = art or {}
+    lines = []
+    artist = (a.get("artist") or "").strip()
+    title, year = (a.get("title") or "").strip(), (a.get("year") or "").strip()
+    tech, size = (a.get("technique") or "").strip(), (a.get("size") or "").strip()
+    if artist:
+        lines.append(artist)
+    title_line = ", ".join(x for x in (title, year) if x)
+    if title_line:
+        lines.append(title_line)
+    det = " · ".join(x for x in (tech, size) if x)
+    if det:
+        lines.append(det)
+    return lines
+
+
+def to_post(data, art=None):
+    """A photo as Instagram takes it in a carousel: 1080×1350 (4:5). The work stays whole (never cropped);
+    artwork details and “1622 art” sit in a bottom band. No pey / bid amount on the image."""
     im = Image.open(io.BytesIO(data)).convert("RGB")
-    im.thumbnail((1080 - 80, 1350 - 80))
     page = Image.new("RGB", (1080, 1350), "white")
-    page.paste(im, ((1080 - im.width) // 2, (1350 - im.height) // 2))
+    g = ImageDraw.Draw(page)
+    brand, bold36, reg30, reg26 = _font(32, True), _font(36, True), _font(30), _font(26)
+    pad_x, gap = 56, 10
+    lines = art_lines(art)
+    # bottom band: brand + detail lines; height grows with what we have to write
+    band_h = 52 + (0 if not lines else 18) + sum(
+        (40 if i == 0 else 34 if i == 1 else 30) + gap for i in range(len(lines))) + 36
+    band_h = max(band_h, 100)
+    band_top = 1350 - band_h
+    # image area above the band — full work visible, letterboxed on white
+    max_w, max_h = 1080 - 80, band_top - 60
+    im.thumbnail((max(1, max_w), max(1, max_h)))
+    page.paste(im, ((1080 - im.width) // 2, 30 + (max_h - im.height) // 2))
+    g.line((pad_x, band_top, 1080 - pad_x, band_top), fill="#E8E8E4", width=2)
+    y = band_top + 28
+    g.text((pad_x, y), "1622 art", font=brand, fill="#111111")
+    y += 44
+    for i, line in enumerate(lines):
+        font = bold36 if i == 0 else (reg30 if i == 1 else reg26)
+        fill = "#111111" if i == 0 else "#555555"
+        g.text((pad_x, y), _fit(g, line, font, 1080 - 2 * pad_x), font=font, fill=fill)
+        y += (40 if i == 0 else 34 if i == 1 else 30) + gap
     out = io.BytesIO()
     page.save(out, "JPEG", quality=92)
     return out.getvalue()
@@ -197,7 +236,7 @@ def draw_story(d, lid, *, pey=None, paddle=None):
     g = ImageDraw.Draw(page)
     bold44, reg34, bold60, reg38, reg32 = _font(44, True), _font(34), _font(60, True), _font(38), _font(32)
     bold56, reg30, bold34 = _font(56, True), _font(30), _font(34, True)
-    g.text((80, 270), "16/22", font=bold44, fill="#111111")
+    g.text((80, 270), "1622 art", font=bold44, fill="#111111")
     lab = f"Müzayede · Lot {d.get('no')}"
     g.text((1080 - 80 - g.textlength(lab, font=reg34), 270), lab, font=reg34, fill="#666666")
     bx, by, bw, bh = 80, 320, 920, 720
@@ -217,6 +256,10 @@ def draw_story(d, lid, *, pey=None, paddle=None):
         y += 58
         g.text((bx, y), _fit(g, ", ".join(x for x in (a.get("title"), a.get("year")) if x), reg38, bw),
                font=reg38, fill="#666666")
+    if a.get("technique") or a.get("size"):
+        y += 52
+        g.text((bx, y), _fit(g, " · ".join(x for x in (a.get("technique"), a.get("size")) if x), reg32, bw),
+               font=reg32, fill="#666666")
     if pey is None:
         y += 70
         g.rounded_rectangle((bx, y, bx + bw, y + 190), radius=36, fill="#F5F5F3")
@@ -310,9 +353,9 @@ def listing_caption(listing, kind, show_price, link, lot=None):
     return out[:2200]
 
 
-def publish_feed(photo_jpegs, caption, video_urls=None):
+def publish_feed(photo_jpegs, caption, video_urls=None, art=None):
     """Publish a single image or carousel on the 16/22 account. photo_jpegs: list of JPEG bytes.
-    Returns {permalink, ig_media_id, count, dropped, igUser}."""
+    art: optional artwork fields drawn on each feed image (never pey). Returns {permalink, ig_media_id, …}."""
     c = _conn()
     t, ig = _tok(c), c["igId"]
     keys, items, fresh, left, dropped = [], [], [], [], 0
@@ -329,7 +372,7 @@ def publish_feed(photo_jpegs, caption, video_urls=None):
     try:
         for raw in photo_jpegs[:CAROUSEL_MAX]:
             key = f"i/{os.urandom(8).hex()}.jpg"
-            _bucket().blob(key).upload_from_string(to_post(raw), content_type="image/jpeg")
+            _bucket().blob(key).upload_from_string(to_post(raw, art), content_type="image/jpeg")
             keys.append(key)
             fresh.append(key)
         for url in video_urls[:max(0, CAROUSEL_MAX - len(keys))]:
@@ -421,7 +464,8 @@ def share_listing(lid, *, kind, show_price, link, story_jpeg, lot=None):
     vids = [f"{door}/market/vid/{lid}/{v['id']}" for v in (listing.get("videos") or [])
             if v.get("id")][:max(0, CAROUSEL_MAX - len(photos))]
     cap = listing_caption(listing, kind, bool(show_price), link, lot=lot)
-    feed = publish_feed(photos, cap, video_urls=vids)
+    art = {k: listing.get(k) for k in ("artist", "title", "year", "technique", "size")}
+    feed = publish_feed(photos, cap, video_urls=vids, art=art)
     ref.update({"ig_post": feed["permalink"] or "-", "ig_media_id": feed.get("ig_media_id", ""),
                 "ig_share_kind": kind, "ig_shared_at": int(time.time())})
     story_id = ""
@@ -457,13 +501,13 @@ def step_carousel(lid, cover=b""):
             drop(job.get("keys", []))
             if d.get("status") != "live":
                 return {"error": "Yalnızca açık bir lot paylaşılabilir.", "code": 400}
-            keys_raw, door = [], _self_url or SITE
+            keys_raw, door, art = [], _self_url or SITE, d.get("art") or {}
             pics = ([("cover", cover)] if cover else []) + [("photo", p["id"]) for p in d.get("photos") or []]
             for kind, v in pics[:CAROUSEL_MAX]:
                 try:
                     raw = v if kind == "cover" else _bucket().blob(f"market/{d['listing']}/{v}.jpg").download_as_bytes()
                     key = f"i/{os.urandom(8).hex()}.jpg"
-                    _bucket().blob(key).upload_from_string(to_post(raw), content_type="image/jpeg")
+                    _bucket().blob(key).upload_from_string(to_post(raw, art), content_type="image/jpeg")
                     keys_raw.append(("img", key))
                     fresh.append(key)
                 except Exception:
