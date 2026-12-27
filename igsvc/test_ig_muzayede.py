@@ -288,6 +288,47 @@ class IgMuzayede(unittest.TestCase):
         self.assertTrue(d.get("ig_post", "").startswith("https://www.instagram.com/"))
         self.assertEqual(d.get("ig_open_story"), "skipped")
 
+    def test_pey_comment_uses_listing_media_id(self):
+        """38bdc8-style: ig_media_id only on market_listings — comment still posts, no second feed."""
+        lid = self.open_lot(share=False)
+        L.DB.collection("auction_lots").document(lid).update({"ig_post": "", "ig_media_id": "", "ig_url": ""})
+        L.DB.collection("market_listings").document(L.LISTING).update({
+            "ig_post": "https://www.instagram.com/p/DhLISTINGONLY/", "ig_media_id": "mediaListing1"})
+        n_pub = len(self.fg.published)
+        self.assertEqual(self.c.post(f"/auction/l/{lid}/bid", headers=who("u1"),
+                                     json={"amount": 50000, "kind": "single", **FIRST}).status_code, 200)
+        self.assertTrue(self.wait_until(lambda: len(self.fg.comments) >= 1))
+        cm = self.fg.comments[0]
+        self.assertIn("Güncel pey", cm["message"])
+        self.assertIn("Katılımcı", cm["message"])
+        self.assertIn("mediaListing1", cm["url"])
+        self.assertEqual(len(self.fg.published), n_pub)
+        d = L.DB.collection("auction_lots").document(lid).get().to_dict()
+        self.assertEqual(d.get("ig_media_id"), "mediaListing1")
+        self.assertEqual(d.get("ig_post"), "https://www.instagram.com/p/DhLISTINGONLY/")
+        self.assertFalse(d.get("ig_pey_pending"))
+
+    def test_pey_comment_after_listing_post_saved(self):
+        """Bid before the Satış Instagram post exists; comment once share_listing saves media id."""
+        lid = self.open_lot(share=False)
+        L.DB.collection("auction_lots").document(lid).update({"ig_post": "", "ig_media_id": "", "ig_url": ""})
+        self.assertEqual(self.c.post(f"/auction/l/{lid}/bid", headers=who("u1"),
+                                     json={"amount": 50000, "kind": "single", **FIRST}).status_code, 200)
+        self.assertTrue(self.wait_until(
+            lambda: bool((L.DB.collection("auction_lots").document(lid).get().to_dict() or {}).get("ig_pey_pending"))))
+        self.assertEqual(len(self.fg.comments), 0)
+        r = igm.share_listing(L.LISTING, kind="sale", show_price=False,
+                              link=f"https://1622art.com/#satis={L.LISTING}")
+        self.assertEqual(r["state"], "done", r)
+        self.assertTrue(self.wait_until(lambda: len(self.fg.comments) >= 1))
+        cm = self.fg.comments[0]
+        self.assertIn("Güncel pey", cm["message"])
+        self.assertIn("Katılımcı 1", cm["message"])
+        self.assertIn(r["ig_media_id"], cm["url"])
+        d = L.DB.collection("auction_lots").document(lid).get().to_dict()
+        self.assertEqual(d.get("ig_media_id"), r["ig_media_id"])
+        self.assertFalse(d.get("ig_pey_pending"))
+
 
 if __name__ == "__main__":
     # auction_local imports market which needs the package path
