@@ -464,6 +464,19 @@ def share_listing(lid, *, kind, show_price, link, story_jpeg=None, lot=None):
             "story": False, "story_id": ""}
 
 
+def _listing_ig(listing_id):
+    """Permalink saved on the Satış listing (ig_post or earlier ig_url), or ''."""
+    if not listing_id:
+        return "", ""
+    snap = _db().collection("market_listings").document(listing_id).get()
+    ld = snap.to_dict() if snap.exists else None
+    if not ld:
+        return "", ""
+    link = next((u.strip() for u in (ld.get("ig_post"), ld.get("ig_url"))
+                 if isinstance(u, str) and re.match(r"^https://(www\.)?instagram\.com/", u.strip(), re.I)), "")
+    return link, (ld.get("ig_media_id") or "") if link else ""
+
+
 def step_carousel(lid, cover=b""):
     """One step of carousel publish (same contract as POST /ig/carousel/<lid>). Returns a dict with state or error."""
     ref = _db().collection("auction_lots").document(lid)
@@ -473,6 +486,16 @@ def step_carousel(lid, cover=b""):
         return {"error": "Lot bulunamadı.", "code": 404}
     if d.get("ig_post"):
         return {"state": "done", "permalink": d["ig_post"], "ig_media_id": d.get("ig_media_id", "")}
+    # Earlier share via Satış stored the permalink on market_listings only — do not publish a second post.
+    existing, media_id = _listing_ig(d.get("listing"))
+    if existing:
+        upd = {"ig_post": existing, "ig_media_id": media_id, "ig_job": {}}
+        if not d.get("ig_url"):
+            upd["ig_url"] = existing
+        ref.update(upd)
+        c = _conn() or {}
+        return {"state": "done", "permalink": existing, "ig_media_id": media_id, "igUser": c.get("igUser", ""),
+                "count": 0, "dropped": 0}
     c = _conn()
     job, fresh = d.get("ig_job") or {}, []
 

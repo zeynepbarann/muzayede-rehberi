@@ -198,7 +198,9 @@ def register(app, member, db, bucket):
         rows.sort(key=lambda r: r.get("published", 0), reverse=True)
         return rows
 
-    ON_SALE = Kept(bucket, "state/market.json", on_sale, ttl=3600)
+    # v2: PUBLIC gained ig_post/ig_url. A new path forces a rebuild on deploy so the old state/market.json
+    # (built without those fields, ttl 3600) cannot hide earlier Instagram permalinks for up to an hour.
+    ON_SALE = Kept(bucket, "state/market.v2.json", on_sale, ttl=3600)
 
     @app.after_request
     def market_changed(resp):

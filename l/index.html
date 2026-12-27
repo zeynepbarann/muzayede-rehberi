@@ -296,7 +296,9 @@ const norm=s=>(s||'').toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD'
 const akey=s=>norm((s||'').replace(/\(.*?\)/g,' ').replace(/[`'’ʼ]/g,'')).replace(/\d+/g,' ').replace(/\s+/g,' ').trim();
 const getJ=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
 const ST={live:'Açık',ended:'Kapandı',sold:'Satıldı',unsold:'Satılmadı',cancelled:'İptal'};
-const igUrl=l=>[l&&l.ig_post,l&&l.ig_url].map(u=>(u||'').trim()).find(u=>/^https:\/\/(www\.)?instagram\.com\//i.test(u))||'';
+/* Lot may lack ig_post/ig_url when the earlier share was saved only on the linked Satış listing;
+   /auction/admin fills ig_post from that listing. Also accept ig_url / listing_ig_* if present. */
+const igUrl=l=>[l&&l.ig_post,l&&l.ig_url,l&&l.listing_ig_post,l&&l.listing_ig_url].map(u=>(u||'').trim()).find(u=>/^https:\/\/(www\.)?instagram\.com\//i.test(u))||'';
 const A={lots:[],mine:[],books:[],past:[],mail:false};
 async function admin(){document.body.classList.add('adm');$('topNote').textContent='Yönetim';
  if(!USER){$('main').innerHTML='<h1>Müzayede yönetimi</h1><p class="sub">Yönetici hesabınızla giriş yapın.</p><p style="margin-top:20px"><button class="btn" id="aIn">Giriş yap</button></p>';$('aIn').onclick=()=>{after=null;signSheet()};return}

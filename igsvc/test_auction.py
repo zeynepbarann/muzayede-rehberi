@@ -331,6 +331,19 @@ class Service(unittest.TestCase):
         one2 = self.c.get(f"/market/l/{L.LISTING2}").get_json()["item"]
         self.assertEqual((one2["ig_post"], one2["ig_url"]), ("", "https://instagram.com/p/LEGACY1/"))
 
+    def test_admin_lots_surface_listing_ig_post(self):
+        """Lot has no ig_post/ig_url, but the linked Satış listing does — admin UI must show Bağlantı ekle."""
+        L.DB.collection("auction_lots").document(self.lid).update({"ig_url": "", "ig_post": ""})
+        L.DB.collection("market_listings").document(L.LISTING).update({
+            "ig_post": "https://www.instagram.com/p/LISTINGONLY/", "ig_share_kind": "auction"})
+        rows = self.c.get("/auction/admin", headers=who("boss", True)).get_json()["lots"]
+        hit = next(r for r in rows if r["id"] == self.lid)
+        self.assertEqual(hit["ig_post"], "https://www.instagram.com/p/LISTINGONLY/")
+        self.assertEqual(hit.get("ig_url") or "", "")
+        # public lot page still hides nothing extra; listing permalink is an admin convenience
+        pub = self.c.get(f"/auction/l/{self.lid}").get_json()["lot"]
+        self.assertEqual(pub.get("ig_post") or "", "")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
