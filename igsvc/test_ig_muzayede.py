@@ -239,6 +239,32 @@ class IgMuzayede(unittest.TestCase):
         self.assertEqual(r2["permalink"], r1["permalink"])
         self.assertEqual(len(self.fg.published), n)   # no second feed
 
+    def test_listing_share_recognizes_previous_ig_url(self):
+        L.DB.collection("market_listings").document(L.LISTING).update({
+            "ig_post": "", "ig_url": "https://www.instagram.com/p/PREV123/",
+        })
+        n = len(self.fg.published)
+        r = igm.share_listing(L.LISTING, kind="sale", show_price=False,
+                              link=f"https://1622art.com/#satis={L.LISTING}")
+        self.assertEqual(r["state"], "exists")
+        self.assertEqual(r["permalink"], "https://www.instagram.com/p/PREV123/")
+        self.assertEqual(len(self.fg.published), n)
+
+    def test_carousel_reuses_listing_ig_post_without_republishing(self):
+        """Lot 423a28-style: permalink only on market_listings — do not publish a second carousel."""
+        lid = self.open_lot(share=False)
+        L.DB.collection("auction_lots").document(lid).update({"ig_post": "", "ig_url": ""})
+        L.DB.collection("market_listings").document(L.LISTING).update({
+            "ig_post": "https://www.instagram.com/p/DhONLYLISTING/", "ig_media_id": "media99"})
+        n = len(self.fg.published)
+        r = igm.step_carousel(lid)
+        self.assertEqual(r["state"], "done", r)
+        self.assertEqual(r["permalink"], "https://www.instagram.com/p/DhONLYLISTING/")
+        self.assertEqual(len(self.fg.published), n)
+        d = L.DB.collection("auction_lots").document(lid).get().to_dict()
+        self.assertEqual(d["ig_post"], "https://www.instagram.com/p/DhONLYLISTING/")
+        self.assertEqual(d.get("ig_media_id"), "media99")
+
     def test_listing_caption_respects_kind_and_auction_lot(self):
         listing = L.DB.collection("market_listings").document(L.LISTING).get().to_dict()
         listing["buy_price"] = 99000

@@ -120,11 +120,21 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             raise Gone
         return lots().document(lid)
 
+    def _ig_link(*vals):
+        for u in vals:
+            if isinstance(u, str):
+                s = u.strip()
+                if re.match(r"^https://(www\.)?instagram\.com/", s, re.I):
+                    return s
+        return ""
+
     def public(lid, d):
         """What everyone may see of a lot: no uid, no upper limit."""
         out = {k: d.get(k) for k in SHOWN}
         if out.get("ig_post") in (None, "", "-"):
             out["ig_post"] = ""
+        if out.get("ig_url") in (None, "", "-"):
+            out["ig_url"] = ""
         out.update(id=lid, next=rules.floor(d), step=rules.step(d.get("cur") or d["start_price"]),
                    leader=(d.get("paddles") or {}).get(d.get("leader") or ""), bids=d.get("recent") or [])
         return out
@@ -226,8 +236,12 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         snap = ref_of(lid).get()
         if not snap.exists:
             raise Gone
+        d = snap.to_dict()
+        if d.get("status") == "live" and time.time() >= d["ends"]:
+            d = close(lid)
         p = bidders().document(uid).get().to_dict()
-        return jsonify(me=mine(snap.to_dict(), uid, p), name=(p or {}).get("name", ""), phone=(p or {}).get("phone", ""),
+        return jsonify(me=mine(d, uid, p), lot=public(lid, d), now=int(time.time()),
+                       name=(p or {}).get("name", ""), phone=(p or {}).get("phone", ""),
                        admin=bool(request.environ.get("member_admin")))
 
     def profile(uid, d):
@@ -306,12 +320,22 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
     @app.get("/auction/admin")
     def auction_admin():
         member("admin")
-        rows = []
+        rows, listing_ig = [], {}
         for s in lots().stream():
             d = s.to_dict()
             if d.get("status") == "live" and time.time() >= d["ends"]:
                 d = close(s.id)
-            rows.append(dict(public(s.id, d), bidders=len(d.get("paddles") or {})))
+            row = dict(public(s.id, d), bidders=len(d.get("paddles") or {}))
+            # Earlier Satış shares saved the permalink on market_listings only; surface it on the lot for Bağlantı ekle.
+            if not _ig_link(row.get("ig_post"), row.get("ig_url")):
+                lst = d.get("listing") or ""
+                if lst and lst not in listing_ig:
+                    snap = listings().document(lst).get()
+                    ld = snap.to_dict() if snap.exists else {}
+                    listing_ig[lst] = _ig_link(ld.get("ig_post"), ld.get("ig_url"))
+                if listing_ig.get(lst):
+                    row["ig_post"] = listing_ig[lst]
+            rows.append(row)
         rows.sort(key=lambda r: -(r.get("ends") or 0))
         return jsonify(lots=rows, mail=mailer.ready(), now=int(time.time()))
 

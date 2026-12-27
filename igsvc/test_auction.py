@@ -294,6 +294,56 @@ class Service(unittest.TestCase):
         self.assertEqual(self.c.delete("/market/me", headers=who("u1")).status_code, 200)
         self.assertFalse(L.DB.collection("auction_bidders").document("u1").get().exists)
 
+    def test_me_returns_synced_lot_and_leader_can_raise_top_limit(self):
+        self.assertEqual(self.bid("u1", 50_000, kind="single", **FIRST).status_code, 200)
+        r = self.c.get(f"/auction/l/{self.lid}/me", headers=who("u1")).get_json()
+        self.assertTrue(r["me"]["leading"])
+        self.assertEqual(r["me"]["max"], 50_000)
+        self.assertEqual((r["lot"]["cur"], r["lot"]["n"], r["lot"]["status"]), (50_000, 1, "live"))
+        self.assertIsInstance(r["now"], int)
+        # leader raises their top limit twice
+        for top in (80_000, 120_000):
+            rb = self.bid("u1", top, kind="max")
+            self.assertEqual(rb.status_code, 200)
+            jb = rb.get_json()
+            self.assertTrue(jb["me"]["leading"])
+            self.assertEqual(jb["me"]["max"], top)
+            self.assertEqual(jb["lot"]["cur"], 50_000)
+        r2 = self.c.get(f"/auction/l/{self.lid}/me", headers=who("u1")).get_json()
+        self.assertTrue(r2["me"]["leading"])
+        self.assertEqual(r2["me"]["max"], 120_000)
+        self.assertEqual(r2["lot"]["cur"], 50_000)
+        # expired lot closes consistently on /me too
+        L.DB.collection("auction_lots").document(self.lid).update({"ends": int(time.time()) - 1})
+        r3 = self.c.get(f"/auction/l/{self.lid}/me", headers=who("u1")).get_json()
+        self.assertEqual(r3["lot"]["status"], "ended")
+
+    def test_public_market_exposes_previous_ig_links(self):
+        doc = L.DB.collection("market_listings").document(L.LISTING2)
+        doc.update({"status": "active", "ig_post": "https://www.instagram.com/p/OLDPOST1/", "ig_url": "-"})
+        one = self.c.get(f"/market/l/{L.LISTING2}").get_json()["item"]
+        self.assertEqual((one["ig_post"], one["ig_url"]), ("https://www.instagram.com/p/OLDPOST1/", ""))
+        rows = self.c.get("/market").get_json()["items"]
+        hit = next(i for i in rows if i["id"] == L.LISTING2)
+        self.assertEqual((hit["ig_post"], hit["ig_url"]), ("https://www.instagram.com/p/OLDPOST1/", ""))
+        # earlier record that stored its permalink in ig_url instead of ig_post
+        doc.update({"ig_post": "-", "ig_url": "https://instagram.com/p/LEGACY1/"})
+        one2 = self.c.get(f"/market/l/{L.LISTING2}").get_json()["item"]
+        self.assertEqual((one2["ig_post"], one2["ig_url"]), ("", "https://instagram.com/p/LEGACY1/"))
+
+    def test_admin_lots_surface_listing_ig_post(self):
+        """Lot has no ig_post/ig_url, but the linked Satış listing does — admin UI must show Bağlantı ekle."""
+        L.DB.collection("auction_lots").document(self.lid).update({"ig_url": "", "ig_post": ""})
+        L.DB.collection("market_listings").document(L.LISTING).update({
+            "ig_post": "https://www.instagram.com/p/LISTINGONLY/", "ig_share_kind": "auction"})
+        rows = self.c.get("/auction/admin", headers=who("boss", True)).get_json()["lots"]
+        hit = next(r for r in rows if r["id"] == self.lid)
+        self.assertEqual(hit["ig_post"], "https://www.instagram.com/p/LISTINGONLY/")
+        self.assertEqual(hit.get("ig_url") or "", "")
+        # public lot page still hides nothing extra; listing permalink is an admin convenience
+        pub = self.c.get(f"/auction/l/{self.lid}").get_json()["lot"]
+        self.assertEqual(pub.get("ig_post") or "", "")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

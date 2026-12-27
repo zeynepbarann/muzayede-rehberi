@@ -56,7 +56,8 @@ PLANS = {"free": {"name": "Başlangıç", "listings": 3}, "pro": {"name": "Profe
 TEXT = {"artist": 120, "title": 200, "year": 40, "technique": 160, "size": 120, "signature": 160, "edition": 80,
         "condition": 300, "description": 4000, "city": 60}
 PUBLIC = ("artist", "title", "year", "technique", "size", "signature", "edition", "condition", "description", "city",
-          "photos", "videos", "extra", "buy_price", "offers", "min_offer", "currency", "status", "seller_name", "published")
+          "photos", "videos", "extra", "buy_price", "offers", "min_offer", "currency", "status", "seller_name", "published",
+          "ig_post", "ig_url")
 SELLER_STATES = ("pending", "verified", "rejected", "suspended")
 
 
@@ -169,7 +170,12 @@ def register(app, member, db, bucket):
             raise Bad("Bu eser müzayedede. Müzayede kapanmadan silinemez ya da durumu değiştirilemez.")
 
     def public(lid, d):
-        return dict({k: d[k] for k in PUBLIC if k in d}, id=lid)
+        out = dict({k: d[k] for k in PUBLIC if k in d}, id=lid)
+        if out.get("ig_post") in (None, "", "-"):
+            out["ig_post"] = ""
+        if out.get("ig_url") in (None, "", "-"):
+            out["ig_url"] = ""
+        return out
 
     def mine(lid, d):
         return dict(d, id=lid)
@@ -192,13 +198,16 @@ def register(app, member, db, bucket):
         rows.sort(key=lambda r: r.get("published", 0), reverse=True)
         return rows
 
-    ON_SALE = Kept(bucket, "state/market.json", on_sale, ttl=3600)
+    # v2: PUBLIC gained ig_post/ig_url. A new path forces a rebuild on deploy so the old state/market.json
+    # (built without those fields, ttl 3600) cannot hide earlier Instagram permalinks for up to an hour.
+    ON_SALE = Kept(bucket, "state/market.v2.json", on_sale, ttl=3600)
 
     @app.after_request
     def market_changed(resp):
         """Anything a seller, buyer or admin changed: the list of works on sale is worked out again for the next reader."""
-        if request.method in ("POST", "DELETE") and resp.status_code == 200 and request.path.startswith("/market/") \
-                and request.path != "/market/pdf":
+        if request.method in ("POST", "DELETE") and resp.status_code == 200 and (
+                (request.path.startswith("/market/") and request.path != "/market/pdf")
+                or request.path.startswith("/ig/listing/")):
             ON_SALE.old()
         return resp
 
