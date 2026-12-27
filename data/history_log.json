@@ -1,5 +1,5 @@
 {
- "run": "2026-12-27 12:12",
+ "run": "2026-12-27 15:16",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -272,8 +272,8 @@
   },
   "turkartproject.com": {
    "auctions_found": 29,
-   "read": 0,
-   "lots": 0,
+   "read": 1,
+   "lots": 150,
    "tried": [
     [
      "https://www.turkartproject.com/gecmis-muzayedeler",
@@ -958,8 +958,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/artimperia-gallery-330"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Artium Modern": {
@@ -1290,8 +1292,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/galeri-dali-84"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Galeri Linje": {
@@ -1878,6 +1882,6 @@
   }
  },
  "skip": [],
- "added": 0,
- "total": 53545
+ "added": 150,
+ "total": 53695
 }

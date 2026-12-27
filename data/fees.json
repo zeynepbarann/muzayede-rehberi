@@ -73,6 +73,12 @@
 "k": "all",
 "src": "zi yapmanızı rica ederiz. Müzayedemizde komisyon alınmamaktadır. KDV oranı ise %20'dir. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü iç"
 },
+"muzayedeapp: Artimperia Gallery|ARTIMPERIA RESİM VE KİTAP MÜZAYEDESİ": {
+"at": "2026-12-27",
+"c": 0.0,
+"k": "all",
+"src": "zi yapmanızı rica ederiz. Müzayedemizde komisyon alınmamaktadır. KDV oranı ise %20'dir. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü iç"
+},
 "muzayedeapp: Artium Modern|81. Online Müzayede ''Kış Müzayedesi''": {
 "at": "2026-12-15",
 "c": 15.0,
@@ -219,6 +225,12 @@
 },
 "muzayedeapp: Galeri Dali|128. KARMA SANAT ESERLERİ BLACK FRIDAY MÜZAYEDESİ": {
 "at": "2026-11-29",
+"c": 10.0,
+"k": "all",
+"src": "ı satış anında Alıcı’dan Alıma Aracılık Komisyonu’na 10%+KDV hak kazanır. Bu değer, canlı müzayede sonucu oluşan kapanış değeri üzerinde"
+},
+"muzayedeapp: Galeri Dali|130. KARMA SANAT ESERLERİ ONLINE MÜZAYEDESİ": {
+"at": "2026-12-27",
 "c": 10.0,
 "k": "all",
 "src": "ı satış anında Alıcı’dan Alıma Aracılık Komisyonu’na 10%+KDV hak kazanır. Bu değer, canlı müzayede sonucu oluşan kapanış değeri üzerinde"
@@ -713,7 +725,7 @@
 "src": "hizmeti uygulanır. MÜZAYEDEMİZİN ALICI KOMİSYONU %15 KDV ORANI %20'DİR. VERİLEN PEY GERİ ALINAMAZ. TÜM ESERLER HALİYLE SATIŞTADIR. Ç"
 },
 "muzayedeapp: Artimperia Gallery": {
-"at": "2026-12-12",
+"at": "2026-12-27",
 "c": 0.0,
 "k": "all",
 "src": "zi yapmanızı rica ederiz. Müzayedemizde komisyon alınmamaktadır. KDV oranı ise %20'dir. Ödemeler, müzayede bitiminden sonra 7 (yedi) iş günü iç"
@@ -821,7 +833,7 @@
 "src": "eme süresi 10 saniye uzayacaktır. Alıcı komisyon oranımız %10 + KDV 'dir. (KDV oranı ise %20'dir). Satışa sunulan tüm eserleri randevu ile mü"
 },
 "muzayedeapp: Galeri Dali": {
-"at": "2026-11-29",
+"at": "2026-12-27",
 "c": 10.0,
 "k": "all",
 "src": "ı satış anında Alıcı’dan Alıma Aracılık Komisyonu’na 10%+KDV hak kazanır. Bu değer, canlı müzayede sonucu oluşan kapanış değeri üzerinde"
