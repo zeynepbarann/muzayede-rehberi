@@ -1,11 +1,12 @@
 """Müzayede: works the site itself puts up for bidding, reached from Instagram (the light page l/index.html).
 
-A PILOT: only admins open a lot, no money moves through the site, and the winner and the seller finish the sale
-themselves. The flow:
+A PILOT: no money moves through the site, and the winner and the seller finish the sale themselves. The flow:
 
-  1. An admin turns a Satış listing (market.py; its photos and details) into a lot: lot number, opening price, opening
-     and closing time, buyer's commission, the Instagram post it belongs to, the books the work is printed in.
-     The listing leaves Satış while it is in the auction (status "auction").
+  1. Publishing a Satış listing (market.py → status active) also opens it as a live lot: next lot number, opening
+     price from the listing's buy price (or min_offer), start now, end in 3 days. Admins can still open a lot by
+     hand from /l/?yonetim with full fields (commission, books, Instagram share). The listing leaves Satış while it
+     is in the auction (status "auction"). Auto-open never posts to Instagram; if the listing already has a post,
+     that permalink is copied onto the lot so pey comments can find it.
   2. Anyone can open the lot. To give a pey a visitor signs in and, the first time, gives their name and mobile number
      and accepts the rules. They are shown to others only as "Katılımcı 3" (a number per lot).
   3. The rules are auction_rules.py: every pey is an upper limit, the smallest step depends on the price, a pey in the
@@ -28,6 +29,9 @@ seconds therefore costs no database reads.
   POST   /auction/admin/lot               admins: open a lot {listing, no, start_price, starts, ends, …} or change one {id, …}
   POST   /auction/admin/lot/<id>/status   admins: {status: cancelled | sold | unsold}
   DELETE /market/me (account deletion) also removes the person's bidder record; refused while they lead an open lot.
+
+open_from_listing(listing_id, listing_dict, by_uid) — used by market.py when a work is published (and when an old
+active sale is opened via GET /market/l/<id>): creates a live lot with the defaults above, no Instagram publish.
 """
 import os, re, secrets, time
 
@@ -44,7 +48,10 @@ ART = ("artist", "title", "year", "technique", "size", "signature", "edition", "
 SHOWN = ("no", "starts", "ends", "start_price", "cur", "n", "ext", "commission", "ig_url", "books", "past", "art",
          "listing", "photos", "videos", "extra", "status", "closed", "ig_status", "ig_post")
 RULES = 1   # the version of the rules a bidder accepted
+DEFAULT_DAYS = 3
 _hooks = {"on_lot_open": None, "on_pey": None}
+# Filled by register(): market.py calls this when a Satış listing is published (or an old active one is opened).
+open_from_listing = None
 
 
 def _when(v):
@@ -358,6 +365,119 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
                        bids=[{"paddle": paddles.get(r.get("uid")), "amount": r.get("amount"), "auto": bool(r.get("auto")),
                               "limit": bool(r.get("limit")), "at": r.get("at")} for r in rows])
 
+    def check(d, now):
+        if not d.get("no"):
+            raise Bad("Lot numarasını yazın.")
+        if not d.get("start_price"):
+            raise Bad("Açılış fiyatını yazın.")
+        if not d.get("starts") or not d.get("ends") or d["ends"] <= d["starts"]:
+            raise Bad("Kapanış, başlangıçtan sonra olmalı.")
+        if d["ends"] <= now:
+            raise Bad("Kapanış saati geçmiş olamaz.")
+        if d["ends"] - d["starts"] > 60 * 86400:
+            raise Bad("Bir müzayede en fazla 60 gün açık kalabilir.")
+
+    def live_lot_id(listing_id):
+        """Id of the live lot for this Satış listing, if any."""
+        return next((x.id for x in lots().where("listing", "==", listing_id).stream()
+                     if x.to_dict().get("status") == "live"), None)
+
+    def next_lot_no():
+        """Smallest unused positive integer among existing lot numbers (admin form default)."""
+        used = set()
+        for s in lots().stream():
+            n = str(s.to_dict().get("no") or "").strip()
+            if n.isdigit():
+                used.add(int(n))
+        n = 1
+        while n in used:
+            n += 1
+        return str(n)
+
+    def _copy_listing_ig(doc, l):
+        """Keep the listing's Instagram post on the lot; never publish a second one from here."""
+        post = (l.get("ig_post") or "").strip()
+        url = (l.get("ig_url") or "").strip()
+        media = (l.get("ig_media_id") or "").strip()
+        if post in ("", "-"):
+            post = ""
+        if url in ("", "-"):
+            url = ""
+        if post:
+            doc["ig_post"] = post
+            doc["ig_url"] = url or post
+        elif url:
+            doc["ig_url"] = url
+        if media:
+            doc["ig_media_id"] = media
+
+    def create_lot(lst, l, by_uid, fields, *, ig_share=False, copy_ig=False):
+        """Write a live lot from a Satış listing and set the listing to status auction. Returns (lot_id, doc)."""
+        if l.get("status") not in ("draft", "active", "withdrawn"):
+            raise Bad("Bu eser şu an müzayedeye konamaz (satılmış, ayrılmış ya da zaten müzayedede).")
+        if not l.get("photos"):
+            raise Bad("Eserin en az bir fotoğrafı olmalı.")
+        if not l.get("artist") and not l.get("title"):
+            raise Bad("Eserin sanatçısı ya da adı yazılmalı.")
+        now = int(time.time())
+        doc = dict({"commission": None, "ig_url": "", "books": [], "past": []}, **fields)
+        share = bool(ig_share) and not doc.get("ig_url")
+        doc.update(listing=lst, owner=l.get("uid"), art={k: l.get(k, "") for k in ART}, photos=l.get("photos"),
+                   videos=l.get("videos") or [], extra=l.get("extra") or [],
+                   status="live", cur=None, n=0, ext=0, leader=None, leader_max=None, paddles={}, recent=[],
+                   created=now, by=by_uid, listing_was=l.get("status"), updated=now,
+                   ig_share=share, ig_status=("Instagram: paylaşım sıraya alındı…" if share else ""))
+        if copy_ig:
+            _copy_listing_ig(doc, l)
+        check(doc, now)
+        lid = secrets.token_hex(3)
+        while lots().document(lid).get().exists:
+            lid = secrets.token_hex(3)
+        lots().document(lid).set(doc)
+        listings().document(lst).update({"status": "auction", "updated": now})
+        changed(lid)
+        if share and _hooks.get("on_lot_open"):
+            try:
+                _hooks["on_lot_open"](lid)
+            except Exception as e:
+                print("ig on_lot_open:", lid, str(e)[:200], flush=True)
+                doc["ig_status"] = "Instagram: " + str(e)[:240]
+                lots().document(lid).update({"ig_status": doc["ig_status"]})
+        return lid, doc
+
+    def open_sale(listing_id, listing_d=None, by_uid=""):
+        """Open a live lot for a published Satış work (sale = auction). Idempotent. No Instagram publish.
+
+        Defaults match the admin form: start now, end in 3 days, opening price = buy_price or min_offer,
+        lot number = next unused. Returns the lot id, or None when the work cannot be opened automatically
+        (no buy_price and no min_offer — there is no other safe default in the code).
+        """
+        existing = live_lot_id(listing_id)
+        if existing:
+            return existing
+        lref = listings().document(listing_id)
+        if listing_d is None:
+            snap = lref.get()
+            if not snap.exists:
+                return None
+            listing_d = snap.to_dict()
+        if listing_d.get("status") not in ("draft", "active", "withdrawn"):
+            return None
+        start = listing_d.get("buy_price") or listing_d.get("min_offer")
+        if not start:
+            return None
+        now = int(time.time())
+        try:
+            lid, _ = create_lot(listing_id, listing_d, by_uid or listing_d.get("uid") or "", {
+                "no": next_lot_no(), "start_price": int(start), "starts": now,
+                "ends": now + DEFAULT_DAYS * 86400}, ig_share=False, copy_ig=True)
+        except Bad:
+            return None
+        return lid
+
+    global open_from_listing
+    open_from_listing = open_sale
+
     @app.post("/auction/admin/lot")
     def auction_admin_save():
         uid = member("admin")
@@ -401,47 +521,9 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         l = lref.get().to_dict()
         if not l:
             raise Gone
-        if l.get("status") not in ("draft", "active", "withdrawn"):
-            raise Bad("Bu eser şu an müzayedeye konamaz (satılmış, ayrılmış ya da zaten müzayedede).")
-        if not l.get("photos"):
-            raise Bad("Eserin en az bir fotoğrafı olmalı.")
-        if not l.get("artist") and not l.get("title"):
-            raise Bad("Eserin sanatçısı ya da adı yazılmalı.")
-        doc = dict({"commission": None, "ig_url": "", "books": [], "past": []}, **upd)
-        share = bool(d.get("ig_share")) and not doc.get("ig_url")
-        doc.update(listing=lst, owner=l.get("uid"), art={k: l.get(k, "") for k in ART}, photos=l.get("photos"),
-                   videos=l.get("videos") or [], extra=l.get("extra") or [],
-                   status="live", cur=None, n=0, ext=0, leader=None, leader_max=None, paddles={}, recent=[],
-                   created=now, by=uid, listing_was=l.get("status"),
-                   ig_share=share, ig_status=("Instagram: paylaşım sıraya alındı…" if share else ""))
-        check(doc, now)
-        lid = secrets.token_hex(3)
-        while lots().document(lid).get().exists:
-            lid = secrets.token_hex(3)
-        lots().document(lid).set(doc)
-        lref.update({"status": "auction", "updated": now})   # out of Satış while it is in the auction
-        changed(lid)
-        # Instagram feed carousel on the server (no automatic story; no admin page left open)
-        if share and _hooks.get("on_lot_open"):
-            try:
-                _hooks["on_lot_open"](lid)
-            except Exception as e:
-                print("ig on_lot_open:", lid, str(e)[:200], flush=True)
-                doc["ig_status"] = "Instagram: " + str(e)[:240]
-                lots().document(lid).update({"ig_status": doc["ig_status"]})
+        # Manual "Lotu aç" may still ask Instagram to share; auto-publish from Satış never does.
+        lid, doc = create_lot(lst, l, uid, upd, ig_share=bool(d.get("ig_share")), copy_ig=False)
         return jsonify(lot=public(lid, doc))
-
-    def check(d, now):
-        if not d.get("no"):
-            raise Bad("Lot numarasını yazın.")
-        if not d.get("start_price"):
-            raise Bad("Açılış fiyatını yazın.")
-        if not d.get("starts") or not d.get("ends") or d["ends"] <= d["starts"]:
-            raise Bad("Kapanış, başlangıçtan sonra olmalı.")
-        if d["ends"] <= now:
-            raise Bad("Kapanış saati geçmiş olamaz.")
-        if d["ends"] - d["starts"] > 60 * 86400:
-            raise Bad("Bir müzayede en fazla 60 gün açık kalabilir.")
 
     @app.post("/auction/admin/lot/<lid>/status")
     def auction_admin_status(lid):

@@ -39,16 +39,17 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
 
 ## Running a lot
 
-1. In Satış on the site, save the work with its photos (a draft is enough) from an admin account.
-2. Open `1622art.com/l/?yonetim`, choose the work, give it a lot number, opening price, start and closing time,
-   commission (empty: not mentioned), and the Instagram post's address (for the "Instagram'a dön" button).
-   Tick the books the work is printed in and type the page; the artist's latest auction records are offered too.
-   "Lot açılınca Instagram’da otomatik paylaş" (ticked unless an Instagram address was typed) posts on **@1622art.tr**
+1. In Satış on the site, save the work with its photos and a “Hemen Al” price (or a minimum offer), then **Yayınla**.
+   Publishing also opens a live lot (sale = auction): next unused lot number, opening price from the buy price (or
+   min_offer), start now, end in 3 days. No Instagram post or story is created on that auto-open; if the listing
+   already has an Instagram permalink, it is copied onto the lot so pey comments can still find it. Share links use
+   `1622art.com/l/?<lot id>`.
+2. Optional fine-tuning: open `1622art.com/l/?yonetim` to change times, commission, books, or to open a draft that was
+   not published yet. "Lot açılınca Instagram’da otomatik paylaş" (manual Lotu aç only) posts on **@1622art.tr**
    from the server as soon as the lot opens — no need to keep the admin page open: (1) a carousel feed post (every
    photo on white, 4:5, and videos, ten pieces at most; one photo alone becomes a single image post) with details and
-   `1622art.com/l/?<id>` in the caption, and (2) an opening story with the same address drawn on the picture (apps
-   cannot add link stickers). Status text on the lot updates as it runs. Manual "Instagram’da paylaş" remains as a
-   fallback. Module: `igsvc/ig_muzayede.py`; needs `instagram_content_publish` (SETUP.md, step 6).
+   `1622art.com/l/?<id>` in the caption. Status text on the lot updates as it runs. Manual "Instagram’da paylaş"
+   remains as a fallback. Module: `igsvc/ig_muzayede.py`; needs `instagram_content_publish` (SETUP.md, step 6).
 3. When someone places a pey that changes the visible amount, the service comments under that lot’s Instagram post
    (`Güncel pey: … · Katılımcı N` — never a name, phone or e-mail) and, after a **60-second coalesce** window, posts
    one story for the latest pey in the burst (so a flurry of bids costs one story, not one per pey). Comments need

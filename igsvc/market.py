@@ -30,6 +30,7 @@ only in full after acceptance. DELETE /market/me removes a person's listings, ph
   DELETE /market/listing/<lid>/video/<vid>
   GET    /market/vid/<lid>/<vid>         a video, public like the photos; answers Range requests
   POST   /market/listing/<lid>/status    {status: active | withdrawn | sold}
+                                         — active also opens a live auction lot (sale = auction) via auction.open_from_listing
   DELETE /market/listing/<lid>
   POST   /market/l/<lid>/offer           {kind: buy | offer, amount?, name, tc, address, city, phone, consent: true}
   POST   /market/offer/<oid>/decide      {decision: accept | decline}   (the seller)
@@ -59,6 +60,12 @@ PUBLIC = ("artist", "title", "year", "technique", "size", "signature", "edition"
           "photos", "videos", "extra", "buy_price", "offers", "min_offer", "currency", "status", "seller_name", "published",
           "ig_post", "ig_url")
 SELLER_STATES = ("pending", "verified", "rejected", "suspended")
+# Wired from main.py / auction_local.py after auction.register: opening a Satış listing as a live lot.
+_hooks = {"on_publish": None}
+
+
+def set_hooks(**h):
+    _hooks.update({k: h[k] for k in _hooks if k in h})
 
 
 class Gone(Exception):
@@ -211,6 +218,24 @@ def register(app, member, db, bucket):
             ON_SALE.old()
         return resp
 
+    def live_lot(lid):
+        return next((x.id for x in db().collection("auction_lots").where("listing", "==", lid).stream()
+                     if x.to_dict().get("status") == "live"), None)
+
+    def as_auction(lid, d, by_uid=""):
+        """Turn an active (or just-published) Satış listing into a live lot. Returns lot id or None."""
+        fn = _hooks.get("on_publish")
+        if not fn:
+            return None
+        try:
+            lot = fn(lid, d, by_uid or d.get("uid") or "")
+        except Exception as e:
+            print("market on_publish:", lid, str(e)[:200], flush=True)
+            return None
+        if lot:
+            ON_SALE.old()
+        return lot
+
     @app.get("/market/l/<lid>")
     def market_one(lid):
         _, d = listing(lid)
@@ -218,11 +243,20 @@ def register(app, member, db, bucket):
             uid, adm = who()
             if d.get("uid") != uid and not adm:
                 raise Gone
+        # Old active sales (Yumi Kedi and others published before sale=auction): opening the
+        # public listing URL promotes them to a live lot so #satis=<id> can send visitors to /l/?<lot>.
+        if d.get("status") == "active":
+            lot = as_auction(lid, d)
+            if lot:
+                _, d = listing(lid)
         item = public(lid, d)
         if d.get("status") == "auction":   # no "Hemen Al" while it is a lot in Müzayede: the page sends people to give a pey
-            item.update(buy_price=None, offers=False, min_offer=None,
-                        lot=next((x.id for x in db().collection("auction_lots").where("listing", "==", lid).stream()
-                                  if x.to_dict().get("status") == "live"), None))
+            item.update(buy_price=None, offers=False, min_offer=None, lot=live_lot(lid))
+        elif item.get("status") == "active":
+            # Migration window: a live lot already exists but listing status was not flipped yet
+            lot = live_lot(lid)
+            if lot:
+                item["lot"] = lot
         return jsonify(item=item)
 
     @app.get("/market/img/<lid>/<fid>")
@@ -246,7 +280,12 @@ def register(app, member, db, bucket):
     def market_me():
         uid = member(None)
         s = seller_of(uid)
-        mine_l = [mine(x.id, x.to_dict()) for x in listings().where("uid", "==", uid).stream()]
+        mine_l = []
+        for x in listings().where("uid", "==", uid).stream():
+            row = mine(x.id, x.to_dict())
+            if row.get("status") == "auction":
+                row["lot"] = live_lot(x.id)
+            mine_l.append(row)
         mine_l.sort(key=lambda r: r.get("updated", 0), reverse=True)
         got = []
         for x in offers().where("seller", "==", uid).stream():
@@ -508,6 +547,7 @@ def register(app, member, db, bucket):
         if want not in ("active", "withdrawn", "sold"):
             raise Bad("Geçersiz durum.")
         upd = {"status": want, "updated": int(time.time())}
+        lot = None
         if want == "active":
             s = verified(uid)
             if not cur.get("photos"):
@@ -525,6 +565,16 @@ def register(app, member, db, bucket):
                 upd["published"] = int(time.time())
         ref.update(upd)
         cur.update(upd)
+        # Sale = auction: publishing also opens a live lot (buy_price or min_offer → opening price).
+        # No Instagram post or story is created here; an existing listing permalink is kept on the lot.
+        if want == "active":
+            lot = as_auction(lid, cur, uid)
+            if lot:
+                _, cur = listing(lid)
+            item = mine(lid, cur)
+            if lot:
+                item["lot"] = lot
+            return jsonify(item=item, lot=lot)
         return jsonify(item=mine(lid, cur))
 
     @app.delete("/market/listing/<lid>")

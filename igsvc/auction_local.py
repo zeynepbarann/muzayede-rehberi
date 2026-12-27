@@ -169,6 +169,7 @@ def make_app():
 
     market.register(app, member, lambda: DB, lambda: BUCKET)
     auction.register(app, member, lambda: DB, lambda: BUCKET, transactional)
+    market.set_hooks(on_publish=auction.open_from_listing)
     return app
 
 

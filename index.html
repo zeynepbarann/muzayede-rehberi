@@ -6,6 +6,11 @@
 <script>(()=>{let t='dark';try{t=localStorage.getItem('mr_theme')||'light'}catch(e){}document.documentElement.dataset.theme=t})()</script>
 <script>/* members only: whoever is not signed in sees the sign-in page and nothing else (see gateSync) */
 (()=>{let on=false;try{const v=localStorage.getItem('mr_in');on=v==='true'||(v===null&&localStorage.getItem('mr_acct')==='true')}catch(e){}if(!on)document.documentElement.classList.add('gate')})()</script>
+<script>/* Instagram #satis=<listing> links: signed-out visitors hit the gate, but /l/ is public. Resolve the live lot
+   with a native fetch (before the gate wraps window.fetch) and send them to the pey page. */
+(()=>{const m=location.hash.match(/^#satis=([0-9a-f]{16})$/i);if(!m)return;
+ const api='https://ig-1622-936085250839.europe-west3.run.app';
+ fetch(api+'/market/l/'+m[1]).then(r=>r.ok?r.json():null).then(d=>{const lot=d&&d.item&&d.item.lot;if(lot)location.replace('/l/?'+encodeURIComponent(lot))}).catch(()=>{})})()</script>
 <style>
 /* ===== design tokens ===== */
 :root{--bg:#f6f2e9;--surface:#fffdf8;--surface-2:#efe8d8;--sheet:#fffdf8;--glass:rgba(255,253,248,.94);--ink:#141210;--ink-2:#3d3830;--muted:#756d5e;--line:rgba(20,18,16,.11);--accent:#8a6812;--accent-ink:#fffdf8;--gold:#b8901f;--gold-grad:linear-gradient(135deg,#d9b54a,#a67f16);--sec:#8a6812;--danger:#a3242f;--ok:#2f6b3a;--bgimg:none;--shadow:0 1px 2px #0000000d,0 8px 24px #0000000f;--shadow-lg:0 18px 50px #00000026;
@@ -3750,8 +3755,8 @@ $('acctDel').onclick=async()=>{const me=ACCT;if(!me)return;const pw=acctPass(me)
 /* ---------- Satış (igsvc/market.py): works for sale by sellers an admin has approved. "Hemen Al" reserves the work and
    "Teklif ver" sends an offer to the seller's page; the buyer gives name, T.C. Kimlik No, address and phone, and their
    verified sign-in e-mail. A framework: no payment on the site, plans are only recorded. Routes: #satis (works on sale),
-   #satis=<id> (one work; if status is auction with a live lot, redirects to /l/?<lot>), #satici (seller page, offers made),
-   #satis-yonetim (admins: seller applications) */
+   #satis=<id> (one work; if a live lot exists — including after publish, which opens the lot — redirects to /l/?<lot>),
+   #satici (seller page, offers made), #satis-yonetim (admins: seller applications) */
 let SAT=null,SATME=null,SATED=null,SATCUR=null;const SATBLOB=new Map();
 const satTL=n=>n?Number(n).toLocaleString('tr-TR')+' TL':'';
 const satSrc=(lid,fid,small)=>IG_API+`/market/img/${lid}/${fid}${small?'?s=t':''}`;
@@ -3776,9 +3781,9 @@ function satPaintList(){const box=$('satBody');if(!box||!SAT||!SAT.length)return
 document.addEventListener('click',e=>{if(e.target.closest('[data-satqs]')){SATQS='';$('gq').value='';satPaintList()}});
 async function satOpen(lid){const box=$('satBody');let x=(SAT||[]).find(y=>y.id===lid);if(!x)box.innerHTML=satSkel();
  try{x=(await satGet('/market/l/'+lid)).item}catch(e){if(!x){box.innerHTML=`<button type="button" class="acct-txt sat-back" data-sat-go="satis">← Satış</button><p class="sat-empty">${esc(e.message)}</p>`;return}}
- /* Old Instagram / shared #satis=<listing> links: when the work is in a live auction, open the pey page
+ /* Old Instagram / shared #satis=<listing> links: when the work has a live lot (sale = auction), open the pey page
     (l/?<lot>) instead of the Satış “Hemen Al” page. replace so Back does not bounce between the two. */
- if(x.status==='auction'&&x.lot){location.replace('/l/?'+encodeURIComponent(x.lot));return}
+ if(x.lot){location.replace('/l/?'+encodeURIComponent(x.lot));return}
  SATCUR=x;satHead(x.artist||'Satış',x.title||'');const ph=x.photos||[],own=SATME&&SATME.listings&&SATME.listings.some(y=>y.id===x.id),live=x.status==='active',auc=x.status==='auction';
  const facts=[['Tarih',x.year],['Teknik',x.technique],['Ölçü',x.size],['İmza',x.signature],['Baskı',x.edition],['Durumu',x.condition]].filter(f=>f[1]).concat((x.extra||[]).filter(r=>r.k||r.v).map(r=>[esc(r.k),r.v])),pub=['active','reserved','sold'].includes(x.status);
  box.innerHTML=`<button type="button" class="acct-txt sat-back" data-sat-go="satis">← Satıştaki eserler</button><div class="sat-one"><div class="sat-gal"><div class="sat-main">${satImg(x,ph[0],0,x.artist)}</div>${ph.length>1?`<div class="sat-th">${ph.map((p,i)=>`<button type="button" class="${i?'':'on'}" data-sat-ph="${i}">${satImg(x,p,1)}</button>`).join('')}</div>`:''}${pub?(x.videos||[]).map(v=>`<video class="sat-vid" controls playsinline preload="metadata" src="${IG_API}/market/vid/${x.id}/${v.id}"></video>`).join(''):''}</div>
@@ -3809,9 +3814,10 @@ async function satStory(x){const ph=(x.photos||[])[0];if(!ph){toast('Önce esere
     cached ON_SALE list without ig_post after deploy; SATME only has the signed-in seller's own works. */
  try{const fresh=(await colApi(`/market/l/${x.id}`)).item;if(fresh){const patch=o=>{if(!o||o.id!==x.id)return;if(fresh.ig_post!=null)o.ig_post=fresh.ig_post;if(fresh.ig_url!=null)o.ig_url=fresh.ig_url};patch(x);(SAT||[]).forEach(patch);((SATME&&SATME.listings)||[]).forEach(patch);patch(SATCUR)}}catch(e){}
  let lots=[],lot=null;
- try{lots=((await colApi('/auction/admin')).lots||[]).filter(l=>l.listing===x.id);if(x.status==='auction')lot=lots.find(l=>l.status==='live')||lots[0]||null}catch(e){}
+ try{lots=((await colApi('/auction/admin')).lots||[]).filter(l=>l.listing===x.id);lot=lots.find(l=>l.status==='live')||(x.status==='auction'?lots[0]:null)||null}catch(e){}
  const u=IG.st&&IG.st.igUser,kinds=lot?['auction','sold','sale']:['sold','sale'],kind0=lot&&lot.status!=='sold'?'auction':x.status==='sold'||(lot&&lot.status==='sold')?'sold':'sale';
- const link=k=>k==='auction'&&lot?`https://1622art.com/l/?${lot.id}`:`https://1622art.com/#satis=${x.id}`;
+ /* Sale = auction: when a lot exists, every share kind uses the pey page (not #satis=<listing>). */
+ const link=k=>lot?`https://1622art.com/l/?${lot.id}`:`https://1622art.com/#satis=${x.id}`;
  const v=document.createElement('div');v.className='sat-md igs';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');v.setAttribute('aria-label','Instagram paylaşımı');
  v.innerHTML=`<div class="sat-mdc"><div class="sat-mdh"><div><h2>Instagram</h2><p class="sat-fine">${u?'@'+esc(u)+' hesabı için':'16/22’nin Instagram hesabı için'}</p></div><button type="button" class="sat-x" data-igs-x aria-label="Kapat">×</button></div>
   <div class="igs-b"><div class="igs-pv"><canvas width="1080" height="1350" role="img" aria-label="Gönderi önizlemesi"></canvas><p class="igs-ld">Hazırlanıyor…</p></div>
@@ -3946,7 +3952,7 @@ async function satEdit(it){SATED=it;satHead(it.id?'İlanı düzenle':'Yeni ilan'
  <section class="sat-panel"><h2>Fiyat</h2><p class="sat-paid" id="satPaid" hidden></p><form class="sat-form" onsubmit="return false"><div><label class="acct-l" for="satE_buy_price">“Hemen Al” fiyatı (TL)</label><input class="fld" id="satE_buy_price" data-k="buy_price" inputmode="numeric" value="${it.buy_price?Number(it.buy_price).toLocaleString('tr-TR'):''}" placeholder="Boş bırakırsanız yalnızca teklif alınır"></div>
  <div><label class="acct-l" for="satE_min_offer">En düşük teklif (TL, isteğe bağlı)</label><input class="fld" id="satE_min_offer" data-k="min_offer" inputmode="numeric" value="${it.min_offer?Number(it.min_offer).toLocaleString('tr-TR'):''}"></div>
  <label class="tgl w"><span><b>Teklife açık</b><small>Alıcılar fiyat önerebilir; teklifler sayfanıza gelir</small></span><input type="checkbox" id="satE_offers" data-k="offers" ${it.offers!==false?'checked':''}><i aria-hidden="true"></i></label></form></section>
- <div class="sat-row">${it.status==='active'?'<button type="button" class="btn" data-sat-st="withdrawn">Yayından kaldır</button><button type="button" class="btn" data-sat-st="sold">Satıldı olarak işaretle</button>':it.status==='reserved'?'<button type="button" class="btn pri" data-sat-st="sold">Satıldı olarak işaretle</button><button type="button" class="btn" data-sat-st="active">Yeniden satışa koy</button>':it.status==='sold'?'':'<button type="button" class="btn pri" data-sat-st="active">Yayınla</button>'}${it.id&&['active','reserved','sold'].includes(it.status)?`<a class="btn" href="#satis=${it.id}" data-sat-open="${it.id}" style="display:inline-flex;align-items:center;text-decoration:none">İlanı gör</a>`:''}<button type="button" class="btn acct-del" id="satEdDel" style="margin-left:auto">İlanı sil</button></div></div>`;
+ <div class="sat-row">${it.status==='active'?'<button type="button" class="btn" data-sat-st="withdrawn">Yayından kaldır</button><button type="button" class="btn" data-sat-st="sold">Satıldı olarak işaretle</button>':it.status==='reserved'?'<button type="button" class="btn pri" data-sat-st="sold">Satıldı olarak işaretle</button><button type="button" class="btn" data-sat-st="active">Yeniden satışa koy</button>':it.status==='sold'||it.status==='auction'?'':'<button type="button" class="btn pri" data-sat-st="active">Yayınla</button>'}${it.status==='auction'&&it.lot?`<a class="btn pri" href="/l/?${encodeURIComponent(it.lot)}" style="display:inline-flex;align-items:center;text-decoration:none">Pey sayfası</a>`:it.id&&['active','reserved','sold'].includes(it.status)?`<a class="btn" href="#satis=${it.id}" data-sat-open="${it.id}" style="display:inline-flex;align-items:center;text-decoration:none">İlanı gör</a>`:''}<button type="button" class="btn acct-del" id="satEdDel" style="margin-left:auto">İlanı sil</button></div></div>`;
  satEdPhotos();satEdVids();satEdExtra();satPaidShow(it)}
 /* what the seller paid for the work, from Koleksiyonum, to price it by: shown to them only, never saved on the listing */
 const colPaid=x=>{if(!x||!x.price)return'';const v=String(x.price).trim(),c=x.currency||'TL';return /^\d+$/.test(v.replace(/\./g,''))?Number(v.replace(/\./g,'')).toLocaleString('tr-TR')+' '+c:v+(/[a-z₺$€£]/i.test(v)?'':' '+c)};
@@ -4011,7 +4017,7 @@ $('satBody').addEventListener('click',async e=>{const t=e.target.closest('[data-
  if(d.satVplay){const row=t.closest('.sat-vrow');if(row.nextElementSibling&&row.nextElementSibling.tagName==='VIDEO')return;const v=document.createElement('video');v.className='sat-vid';v.controls=true;v.playsInline=true;row.after(v);const u=`/market/vid/${SATED.id}/${d.satVplay}`;
   if(['active','reserved','sold','auction'].includes(SATED.status))v.src=IG_API+u;else{t.textContent='Yükleniyor…';try{v.src=URL.createObjectURL(await colApi(u,{},true))}catch(err){v.remove();toast(err.message)}t.textContent='Oynat'}return}
  if(d.satUnph){if(!await ask('Bu fotoğraf silinsin mi?'))return;const r=await colApi(`/market/listing/${SATED.id}/photo/${d.satUnph}`,{method:'DELETE'});Object.assign(SATED,r.item);return satEdPhotos()}
-  if(d.satSt){clearTimeout(satSaveT);await satSave();if(d.satSt==='sold'&&!await ask('Eser satıldı olarak işaretlensin mi? Satıştan kalkar.'))return;const r=await colApi(`/market/listing/${SATED.id}/status`,{body:JSON.stringify({status:d.satSt})});Object.assign(SATED,r.item);toast(d.satSt==='active'?'İlan yayında':d.satSt==='sold'?'Satıldı olarak işaretlendi':'İlan yayından kaldırıldı');return satEdit(SATED)}
+  if(d.satSt){clearTimeout(satSaveT);await satSave();if(d.satSt==='sold'&&!await ask('Eser satıldı olarak işaretlensin mi? Satıştan kalkar.'))return;const r=await colApi(`/market/listing/${SATED.id}/status`,{body:JSON.stringify({status:d.satSt})});Object.assign(SATED,r.item);if(d.satSt==='active'&&(r.lot||SATED.lot)){const lot=r.lot||SATED.lot;SATED.lot=lot;toast('İlan müzayedede','Pey sayfası',()=>{location.href='/l/?'+encodeURIComponent(lot)})}else toast(d.satSt==='active'?'İlan yayında':d.satSt==='sold'?'Satıldı olarak işaretlendi':'İlan yayından kaldırıldı');return satEdit(SATED)}
   if(t.id==='satEdDel'){if(!SATED.id){SATED=null;return satSeller()}if(!await ask('İlan fotoğraflarıyla birlikte kalıcı olarak silinsin mi?'))return;await colApi('/market/listing/'+SATED.id,{method:'DELETE'});SATED=null;SATME=null;toast('İlan silindi');return satSeller()}
  }catch(err){toast(err.message)}});
 document.querySelector('.sat-hb').addEventListener('click',e=>{const t=e.target.closest('[data-sat-go]');if(t){SATED=null;satGo(t.dataset.satGo)}});

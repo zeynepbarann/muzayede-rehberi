@@ -306,7 +306,7 @@ async function admin(){document.body.classList.add('adm');$('topNote').textConte
  try{const[d,m]=await Promise.all([api('/auction/admin'),api('/market/me')]);OFF=d.now-Date.now()/1000;A.lots=d.lots;A.mail=d.mail;A.mine=(m.listings||[]).filter(x=>['draft','active','withdrawn'].includes(x.status)&&(x.photos||[]).length)}
  catch(e){$('main').innerHTML=`<h1>Müzayede yönetimi</h1><p class="empty">${esc(e.message)}</p>`;return}
  const loc=t=>{const d=new Date(t*1000);return`${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`},n=Date.now()/1000;
- $('main').innerHTML=`<h1>Müzayede yönetimi</h1><p class="sub">Bir lot açın, bağlantısını Instagram’da paylaşın, peyleri izleyin.</p>
+ $('main').innerHTML=`<h1>Müzayede yönetimi</h1><p class="sub">Satış’ta Yayınla bir lot da açar. Buradan taslakları açabilir, süre ve komisyonu ayarlayabilir, peyleri izleyebilirsiniz.</p>
  ${A.mail?'':'<div class="ban red">E-posta hesabı ayarlı değil: peyi geçilenlere ve kazanana e-posta gitmez. (igsvc/MUZAYEDE.md)</div>'}
  <h2>Yeni lot</h2>${A.mine.length?`<label class="f">Eser (Satış’taki eserleriniz)<select id="nL"><option value="">Seçin</option>${A.mine.map(x=>`<option value="${x.id}">${esc([x.artist,x.title].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>
  <div class="two"><label class="f">Lot no<input id="nNo" inputmode="numeric"></label><label class="f">Açılış fiyatı (TL)<input id="nP" inputmode="numeric"></label></div>

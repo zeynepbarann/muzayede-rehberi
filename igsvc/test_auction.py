@@ -344,6 +344,60 @@ class Service(unittest.TestCase):
         pub = self.c.get(f"/auction/l/{self.lid}").get_json()["lot"]
         self.assertEqual(pub.get("ig_post") or "", "")
 
+    def test_publish_opens_live_lot_without_instagram(self):
+        """Yayınla = open a live lot (sale = auction). Defaults: buy_price, now, +3 days. No IG publish."""
+        h, lid = who("boss", True), L.LISTING2
+        L.DB.collection("market_listings").document(lid).update({
+            "status": "draft", "buy_price": 5000, "offers": True,
+            "ig_post": "https://www.instagram.com/p/ExistingSale/", "ig_media_id": "igmedia1"})
+        opened = []
+        import auction
+        prev = auction._hooks.get("on_lot_open")
+        auction._hooks["on_lot_open"] = lambda x: opened.append(x)
+        try:
+            r = self.c.post(f"/market/listing/{lid}/status", headers=h, json={"status": "active"})
+        finally:
+            auction._hooks["on_lot_open"] = prev
+        self.assertEqual(r.status_code, 200, r.get_json())
+        body = r.get_json()
+        self.assertEqual(body["item"]["status"], "auction")
+        self.assertTrue(body["lot"])
+        self.assertEqual(body["item"]["lot"], body["lot"])
+        self.assertEqual(opened, [])   # auto-open must not post to Instagram
+        lot = L.DB.collection("auction_lots").document(body["lot"]).get().to_dict()
+        self.assertEqual((lot["start_price"], lot["status"], lot.get("ig_share")), (5000, "live", False))
+        self.assertAlmostEqual(lot["ends"] - lot["starts"], 3 * 86400, delta=2)
+        self.assertEqual(lot["ig_post"], "https://www.instagram.com/p/ExistingSale/")
+        self.assertEqual(lot["ig_media_id"], "igmedia1")
+        self.assertTrue(str(lot["no"]).isdigit())
+        # second publish refused while in auction
+        self.assertEqual(self.c.post(f"/market/listing/{lid}/status", headers=h, json={"status": "active"}).status_code, 400)
+
+    def test_get_active_sale_promotes_to_lot(self):
+        """Old #satis=<listing> links: GET /market/l/<id> opens a lot for an active sale with a buy price."""
+        lid = L.LISTING2
+        L.DB.collection("market_listings").document(lid).update({
+            "status": "active", "buy_price": 12000, "offers": False,
+            "ig_post": "https://www.instagram.com/p/YumiKedi/", "ig_media_id": "yumimedia"})
+        one = self.c.get(f"/market/l/{lid}").get_json()["item"]
+        self.assertEqual(one["status"], "auction")
+        self.assertTrue(one["lot"])
+        self.assertIsNone(one.get("buy_price"))
+        lot = L.DB.collection("auction_lots").document(one["lot"]).get().to_dict()
+        self.assertEqual((lot["start_price"], lot["ig_post"], lot["ig_media_id"]),
+                         (12000, "https://www.instagram.com/p/YumiKedi/", "yumimedia"))
+        two = self.c.get(f"/market/l/{lid}").get_json()["item"]
+        self.assertEqual(two["lot"], one["lot"])   # idempotent
+
+    def test_active_without_opening_price_stays_sale(self):
+        """No buy_price and no min_offer: code has no other safe default — leave as Satış."""
+        lid = L.LISTING2
+        L.DB.collection("market_listings").document(lid).update({
+            "status": "active", "buy_price": None, "offers": True, "min_offer": None})
+        one = self.c.get(f"/market/l/{lid}").get_json()["item"]
+        self.assertEqual(one["status"], "active")
+        self.assertFalse(one.get("lot"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
