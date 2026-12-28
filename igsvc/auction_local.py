@@ -35,8 +35,14 @@ class Ref:
 
     def update(self, d):
         row = self.col.rows[self.id]
-        for k, v in d.items():   # ArrayUnion, as the real database applies it
-            row[k] = (row.get(k) or []) + list(v.values) if type(v).__name__ == "ArrayUnion" else copy.deepcopy(v)
+        for k, v in d.items():   # ArrayUnion and ArrayRemove, as the real database applies them
+            kind = type(v).__name__
+            if kind == "ArrayUnion":
+                row[k] = (row.get(k) or []) + [x for x in v.values if x not in (row.get(k) or [])]
+            elif kind == "ArrayRemove":
+                row[k] = [x for x in (row.get(k) or []) if x not in v.values]
+            else:
+                row[k] = copy.deepcopy(v)
 
     def delete(self):
         self.col.rows.pop(self.id, None)

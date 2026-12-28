@@ -1,5 +1,8 @@
 """Instagram for Müzayede on the 16/22 account (@1622art.tr): feed carousel when a lot opens,
-and a “Güncel pey” comment when the visible pey changes. No automatic stories.
+and one live “Güncel pey” comment when the visible pey changes. No automatic stories.
+
+An app cannot change a published caption, so the caption points to the comments, and each new pey's comment
+replaces the bot's last one.
 
 Uses only the official Graph API. Never edits a published post (Instagram does not allow that).
 Cloud Run only gives CPU while a request is open, so long work is done inside /ig/auto/… requests that the
@@ -27,6 +30,7 @@ _img_door = _self_url = _auto_key = ""
 _kick = True                 # False in tests: run work in-process, no HTTP to self
 _http = requests             # replace in tests
 _pey_lock = threading.Lock()
+_comment_lock = threading.Lock()
 
 
 def register(app, *, db, bucket, site_conn, graph, gpost, tok, img_door, self_url, auto_key, kick=True):
@@ -150,7 +154,9 @@ def _conn():
 def lot_caption(lid, d):
     a = d.get("art") or {}
     tr = datetime.datetime.fromtimestamp(d["ends"], zoneinfo.ZoneInfo("Europe/Istanbul"))
-    lines = [a.get("artist") or "", ", ".join(x for x in (a.get("title"), a.get("year")) if x),
+    # the caption can never be changed by an app: it says where the current pey is, not what it is
+    lines = [f"Açık artırma: güncel pey yorumlarda ve 1622art.com/l/?{lid} adresinde.", "",
+             a.get("artist") or "", ", ".join(x for x in (a.get("title"), a.get("year")) if x),
              " · ".join(x for x in (a.get("technique"), a.get("size")) if x), "",
              f"Müzayede · Lot {d.get('no')}", f"Açılış fiyatı: {int(d['start_price']):,} TL".replace(",", "."),
              f"Kapanış: {tr.day} {AYLAR[tr.month - 1]} {tr:%H.%M}", "",
@@ -315,6 +321,19 @@ def publish_comment(media_id, message):
     return d.get("id", "")
 
 
+def delete_comment(comment_id):
+    """Removes one of the bot's own comments from the account's own post. True also when it is already gone."""
+    r = _http.delete(f"{GRAPH}/{comment_id}", params={"access_token": _tok(_conn())}, timeout=30)
+    d = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+    e = d.get("error") or {}
+    if r.status_code == 200 and not e:
+        return True
+    if e.get("code") == 100 and e.get("error_subcode") == 33:   # no such comment (someone deleted it by hand)
+        return True
+    print("ig comment not deleted:", comment_id, str(e.get("message") or r.status_code)[:200], flush=True)
+    return False
+
+
 KIND_TR = {"auction": "Müzayede", "sold": "Satıldı", "sale": "Satış"}
 
 
@@ -335,6 +354,8 @@ def listing_caption(listing, kind, show_price, link, lot=None):
         elif kind == "sale" and listing.get("offers"):
             lines.append("Teklife açık")
     addr = (link or "").replace("https://", "").replace("http://", "").strip()
+    if kind == "auction" and lot and addr:   # as in lot_caption: the live comment has the current pey
+        lines = [f"Açık artırma: güncel pey yorumlarda ve {addr} adresinde.", ""] + lines
     tip = "Pey vermek için profildeki bağlantıya dokunun" if kind == "auction" else "Ayrıntılar için"
     lines += ["", f"{tip}: {addr}" if addr else tip]
     out = "\n".join(lines).strip()
@@ -676,38 +697,53 @@ def run_lot_open(lid):
 
 
 def run_pey_comment(lid):
+    """One live comment under the lot's post: the current pey goes up first, then the bot's earlier ones come down, so
+    the post is never without it. The comments still up are kept on the lot (ig_comments: [{id, cur}]): one that could
+    not be deleted is tried again at the next pey, and if two instances comment at once the highest pey stays."""
+    from google.cloud import firestore
     ref = _db().collection("auction_lots").document(lid)
-    snap = ref.get()
-    d = snap.to_dict() if snap.exists else None
-    if not d or not d.get("cur"):
-        return {"skipped": True}
-    pending = d.get("ig_pey_pending") or {"cur": d["cur"], "paddle": (d.get("paddles") or {}).get(d.get("leader") or "")}
-    cur, paddle = pending.get("cur"), pending.get("paddle")
-    if d.get("ig_comment_cur") == cur:
-        return {"skipped": True, "reason": "already"}
-    mid = (d.get("ig_media_id") or "").strip()
-    if not _ig_media_ok(mid):
-        # Satış share stores ig_media_id on market_listings; lot may still be empty.
-        link, mid = _listing_ig(d.get("listing"))
-        if _ig_media_ok(mid):
+    with _comment_lock:
+        snap = ref.get()
+        d = snap.to_dict() if snap.exists else None
+        if not d or not d.get("cur"):
+            return {"skipped": True}
+        cur, paddle = d["cur"], (d.get("paddles") or {}).get(d.get("leader") or "")   # the lot as it is now, not when this was asked for
+        if d.get("ig_comment_cur") == cur:
+            return {"skipped": True, "reason": "already"}
+        mid = (d.get("ig_media_id") or "").strip()
+        if not _ig_media_ok(mid):
+            # Satış share stores ig_media_id on market_listings; lot may still be empty.
+            link, mid = _listing_ig(d.get("listing"))
+            if not _ig_media_ok(mid):
+                # Keep ig_pey_pending so a later share / carousel can flush the comment.
+                return {"skipped": True, "reason": "no_media"}
             upd = {"ig_media_id": mid}
             if link:
                 upd["ig_post"] = link
                 if not d.get("ig_url"):
                     upd["ig_url"] = link
             ref.update(upd)
-        else:
-            # Keep ig_pey_pending so a later share / carousel can flush the comment.
-            return {"skipped": True, "reason": "no_media"}
-    msg = f"Güncel pey: {rules.tl(cur)}" + (f" · Katılımcı {paddle}" if paddle else "")
-    try:
-        cid = publish_comment(mid, msg)
-        # clear pending (was also used for pey stories; stories are no longer scheduled)
-        ref.update({"ig_comment_cur": cur, "ig_pey_pending": {}})
-        return {"id": cid, "message": msg}
-    except Exception as e:
-        print("ig comment:", lid, str(e)[:200], flush=True)
-        return {"error": str(e)}
+        msg = f"Güncel pey: {rules.tl(cur)}" + (f" · Katılımcı {paddle}" if paddle else "")
+        try:
+            cid = publish_comment(mid, msg)
+        except Exception as e:
+            print("ig comment:", lid, str(e)[:200], flush=True)
+            return {"error": str(e)}
+        ref.update({"ig_comment_cur": cur, "ig_pey_pending": {},
+                    **({"ig_comments": firestore.ArrayUnion([{"id": cid, "cur": cur}])} if cid else {})})
+        up = (ref.get().to_dict() or {}).get("ig_comments") or []
+        keep = max(up, key=lambda c: (c["cur"], c["id"]), default=None)
+        gone = []
+        for c in up:
+            if c != keep:
+                try:
+                    if delete_comment(c["id"]):
+                        gone.append(c)
+                except Exception as e:
+                    print("ig comment not deleted:", c["id"], type(e).__name__, flush=True)
+        if gone:
+            ref.update({"ig_comments": firestore.ArrayRemove(gone)})
+        return {"id": cid, "message": msg, "deleted": len(gone)}
 
 
 def run_pey_story(lid, scheduled_at):

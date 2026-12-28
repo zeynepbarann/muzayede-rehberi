@@ -51,8 +51,10 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
    `1622art.com/l/?<id>` in the caption. Status text on the lot updates as it runs. Manual "Instagram’da paylaş"
    remains as a fallback. Module: `igsvc/ig_muzayede.py`; needs `instagram_content_publish` (SETUP.md, step 6).
 3. When someone places a pey that changes the visible amount, the service comments under that lot’s Instagram post
-   (`Güncel pey: … · Katılımcı N` — never a name, phone or e-mail) and, after a **60-second coalesce** window, posts
-   one story for the latest pey in the burst (so a flurry of bids costs one story, not one per pey). Comments need
+   (`Güncel pey: … · Katılımcı N` — never a name, phone or e-mail) and deletes its own previous comment, so there is one
+   live comment. An app cannot change a published caption, so the caption's first line points to the comments and the
+   lot page instead. Replies people wrote under a replaced comment go with it.
+   No story is posted automatically. Comments need
    `instagram_manage_comments`. Stories and feed posts share Instagram’s ~50/day app publish limit.
 4. "Story görseli" / "Gönderi görseli" still download a picture for posting by hand if you want a link sticker.
 5. "Peyler ve kişiler" shows every pey and the bidders' contact details. After closing: "Satıldı" or "Satılmadı".
