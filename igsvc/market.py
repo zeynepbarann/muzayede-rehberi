@@ -17,8 +17,9 @@ Privacy: everything lives in Firestore collections browsers cannot read (firesto
 under market/; this service decides what each person sees. A buyer's contact details go only to that one seller, and
 only in full after acceptance. DELETE /market/me removes a person's listings, photos and offers (account deletion).
 
-  GET    /market                         public: works on sale (newest first)
+  GET    /market                         public: works on sale, in Müzayede and sold (newest first, sold ones last)
   GET    /market/l/<lid>                 public: one work (also reserved or sold ones, for shared links)
+                                         Both leave every price out unless a member is signed in ("prices": true).
   GET    /market/img/<lid>/<fid>?s=t     public for a published work; else its seller or an admin
   GET    /market/me                      the member: seller record, plans, own listings, offers received and made
   POST   /market/pdf                     {ids?, title?, owner?, cover?, prices?} → application/pdf (the seller's works on sale, with prices)
@@ -61,7 +62,10 @@ PUBLIC = ("artist", "title", "year", "technique", "size", "signature", "edition"
           "ig_post", "ig_url")
 SELLER_STATES = ("pending", "verified", "rejected", "suspended")
 # Wired from main.py / auction_local.py after auction.register: opening a Satış listing as a live lot.
-_hooks = {"on_publish": None}
+_hooks = {"on_publish": None, "lots": None}   # lots(): Müzayede's own list, for the current pey of a work in auction
+SHOWN = ("active", "reserved", "auction", "sold")   # what the public selling page lists
+PRICES = ("buy_price", "min_offer")                 # for signed-in members only, like a lot's LOT_PRICES
+LOT_PRICES = ("cur", "start_price", "n")
 
 
 def set_hooks(**h):
@@ -196,25 +200,73 @@ def register(app, member, db, bucket):
         return jsonify(error=str(e)), 400
 
     # ---------- public
+    def signed_in():
+        """Prices are for members. A missing, expired or unverified sign-in is simply a visitor here, not an error."""
+        try:
+            return bool(who()[0])
+        except Exception:
+            return False
+
+    def priced(item, ok):
+        """The item as this reader may see it: without a member's sign-in no price leaves the service."""
+        if ok:
+            return item
+        out = {k: v for k, v in item.items() if k not in PRICES}
+        if out.get("auction"):
+            out["auction"] = {k: v for k, v in out["auction"].items() if k not in LOT_PRICES}
+        return out
+
+    def lot_of(lid):
+        """The lot this work is (or was last) in: the live one, else the newest that was not cancelled."""
+        rows = [(x.id, x.to_dict()) for x in db().collection("auction_lots").where("listing", "==", lid).stream()]
+        rows = [r for r in rows if r[1].get("status") != "cancelled"]
+        if not rows:
+            return None
+        i, d = max(rows, key=lambda r: (r[1].get("status") == "live", r[1].get("ends") or 0))
+        return dict({k: d.get(k) for k in ("no", "starts", "ends", "status") + LOT_PRICES}, id=i)
+
+    def with_lot(lid, d, item):
+        if d.get("status") in ("auction", "sold"):
+            lot = lot_of(lid)
+            if lot and (d["status"] == "auction" or lot["status"] == "sold"):
+                item["auction"] = lot
+        if d.get("status") == "auction":   # the asking price is the opening price now; "Hemen Al" is off
+            item.update(buy_price=None, offers=False, min_offer=None)
+        return item
+
     @app.get("/market")
     def market_list():
-        return jsonify(items=ON_SALE.read(), plans=PLANS)
+        ok, now = signed_in(), {}
+        rows = ON_SALE.read()
+        if any((r.get("auction") or {}).get("status") == "live" for r in rows) and _hooks.get("lots"):
+            try:   # the pey and closing time move while this list is kept
+                now = {x["id"]: x for x in _hooks["lots"]()}
+            except Exception as e:
+                print("market lots:", str(e)[:200], flush=True)
+        out = []
+        for r in rows:
+            a = r.get("auction")
+            if a and a["id"] in now:
+                r = dict(r, auction=dict(a, **{k: now[a["id"]].get(k) for k in a if k in now[a["id"]]}))
+            out.append(priced(r, ok))
+        return jsonify(items=out, plans=PLANS, prices=ok)
 
     def on_sale():
-        rows = [public(s.id, s.to_dict()) for s in listings().where("status", "==", "active").stream()]
-        rows.sort(key=lambda r: r.get("published", 0), reverse=True)
+        rows = [with_lot(s.id, s.to_dict(), public(s.id, s.to_dict()))
+                for st in SHOWN for s in listings().where("status", "==", st).stream()]
+        rows.sort(key=lambda r: (r["status"] != "sold", r.get("published", 0)), reverse=True)
         return rows
 
-    # v2: PUBLIC gained ig_post/ig_url. A new path forces a rebuild on deploy so the old state/market.json
-    # (built without those fields, ttl 3600) cannot hide earlier Instagram permalinks for up to an hour.
-    ON_SALE = Kept(bucket, "state/market.v2.json", on_sale, ttl=3600)
+    # v3: works in Müzayede and sold works joined the list. A new path forces a rebuild on deploy, and the version of the
+    # service before it keeps reading its own file.
+    ON_SALE = Kept(bucket, "state/market.v3.json", on_sale, ttl=3600)
 
     @app.after_request
     def market_changed(resp):
         """Anything a seller, buyer or admin changed: the list of works on sale is worked out again for the next reader."""
         if request.method in ("POST", "DELETE") and resp.status_code == 200 and (
                 (request.path.startswith("/market/") and request.path != "/market/pdf")
-                or request.path.startswith("/ig/listing/")):
+                or request.path.startswith(("/ig/listing/", "/auction/admin/lot"))):   # opening or closing a lot moves the work
             ON_SALE.old()
         return resp
 
@@ -251,13 +303,14 @@ def register(app, member, db, bucket):
                 _, d = listing(lid)
         item = public(lid, d)
         if d.get("status") == "auction":   # no "Hemen Al" while it is a lot in Müzayede: the page sends people to give a pey
-            item.update(buy_price=None, offers=False, min_offer=None, lot=live_lot(lid))
+            item["lot"] = live_lot(lid)
         elif item.get("status") == "active":
             # Migration window: a live lot already exists but listing status was not flipped yet
             lot = live_lot(lid)
             if lot:
                 item["lot"] = lot
-        return jsonify(item=item)
+        ok = signed_in()
+        return jsonify(item=priced(with_lot(lid, d, item), ok), prices=ok)
 
     @app.get("/market/img/<lid>/<fid>")
     def market_img(lid, fid):

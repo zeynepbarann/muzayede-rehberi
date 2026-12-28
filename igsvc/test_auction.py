@@ -232,7 +232,7 @@ class Service(unittest.TestCase):
         self.assertEqual(self.c.delete(f"/market/listing/{L.LISTING}", headers=who("seller")).status_code, 400)
         self.assertEqual(self.c.get(f"/market/img/{L.LISTING}/p1?s=t").status_code, 200)
         L.DB.collection("market_listings").document(L.LISTING).update({"buy_price": 90_000, "offers": True})
-        it = self.c.get(f"/market/l/{L.LISTING}").get_json()["item"]             # its Satış page: no buy now, the way to the lot
+        it = self.c.get(f"/market/l/{L.LISTING}", headers=who("u1")).get_json()["item"]   # its Satış page: no buy now, the way to the lot
         self.assertEqual((it["status"], it["lot"], it["buy_price"], it["offers"]), ("auction", self.lid, None, False))
         r = self.c.post(f"/market/l/{L.LISTING}/offer", headers=who("u1"), json={"kind": "buy"})
         self.assertEqual(r.status_code, 400)                                     # and nobody can buy it past the auction
@@ -317,6 +317,56 @@ class Service(unittest.TestCase):
         L.DB.collection("auction_lots").document(self.lid).update({"ends": int(time.time()) - 1})
         r3 = self.c.get(f"/auction/l/{self.lid}/me", headers=who("u1")).get_json()
         self.assertEqual(r3["lot"]["status"], "ended")
+
+    PRICED = {"buy_price", "min_offer", "cur", "start_price", "n"}
+
+    def shown(self, uid=None):
+        d = self.c.get("/market", headers=who(uid) if uid else {}).get_json()
+        return d["prices"], {i["id"]: i for i in d["items"]}
+
+    def keys(self, v):
+        """Every field name anywhere in what the service sent."""
+        if isinstance(v, dict):
+            return set(v) | {k for x in v.values() for k in self.keys(x)}
+        return {k for x in v for k in self.keys(x)} if isinstance(v, list) else set()
+
+    def test_selling_page_shows_works_to_everyone_and_prices_to_members(self):
+        L.DB.collection("market_listings").document(L.LISTING2).update(
+            {"status": "reserved", "buy_price": 77_000, "min_offer": 60_000, "offers": True})
+        self.c.post("/market/apply", headers=who("x"), json={})   # any change makes the list fresh
+        self.c.post(f"/auction/l/{self.lid}/bid", headers=who("u1"), json={"amount": 50_000, "kind": "single", **FIRST})
+        ok, rows = self.shown()
+        self.assertFalse(ok)
+        self.assertEqual(set(rows), {L.LISTING, L.LISTING2})
+        self.assertEqual(rows[L.LISTING]["auction"]["id"], self.lid)
+        self.assertFalse(self.PRICED & self.keys(list(rows.values())))
+        ok, rows = self.shown("u2")
+        self.assertTrue(ok)
+        self.assertEqual((rows[L.LISTING2]["buy_price"], rows[L.LISTING2]["min_offer"]), (77_000, 60_000))
+        self.assertEqual(rows[L.LISTING]["auction"]["cur"], 50_000)
+        # a new pey shows although the list itself is kept
+        self.c.post(f"/auction/l/{self.lid}/bid", headers=who("u2"), json={"amount": 60_000, "kind": "single", **FIRST})
+        self.assertEqual(self.shown("u2")[1][L.LISTING]["auction"]["cur"], 60_000)
+        for lid in (L.LISTING, L.LISTING2):
+            one = self.c.get(f"/market/l/{lid}").get_json()
+            self.assertFalse(one["prices"])
+            self.assertFalse(self.PRICED & self.keys(one["item"]))
+            self.assertTrue(self.c.get(f"/market/l/{lid}", headers=who("u1")).get_json()["prices"])
+        # a sign-in that no longer holds is a visitor, not an error
+        r = self.c.get("/market", headers={"Authorization": "Bearer expired"})
+        self.assertEqual((r.status_code, r.get_json()["prices"]), (200, False))
+
+    def test_sold_works_stay_on_the_selling_page(self):
+        self.c.post(f"/auction/l/{self.lid}/bid", headers=who("u1"), json={"amount": 50_000, "kind": "single", **FIRST})
+        self.shown()
+        L.DB.collection("auction_lots").document(self.lid).update({"ends": int(time.time()) - 1})
+        self.assertEqual(self.c.post(f"/auction/admin/lot/{self.lid}/status", headers=who("boss", True),
+                                     json={"status": "sold"}).status_code, 200)
+        self.assertEqual(self.shown()[1][L.LISTING]["status"], "sold")
+        self.assertFalse(self.PRICED & self.keys(self.shown()[1][L.LISTING]))
+        self.assertEqual(self.shown("u2")[1][L.LISTING]["auction"]["cur"], 50_000)
+        # drafts and withdrawn works are never listed
+        self.assertNotIn(L.LISTING2, self.shown("u2")[1])
 
     def test_public_market_exposes_previous_ig_links(self):
         doc = L.DB.collection("market_listings").document(L.LISTING2)

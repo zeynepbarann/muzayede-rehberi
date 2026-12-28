@@ -52,6 +52,7 @@ DEFAULT_DAYS = 3
 _hooks = {"on_lot_open": None, "on_pey": None}
 # Filled by register(): market.py calls this when a Satış listing is published (or an old active one is opened).
 open_from_listing = None
+lot_list = None   # filled by register(): the kept list of lots, for the current pey on the selling page (market.py)
 
 
 def _when(v):
@@ -187,6 +188,8 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         return rows
 
     LIST = Kept(bucket, "state/auction.json", build_list, ttl=60)
+    global lot_list
+    lot_list = LIST.read
 
     def changed(lid):
         mem.pop(lid, None)

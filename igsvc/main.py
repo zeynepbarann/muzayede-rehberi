@@ -1068,7 +1068,7 @@ import auction  # Müzayede: lots the site puts up for bidding, reached from Ins
 auction.register(app, member, db, bucket, hooks={
     "on_lot_open": ig_muzayede.on_lot_open, "on_pey": ig_muzayede.on_pey})
 # Publishing a Satış listing also opens a live lot (sale = auction); no separate “Lotu aç” step.
-market.set_hooks(on_publish=auction.open_from_listing)
+market.set_hooks(on_publish=auction.open_from_listing, lots=auction.lot_list)
 
 
 @app.get("/")
