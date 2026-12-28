@@ -223,11 +223,14 @@ def register(app, member, db, bucket):
         if not rows:
             return None
         i, d = max(rows, key=lambda r: (r[1].get("status") == "live", r[1].get("ends") or 0))
-        return dict({k: d.get(k) for k in ("no", "starts", "ends", "status") + LOT_PRICES}, id=i)
+        return dict({k: d.get(k) for k in ("no", "starts", "ends", "status", "books") + LOT_PRICES}, id=i)
 
-    def with_lot(lid, d, item):
+    def with_lot(lid, d, item, books=False):
         if d.get("status") in ("auction", "sold"):
             lot = lot_of(lid)
+            in_books = (lot or {}).pop("books", None)
+            if books and in_books:   # the books an admin ticked for this work when the lot was opened
+                item["books"] = in_books
             if lot and (d["status"] == "auction" or lot["status"] == "sold"):
                 item["auction"] = lot
         if d.get("status") == "auction":   # the asking price is the opening price now; "Hemen Al" is off
@@ -310,7 +313,7 @@ def register(app, member, db, bucket):
             if lot:
                 item["lot"] = lot
         ok = signed_in()
-        return jsonify(item=priced(with_lot(lid, d, item), ok), prices=ok)
+        return jsonify(item=priced(with_lot(lid, d, item, books=True), ok), prices=ok)
 
     @app.get("/market/img/<lid>/<fid>")
     def market_img(lid, fid):

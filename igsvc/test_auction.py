@@ -339,6 +339,7 @@ class Service(unittest.TestCase):
         self.assertFalse(ok)
         self.assertEqual(set(rows), {L.LISTING, L.LISTING2})
         self.assertEqual(rows[L.LISTING]["auction"]["id"], self.lid)
+        self.assertNotIn("books", self.keys(rows[L.LISTING]))
         self.assertFalse(self.PRICED & self.keys(list(rows.values())))
         ok, rows = self.shown("u2")
         self.assertTrue(ok)
@@ -350,6 +351,7 @@ class Service(unittest.TestCase):
         for lid in (L.LISTING, L.LISTING2):
             one = self.c.get(f"/market/l/{lid}").get_json()
             self.assertFalse(one["prices"])
+            self.assertEqual("books" in one["item"], lid == L.LISTING)   # the work's own page has the books it is in
             self.assertFalse(self.PRICED & self.keys(one["item"]))
             self.assertTrue(self.c.get(f"/market/l/{lid}", headers=who("u1")).get_json()["prices"])
         # a sign-in that no longer holds is a visitor, not an error
