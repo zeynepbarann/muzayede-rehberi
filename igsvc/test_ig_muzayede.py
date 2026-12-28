@@ -20,6 +20,7 @@ class FakeGraph:
 
     def __init__(self):
         self.containers, self.published, self.comments, self.n = {}, [], [], 0
+        self.up, self.log, self.delete_error = {}, [], None   # comments still on the post; what happened, in order
 
     def gpost(self, path, **data):
         self.n += 1
@@ -46,9 +47,26 @@ class FakeGraph:
             r = mock.Mock()
             r.status_code = 200
             r.headers = {"content-type": "application/json"}
-            r.json.return_value = {"id": f"cm{len(self.comments)}"}
+            cid = f"cm{len(self.comments)}"
+            self.up[cid] = self.comments[-1]["message"]
+            self.log.append(("post", cid))
+            r.json.return_value = {"id": cid}
             return r
         raise AssertionError(url)
+
+    def http_delete(self, url, params=None, timeout=30):
+        cid = url.rsplit("/", 1)[1]
+        r = mock.Mock()
+        r.headers = {"content-type": "application/json"}
+        if self.delete_error:
+            r.status_code = 400
+            r.json.return_value = {"error": self.delete_error}
+            return r
+        del self.up[cid]
+        self.log.append(("delete", cid))
+        r.status_code = 200
+        r.json.return_value = {"success": True}
+        return r
 
 
 class IgMuzayede(unittest.TestCase):
@@ -65,6 +83,7 @@ class IgMuzayede(unittest.TestCase):
         self.fg = FakeGraph()
         igm._http = mock.Mock()
         igm._http.post = self.fg.http_post
+        igm._http.delete = self.fg.http_delete
         self.app = L.make_app()
         import auction
         auction._hooks["on_lot_open"] = igm.on_lot_open
@@ -148,6 +167,81 @@ class IgMuzayede(unittest.TestCase):
         self.assertEqual(len(self.fg.published), before)
         d = L.DB.collection("auction_lots").document(lid).get().to_dict()
         self.assertFalse(d.get("ig_pey_pending"))
+
+    def lot_with_post(self):
+        """A lot whose post is up, with the automatic hooks off so that each comment run is called by hand."""
+        import auction
+        lid = self.open_lot(share=False)
+        auction._hooks["on_pey"] = None
+        ref = L.DB.collection("auction_lots").document(lid)
+        ref.update({"ig_media_id": "m1"})
+        return lid, ref
+
+    def pey(self, lid, uid, amount):
+        r = self.c.post(f"/auction/l/{lid}/bid", headers=who(uid), json={"amount": amount, "kind": "single", **FIRST})
+        self.assertEqual(r.status_code, 200)
+
+    def test_each_pey_replaces_the_last_comment(self):
+        lid, ref = self.lot_with_post()
+        self.pey(lid, "u1", 50000)
+        igm.run_pey_comment(lid)
+        self.pey(lid, "u2", 52500)
+        igm.run_pey_comment(lid)
+        self.assertEqual(self.fg.up, {"cm2": "Güncel pey: 52.500 TL · Katılımcı 2"})
+        self.assertEqual(self.fg.log, [("post", "cm1"), ("post", "cm2"), ("delete", "cm1")])   # new one up before the old goes
+        self.assertEqual(ref.get().to_dict()["ig_comments"], [{"id": "cm2", "cur": 52500}])
+        self.assertEqual(igm.run_pey_comment(lid).get("reason"), "already")
+        self.assertNotIn("ig_comments", self.c.get(f"/auction/l/{lid}").get_json()["lot"])
+
+    def test_comment_that_could_not_be_deleted_goes_at_the_next_pey(self):
+        lid, ref = self.lot_with_post()
+        self.pey(lid, "u1", 50000)
+        igm.run_pey_comment(lid)
+        self.fg.delete_error = {"code": 2, "message": "try later"}
+        self.pey(lid, "u2", 52500)
+        igm.run_pey_comment(lid)
+        self.assertEqual(len(self.fg.up), 2)
+        self.fg.delete_error = None
+        self.pey(lid, "u1", 55000)
+        igm.run_pey_comment(lid)
+        self.assertEqual(list(self.fg.up), ["cm3"])
+        self.fg.delete_error = {"code": 100, "error_subcode": 33, "message": "does not exist"}   # deleted by hand: forgotten
+        self.pey(lid, "u2", 57500)
+        igm.run_pey_comment(lid)
+        self.assertEqual([c["id"] for c in ref.get().to_dict()["ig_comments"]], ["cm4"])
+
+    def test_last_comment_stays_when_the_new_one_fails(self):
+        lid, ref = self.lot_with_post()
+        self.pey(lid, "u1", 50000)
+        igm.run_pey_comment(lid)
+        self.pey(lid, "u2", 52500)
+        with mock.patch.object(igm, "publish_comment", side_effect=RuntimeError("down")):
+            self.assertIn("error", igm.run_pey_comment(lid))
+        self.assertEqual(list(self.fg.up), ["cm1"])
+        igm.run_pey_comment(lid)
+        self.assertEqual(list(self.fg.up), ["cm2"])
+
+    def test_burst_leaves_only_the_highest_pey(self):
+        lid, ref = self.lot_with_post()
+        ts = []
+        for i, amount in enumerate((50000, 52500, 55000, 57500)):
+            self.pey(lid, f"u{i % 2}", amount)
+            ts.append(threading.Thread(target=igm.run_pey_comment, args=(lid,)))
+            ts[-1].start()
+        [t.join() for t in ts]
+        self.assertEqual([m.split(" ·")[0] for m in self.fg.up.values()], ["Güncel pey: 57.500 TL"])
+        # another instance commented a lower pey at the same moment: the highest one stays
+        ref.update({"ig_comments": ref.get().to_dict()["ig_comments"] + [{"id": "cmX", "cur": 100}]})
+        self.fg.up["cmX"] = "Güncel pey: 100 TL"
+        self.pey(lid, "u0", 60000)
+        igm.run_pey_comment(lid)
+        self.assertEqual([m.split(" ·")[0] for m in self.fg.up.values()], ["Güncel pey: 60.000 TL"])
+
+    def test_lot_caption_points_to_the_comment(self):
+        lid, ref = self.lot_with_post()
+        cap = igm.lot_caption(lid, ref.get().to_dict())
+        self.assertEqual(cap.split("\n")[0], f"Açık artırma: güncel pey yorumlarda ve 1622art.com/l/?{lid} adresinde.")
+        self.assertIn("Açılış fiyatı: 50.000 TL", cap)
 
     def test_guncel_pey_on_public_lot_updates_after_bid(self):
         lid = self.open_lot(share=False)
@@ -275,6 +369,8 @@ class IgMuzayede(unittest.TestCase):
         cap2 = igm.listing_caption(listing, "auction", False, "https://1622art.com/l/?abcdef",
                                    lot={"no": "7", "start_price": 50000, "ends": 1_800_000_000})
         self.assertIn("Müzayede · Lot 7", cap2)
+        self.assertTrue(cap2.startswith("Açık artırma: güncel pey yorumlarda ve 1622art.com/l/?abcdef adresinde."))
+        self.assertNotIn("yorumlarda", cap)
         self.assertIn("1622art.com/l/?abcdef", cap2)
 
     def test_lot_open_still_publishes_feed_when_self_url_missing(self):
