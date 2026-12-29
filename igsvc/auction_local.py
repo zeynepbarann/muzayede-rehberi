@@ -30,8 +30,8 @@ class Ref:
     def get(self, transaction=None):
         return Snap(self, self.col.rows.get(self.id))
 
-    def set(self, d):
-        self.col.rows[self.id] = copy.deepcopy(d)
+    def set(self, d, merge=False):
+        self.col.rows[self.id] = dict(self.col.rows.get(self.id) or {} if merge else {}, **copy.deepcopy(d))
 
     def update(self, d):
         row = self.col.rows[self.id]

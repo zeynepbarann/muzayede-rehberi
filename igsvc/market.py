@@ -23,7 +23,9 @@ only in full after acceptance. DELETE /market/me removes a person's listings, ph
   GET    /market/img/<lid>/<fid>?s=t     public for a published work; else its seller or an admin
   GET    /market/me                      the member: seller record, plans, own listings, offers received and made
   POST   /market/pdf                     {ids?, title?, owner?, cover?, prices?} → application/pdf (the seller's works on sale, with prices)
-  POST   /market/apply                   {name, phone, city, about}
+  GET    /market/profile                 the member's own name, phone, city and address (asked for at sign-up)
+  POST   /market/profile                 {name, phone, city, address}
+  POST   /market/apply                   {name, about}   (phone, city and address come from the member's profile)
   POST   /market/listing                 {id?, artist, title, …, extra: [{k, v}], buy_price, offers, min_offer} → the listing (a draft at first)
   POST   /market/listing/<lid>/photo     body: a picture
   DELETE /market/listing/<lid>/photo/<fid>
@@ -37,6 +39,7 @@ only in full after acceptance. DELETE /market/me removes a person's listings, ph
   POST   /market/offer/<oid>/decide      {decision: accept | decline}   (the seller)
   POST   /market/offer/<oid>/withdraw    (the buyer, while it waits)
   GET    /market/admin                   sellers by status (admins)
+  GET    /market/admin/listings          every work of every seller, drafts included (admins)
   POST   /market/admin/seller/<uid>      {status?, plan?, note?} (admins)
   DELETE /market/me
 """
@@ -124,6 +127,11 @@ def phone_tr(p):
     s = re.sub(r"[^\d]", "", p or "")
     s = s[2:] if s.startswith("90") and len(s) == 12 else s[1:] if s.startswith("0") and len(s) == 11 else s
     return "+90" + s if re.fullmatch(r"5\d{9}", s) else None
+
+
+def profile_of(db, uid):
+    """What the member told us about themselves at sign-up, or {}: name, phone, city, address. Never public."""
+    return db().collection("market_members").document(uid).get().to_dict() or {}
 
 
 def _mask(s, keep=4):
@@ -271,7 +279,7 @@ def register(app, member, db, bucket):
     def market_changed(resp):
         """Anything a seller, buyer or admin changed: the list of works on sale is worked out again for the next reader."""
         if request.method in ("POST", "DELETE") and resp.status_code == 200 and (
-                (request.path.startswith("/market/") and request.path != "/market/pdf")
+                (request.path.startswith("/market/") and request.path not in ("/market/pdf", "/market/profile"))
                 or request.path.startswith(("/ig/listing/", "/auction/admin/lot"))):   # opening or closing a lot moves the work
             ON_SALE.old()
         return resp
@@ -416,6 +424,34 @@ def register(app, member, db, bucket):
                 "at": o.get("at"), "title": o.get("title"), "artist": o.get("artist"), "contact": contact,
                 "checks": o.get("checks", {}), "full": full}
 
+    # ---------- the member's own details, asked for once at sign-up
+    def shown_profile(uid):
+        p = profile_of(db, uid)
+        return {k: p.get(k, "") for k in ("name", "phone", "city", "address")} if p else None
+
+    @app.get("/market/profile")
+    def market_profile():
+        return jsonify(profile=shown_profile(member(None)))
+
+    @app.post("/market/profile")
+    def market_profile_save():
+        uid = member(None)
+        d = request.get_json(silent=True) or {}
+        name, city, address = _txt(d.get("name"), 120), _txt(d.get("city"), 60), _txt(d.get("address"), 500)
+        phone = phone_tr(d.get("phone"))
+        if len(name.split()) < 2:
+            raise Bad("Adınızı ve soyadınızı yazın.")
+        if not phone:
+            raise Bad("Cep telefonu numaranızı 05XX XXX XX XX biçiminde yazın.")
+        if not city or len(address) < 10:
+            raise Bad("Şehrinizi ve açık adresinizi yazın.")
+        db().collection("market_members").document(uid).set({
+            "name": name, "phone": phone, "city": city, "address": address, "at": int(time.time()),
+            "email": request.environ.get("member_email", "")})
+        if seller_of(uid):   # a seller's record keeps the same contact details
+            sellers().document(uid).update({"phone": phone, "city": city, "address": address})
+        return jsonify(profile=shown_profile(uid))
+
     @app.post("/market/apply")
     def market_apply():
         uid = member(None)
@@ -423,13 +459,14 @@ def register(app, member, db, bucket):
         cur = seller_of(uid)
         if cur.get("status") in ("verified", "suspended"):
             raise Bad("Satıcı kaydınız zaten var.")
-        name, city, about = _txt(d.get("name"), 120), _txt(d.get("city"), 60), _txt(d.get("about"), 1000)
-        phone = phone_tr(d.get("phone"))
+        p = profile_of(db, uid)
+        name, about = _txt(d.get("name"), 120), _txt(d.get("about"), 1000)
         if not name:
             raise Bad("Adınızı ya da galerinizin adını yazın.")
-        if not phone:
-            raise Bad("Cep telefonu numaranızı 05XX XXX XX XX biçiminde yazın.")
-        sellers().document(uid).set({"status": "pending", "name": name, "phone": phone, "city": city, "about": about,
+        if not p:
+            raise Bad("Önce Hesabım’da telefonunuzu ve adresinizi ekleyin.")
+        sellers().document(uid).set({"status": "pending", "name": name, "phone": p.get("phone", ""),
+                                     "city": p.get("city", ""), "address": p.get("address", ""), "about": about,
                                      "email": request.environ.get("member_email", ""), "plan": cur.get("plan") or "free",
                                      "applied": int(time.time())}, merge=True)
         return jsonify(seller=seller_of(uid))
@@ -784,6 +821,22 @@ def register(app, member, db, bucket):
         rows.sort(key=lambda r: (r.get("status") != "pending", -(r.get("applied") or 0)))
         return jsonify(sellers=rows, plans=PLANS)
 
+    @app.get("/market/admin/listings")
+    def market_admin_listings():
+        """Every seller's works, newest change first, to look at; only the work's own seller can change it."""
+        member("admin")
+        cur = {}
+        for x in db().collection("auction_lots").where("status", "==", "live").stream():
+            d = x.to_dict()
+            cur[d.get("listing")] = {"id": x.id, "ends": d.get("ends"), "cur": d.get("cur") or d.get("start_price")}
+        rows = []
+        for x in listings().stream():
+            d = x.to_dict()
+            rows.append(dict(public(x.id, d), uid=d.get("uid"), updated=d.get("updated") or d.get("created") or 0,
+                             lot=cur.get(x.id)))
+        rows.sort(key=lambda r: r["updated"], reverse=True)
+        return jsonify(items=rows)
+
     @app.post("/market/admin/seller/<uid>")
     def market_admin_set(uid):
         member("admin")
@@ -863,4 +916,5 @@ def register(app, member, db, bucket):
             for x in questions().where(field, "==", uid).stream():
                 x.reference.delete()
         sellers().document(uid).delete()
+        db().collection("market_members").document(uid).delete()
         return jsonify(ok=True)

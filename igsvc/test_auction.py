@@ -506,6 +506,47 @@ class Service(unittest.TestCase):
         self.assertEqual(one["status"], "active")
         self.assertFalse(one.get("lot"))
 
+    # ---------- the details asked for at sign-up
+    ME = {"name": "Ayşe Yılmaz", "phone": "0532 111 22 33", "city": "İstanbul", "address": "Örnek Sokak 5, Kadıköy"}
+
+    def test_profile_is_checked_private_and_deleted(self):
+        url, h = "/market/profile", who("u1")
+        self.assertIsNone(self.c.get(url, headers=h).get_json()["profile"])
+        self.assertEqual(self.c.get(url).status_code, 403)
+        for bad in ({"name": "Ayşe"}, {"phone": "123"}, {"city": ""}, {"address": "kısa"}):
+            self.assertEqual(self.c.post(url, headers=h, json=dict(self.ME, **bad)).status_code, 400, bad)
+        self.assertEqual(self.c.post(url, headers=h, json=self.ME).status_code, 200)
+        self.assertEqual(self.c.get(url, headers=h).get_json()["profile"], dict(self.ME, phone="+905321112233"))
+        self.assertIsNone(self.c.get(url, headers=who("u2")).get_json()["profile"])
+        self.assertEqual(self.c.delete("/market/me", headers=h).status_code, 200)
+        self.assertIsNone(self.c.get(url, headers=h).get_json()["profile"])
+
+    def test_first_pey_uses_the_profile_but_still_needs_the_rules(self):
+        self.c.post("/market/profile", headers=who("u1"), json=self.ME)
+        r = self.c.get(f"/auction/l/{self.lid}/me", headers=who("u1")).get_json()
+        self.assertFalse(r["me"]["profile"])
+        self.assertEqual((r["name"], r["phone"]), ("Ayşe Yılmaz", "+905321112233"))
+        self.assertEqual(self.bid("u1", 50_000).status_code, 400)
+        self.assertEqual(self.bid("u1", 50_000, accept=True).status_code, 200)
+
+    def test_becoming_a_seller_takes_phone_and_address_from_the_profile(self):
+        go = lambda: self.c.post("/market/apply", headers=who("u1"), json={"name": "Galeri A"})
+        self.assertEqual(go().status_code, 400)
+        self.c.post("/market/profile", headers=who("u1"), json=self.ME)
+        s = go().get_json()["seller"]
+        self.assertEqual((s["status"], s["name"], s["phone"], s["address"]),
+                         ("pending", "Galeri A", "+905321112233", self.ME["address"]))
+        self.c.post("/market/profile", headers=who("u1"), json=dict(self.ME, city="Ankara"))
+        s = L.DB.collection("market_sellers").document("u1").get().to_dict()
+        self.assertEqual((s["city"], s["status"], s["name"]), ("Ankara", "pending", "Galeri A"))
+
+    def test_admin_sees_every_work_and_members_do_not(self):
+        self.assertEqual(self.c.get("/market/admin/listings", headers=who("u1")).status_code, 403)
+        L.DB.collection("market_listings").document("00000000000000c3").set({"uid": "u9", "status": "draft", "photos": []})
+        rows = {r["id"]: r for r in self.c.get("/market/admin/listings", headers=who("boss", True)).get_json()["items"]}
+        self.assertEqual({L.LISTING, L.LISTING2, "00000000000000c3"} - set(rows), set())
+        self.assertEqual((rows[L.LISTING]["lot"]["id"], rows["00000000000000c3"]["uid"]), (self.lid, "u9"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

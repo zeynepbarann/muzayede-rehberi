@@ -44,7 +44,7 @@ from flask import jsonify, request
 import auction_rules as rules
 import mailer
 from kept import Kept
-from market import Bad, Gone, _money, _txt, phone_tr
+from market import Bad, Gone, _money, _txt, phone_tr, profile_of
 from tech_names import full as full_tech
 
 LOT = re.compile(r"^[0-9a-f]{6}$")
@@ -261,8 +261,9 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         if d.get("status") == "live" and time.time() >= d["ends"]:
             d = close(lid)
         p = bidders().document(uid).get().to_dict()
+        known = p or profile_of(db, uid)   # to fill in the first pey's form
         return jsonify(me=mine(d, uid, p), lot=public(lid, d), now=int(time.time()),
-                       name=(p or {}).get("name", ""), phone=(p or {}).get("phone", ""),
+                       name=known.get("name", ""), phone=known.get("phone", ""),
                        follow=bool(d.get("listing")) and follows().document(f"{d['listing']}-{uid}").get().exists,
                        admin=bool(request.environ.get("member_admin")))
 
@@ -272,7 +273,9 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         p = ref.get().to_dict()
         if p and p.get("rules") == RULES:
             return p
-        name, phone = _txt(d.get("name"), 120), phone_tr(d.get("phone"))
+        known = profile_of(db, uid)   # given at sign-up; older members may not have it
+        name = _txt(d.get("name"), 120) or known.get("name", "")
+        phone = phone_tr(d.get("phone") or known.get("phone"))
         if len(name.split()) < 2:
             raise Bad("Adınızı ve soyadınızı yazın.")
         if not phone:

@@ -204,7 +204,7 @@ async function who(){
   try{
    const d=await api(`/auction/l/${LID}/me`);
    if(seq!==whoSeq)return;
-   ME=Object.assign({},d.me,{name:d.name,adm:d.admin,fw:d.follow});meUid=uid;
+   ME=Object.assign({},d.me,{name:d.name,phone:d.phone,adm:d.admin,fw:d.follow});meUid=uid;
    if(d.lot)take(d.lot,d.now);
   }catch(e){}
   if(seq===whoSeq){meReady=true;paint()}
@@ -256,7 +256,7 @@ function bidSheet(){const l=LOT;if(!l||l.status!=='live')return;const lead=isLea
  <div class="chips">${a.map(v=>`<button data-a="${v}" class="${v===BID.amt?'on':''}">${v.toLocaleString('tr-TR')}</button>`).join('')}</div>
  <label class="f">Başka bir tutar (TL)<input id="bAmt" inputmode="numeric" placeholder="${low.toLocaleString('tr-TR')} ve üzeri"></label>
  <p class="note" id="bWhy" style="margin:0 0 12px"></p>
- ${ME&&ME.profile?'':`<label class="f">Adınız ve soyadınız<input id="bName" autocomplete="name"></label><label class="f">Cep telefonunuz<input id="bTel" type="tel" autocomplete="tel" inputmode="tel" placeholder="05XX XXX XX XX"></label>
+ ${ME&&ME.profile?'':`<label class="f">Adınız ve soyadınız<input id="bName" autocomplete="name" value="${esc(ME&&ME.name||'')}"></label><label class="f">Cep telefonunuz<input id="bTel" type="tel" autocomplete="tel" inputmode="tel" placeholder="05XX XXX XX XX" value="${esc(ME&&ME.phone||'')}"></label>
  <label class="c"><input type="checkbox" id="bOk"><span>Müzayede kurallarını okudum, kabul ediyorum. Verdiğim pey bağlayıcıdır. Adım ve telefonum yalnızca 16/22 ekibince, bu müzayedeyle ilgili bana ulaşmak için kullanılır; diğer katılımcılara gösterilmez.</span></label>`}
  <p class="msg" id="msg"></p><button class="btn" id="bGo"></button>`);
  const amt=()=>{const t=$('bAmt').value.replace(/\D/g,'');return t?Number(t):BID.amt};
@@ -299,7 +299,7 @@ async function load(force){clearTimeout(pollT);const seq=++loadSeq;try{const d=a
  const l=LOT;if(!l||l.status!=='live')return;const left=l.ends-now();pollT=setTimeout(load,now()<l.starts?30000:left<300?2000:3000)}
 document.addEventListener('visibilitychange',()=>{if(LID&&!ADMIN){if(document.hidden)clearTimeout(pollT);else load()}});
 const two=n=>String(n).padStart(2,'0');
-function left(s){s=Math.max(0,Math.floor(s));const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?`${d} gün ${h} sa`:h?`${h} sa ${two(m)} dk`:m?`${m} dk ${two(s%60)} sn`:`${s} sn`}
+function left(s){s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>=24?`${h} sa`:h?`${h} sa ${two(m)} dk`:m?`${m} dk ${two(s%60)} sn`:`${s} sn`}
 function when(t){const d=new Date(t*1000),n=new Date(now()*1000),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),k=Math.round((day(d)-day(n))/864e5),hm=two(d.getHours())+'.'+two(d.getMinutes());
  return(k===0?'bugün':k===1?'yarın':k===-1?'dün':d.toLocaleDateString('tr-TR',{day:'numeric',month:'long'}))+' '+hm}
 const ago=t=>{const s=Math.max(0,now()-t);return s<60?'şimdi':s<3600?Math.floor(s/60)+' dk önce':s<86400?Math.floor(s/3600)+' sa önce':when(t)};
