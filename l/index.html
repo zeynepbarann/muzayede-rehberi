@@ -8,10 +8,10 @@
 <meta name="description" content="16/22 art müzayedesi: eseri inceleyin, pey verin.">
 <meta property="og:title" content="16/22 art · Müzayede">
 <meta property="og:description" content="Eseri inceleyin, yer aldığı kitapları görün, pey verin.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#faf9f6">
 <link rel="icon" href="../favicon.svg?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap">
 <!--
   Müzayede: the light page people reach from Instagram (story link, bio link). One lot: 1622art.com/l/?<lot id>;
   no id: the open lots; ?yonetim: the admins' screen (open a lot, see who bid, make the Instagram pictures).
@@ -19,10 +19,10 @@
   On this computer: python igsvc/auction_local.py, then http://localhost:8765/l/?dev (made-up sign-in, nothing real).
 -->
 <style>
-:root{--ink:#111;--muted:#666;--line:#ECECEA;--soft:#F5F5F3;--red-bg:#FDECEC;--red:#8F1D1D;--green-bg:#E7F5EE;--green:#0B5D3B}
+:root{--ink:#17352A;--muted:#6f6b62;--line:rgba(17,17,16,.14);--soft:#F1EFEA;--bg:#FAF9F6;--serif:"Cormorant Garamond",Georgia,serif;--red-bg:#FDECEC;--red:#8F1D1D;--green-bg:#E7F5EE;--green:#0B5D3B}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 a{color:inherit}
@@ -127,12 +127,33 @@ label.c input{width:20px;height:20px;margin:1px 0 0;accent-color:#111;flex:none}
 .bkrow input[type=number]{width:84px;height:38px;border:1px solid #DADAD7;border-radius:10px;padding:0 8px}
 .dev{position:fixed;top:0;left:0;right:0;background:#FFF3C4;font-size:12px;padding:4px 10px;display:flex;gap:8px;align-items:center;z-index:9}
 .dev select{all:revert;font-size:12px}
-@media (prefers-reduced-motion:reduce){.sheet,.shade,.toast,.btn{transition:none}}
+/* one lot, as a web page: the same layout as the site's own artwork page (template.html, .sw) */
+body.lot .wrap{max-width:1240px;padding:0 24px 72px}
+.lot .top{height:64px;margin:0 -24px;padding:0 24px;border-bottom:1px solid var(--line)}.top a:first-child{font:600 24px/1 var(--serif);letter-spacing:0}.top a i{font-weight:400}
+.bc{display:flex;gap:8px;margin:18px 0;font-size:14px;line-height:1.4;color:var(--muted);min-width:0}.bc a{padding:8px 0;margin:-8px 0;text-underline-offset:3px}.bc span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 48px;align-items:start}.gal{min-width:0}
+.lot .pics{gap:0;margin:0;padding:0;aspect-ratio:1;max-height:78vh;width:100%;border:1px solid var(--line);border-radius:12px;background:#fff}
+.lot .pics>*{flex:0 0 100%;width:100%;height:100%;aspect-ratio:auto;padding:18px;border-radius:0;background:#fff;object-fit:contain;scroll-snap-align:center;scroll-snap-stop:always}.lot .pics img{cursor:zoom-in}
+.th{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px}.th button{flex:0 0 76px;height:76px;padding:6px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:20px}.th button.on{border-color:var(--ink)}.th img{display:block;width:100%;height:100%;object-fit:contain}
+.sw h1{font:600 clamp(28px,3vw,36px)/1.12 var(--serif);letter-spacing:0;margin:0 0 4px}.sw .sub{font:italic 400 21px/1.3 var(--serif);color:#34322e}.sw .spec{margin:8px 0 0;font-size:15px;color:var(--muted)}.sw .pill{margin:0 0 12px}
+.lot .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:18px}.lot .card .btn{margin-top:16px}.lot .ban{border-radius:12px}
+.sw .price{font:600 40px/1.1 var(--serif);letter-spacing:0}
+.sw h2{font-size:15px;margin:24px 0 4px}.bid small{margin-top:1px}
+.sec{margin-top:44px;padding-top:24px;border-top:1px solid var(--line)}.sec>h2{font:600 24px/1.2 var(--serif);letter-spacing:0;margin:0 0 18px}
+.sec dl{display:grid;grid-template-columns:auto 1fr;gap:11px 28px;max-width:720px;font-size:15px}.sec dl div{display:contents}.sec dd{text-align:left}.sec .desc{max-width:680px;margin-top:18px}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}.cols .book,.cols .past{margin:0;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;color:var(--ink)}.cols .book:hover{border-color:var(--ink)}.cols .book img{object-fit:contain;border-radius:4px;background:var(--soft)}
+.sec details{border:0;margin:0;padding:0}.sec summary{font:600 24px/1.2 var(--serif);padding:0}.sec details ol{margin-top:16px;max-width:720px}
+.oth{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 20px}.oth a{text-decoration:none;min-width:0}.oth img{display:block;width:100%;aspect-ratio:1;object-fit:contain;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px}.oth a:hover img{border-color:var(--ink)}.oth b{display:block;margin-top:10px;font:600 19px/1.2 var(--serif)}.oth i{display:block;font:italic 400 17px/1.3 var(--serif);color:#34322e}.oth small{color:var(--muted);font-size:13px}
+.zm{position:fixed;inset:0;z-index:20;background:rgba(12,12,11,.96);display:flex;align-items:center;justify-content:center;overflow:auto}.zm img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;transition:transform .25s}.zm img.in{transform:scale(2.4);cursor:zoom-out}
+.zm button{position:fixed;z-index:1;width:46px;height:46px;border-radius:50%;background:rgba(40,40,38,.8);color:#fff;font-size:24px;line-height:1}.zm .x{top:14px;right:14px}.zm .p{left:12px;top:calc(50% - 23px)}.zm .n{right:12px;top:calc(50% - 23px)}
+@media (max-width:899px){body.lot .wrap{padding:0 16px calc(110px + env(safe-area-inset-bottom))}.lot .top{margin:0 -16px;padding:0 16px}.sw{grid-template-columns:minmax(0,1fr)}.lot .pics{max-height:none}.lot .pics>*{padding:12px}.sec{margin-top:32px}.oth{grid-template-columns:1fr 1fr;gap:22px 12px}.card .btn[data-go]{display:none}}
+@media (min-width:900px){.lot .bar{display:none}.sheet{left:50%;right:auto;top:50%;bottom:auto;width:500px;max-height:88dvh;border-radius:20px;padding:26px 28px;transform:translate(-50%,-47%);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}.sheet.on{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}.grip{display:none}.toast{bottom:32px}}
+@media (prefers-reduced-motion:reduce){.zm img,.sheet,.shade,.toast,.btn{transition:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a href="../">16/22</a><span id="topNote">Müzayede</span></div>
+  <div class="top"><a href="../">16/22 <i>art</i></a><span id="topNote">Müzayede</span></div>
   <main id="main"><div class="skel"></div></main>
 </div>
 <div class="bar" id="bar" hidden><div id="barIn"></div></div>
@@ -223,6 +244,7 @@ function verifySheet(){sheet(`<h3>E-postanızı doğrulayın</h3><p>${esc(USER.e
 /* ---------- pey */
 const BID={kind:'single',amt:0};
 function ownSheet(){sheet(`<h3>Bu sizin eseriniz</h3><p>Katılımcılar bu düğmeyle pey verir ve her pey fiyatı yükseltir. Eser sizin hesabınıza kayıtlı olduğu için siz pey veremezsiniz; denemek için başka bir hesapla açın.</p><button class="btn soft" id="rStay">Tamam</button>`);$('rStay').onclick=shut}
+document.addEventListener('click',e=>{if(e.target.closest('[data-go]'))bidStart()});
 async function bidStart(){if(!USER){after=bidStart;return signSheet()}if(!meReady)await who();if(ME&&ME.owner)return ownSheet();if(waiting())return verifySheet();bidSheet()}
 function bidSheet(){const l=LOT;if(!l||l.status!=='live')return;const lead=isLead(l);if(lead)BID.kind='max';
  const top=(ME&&ME.max)||l.cur||0;
@@ -254,6 +276,23 @@ function result(r){const l=LOT;
 function newerLot(next,cur){if(!cur||!next||next.id!==cur.id)return true;if(cur.status!=='live'&&next.status==='live')return false;if(cur.status==='live'&&next.status==='live'&&((next.n||0)<(cur.n||0)||(next.cur||0)<(cur.cur||0)))return false;return true}
 function take(l,srvNow,fresh){if(srvNow)OFF=srvNow-Date.now()/1000;if(!fresh&&!newerLot(l,LOT))return false;if(LOT&&l.ext>lastExt&&l.status==='live')toast('Yeni pey geldi: süre 3 dakika uzadı');lastExt=l.ext||0;
  if(ME&&ME.paddle){const was=ME.leading;ME.leading=l.leader===ME.paddle;if(was&&!ME.leading){ME.max=null;if(l.status==='live')toast('Peyiniz geçildi')}else if(ME.leading&&!ME.max&&USER&&!waiting())who()}LOT=l;return true}
+let DRAWN={};
+const put=(id,h)=>{if(DRAWN[id]===h)return;DRAWN[id]=h;$(id).innerHTML=h};
+/* up to four other works from the selling page, the same artist's first */
+async function others(l){try{const d=await api('/market'),me=norm(l.art&&l.art.artist||''),L=(d.items||[]).filter(x=>x.id!==l.listing&&x.status!=='sold'&&(x.photos||[]).length).sort((a,b)=>(norm(b.artist||'')===me)-(norm(a.artist||'')===me)).slice(0,4),s=$('others');if(!s||!L.length)return;
+ s.innerHTML=`<h2>Diğer eserler</h2><div class="oth">${L.map(x=>`<a href="../#eser=${esc(x.id)}"><img src="${API}/market/img/${esc(x.id)}/${esc(x.photos[0].id)}?s=t" alt="" loading="lazy"><b>${esc(x.artist||'Sanatçı belirtilmemiş')}</b><i>${esc(x.title||'')}</i><small>${esc([x.year,x.technique].filter(Boolean).join(' · '))}</small></a>`).join('')}</div>`;s.hidden=false}catch(e){}}
+/* photos: the small ones choose, the large one opens full screen; a tap there goes closer */
+let ZI=0;
+function zoom(i){const n=LOT.photos.length;ZI=(i+n)%n;let z=$('zm');if(!z){z=document.createElement('div');z.id='zm';z.className='zm';z.setAttribute('role','dialog');z.setAttribute('aria-label','Görsel');document.body.append(z);document.body.style.overflow='hidden'}
+ z.innerHTML=`<button class="x" data-zx aria-label="Kapat">×</button>${n>1?'<button class="p" data-zs="-1" aria-label="Önceki">‹</button><button class="n" data-zs="1" aria-label="Sonraki">›</button>':''}<img src="${pic(LOT,LOT.photos[ZI])}" alt="">`}
+const zoomOff=()=>{if($('zm')){$('zm').remove();document.body.style.overflow=''}};
+document.addEventListener('click',e=>{const t=e.target,q=x=>t.closest(x);let b;
+ if(b=q('[data-th]'))$('pics').scrollTo({left:b.dataset.th*$('pics').clientWidth,behavior:'smooth'});
+ else if(b=q('[data-z]'))zoom(+b.dataset.z);
+ else if(b=q('[data-zs]'))zoom(ZI+ +b.dataset.zs);
+ else if(q('.zm img')){const r=t.getBoundingClientRect();if(!t.classList.contains('in'))t.style.transformOrigin=`${(e.clientX-r.left)/r.width*100}% ${(e.clientY-r.top)/r.height*100}%`;t.classList.toggle('in')}
+ else if(q('.zm'))zoomOff()});
+document.addEventListener('keydown',e=>{if(!$('zm'))return;if(e.key==='Escape')zoomOff();else if(e.key==='ArrowLeft')zoom(ZI-1);else if(e.key==='ArrowRight')zoom(ZI+1)});
 async function load(force){clearTimeout(pollT);const seq=++loadSeq;try{const d=await api(`/auction/l/${LID}`);if(seq===loadSeq&&take(d.lot,d.now,false))paint()}catch(e){if(!LOT)$('main').innerHTML=`<p class="empty">${esc(e.message)}</p>`}
  /* Güncel pey: poll while the lot is live so a viewer sees new peys without reloading (2s near close, else 3s). */
  const l=LOT;if(!l||l.status!=='live')return;const left=l.ends-now();pollT=setTimeout(load,now()<l.starts?30000:left<300?2000:3000)}
@@ -271,21 +310,23 @@ function paint(){const l=LOT;if(!l||ADMIN)return;const a=l.art||{},live=l.status
  const ended={ended:'Müzayede kapandı',sold:'Satıldı',unsold:'Müzayede kapandı',cancelled:'Bu müzayede iptal edildi'}[l.status];
  const ban=!mine?'':live?(lead?`<div class="ban green">En yüksek pey sizde${ME.max&&ME.max>l.cur?`. Üst sınırınız ${tl(ME.max)}`:''}.</div>`:`<div class="ban red">Peyiniz geçildi. Güncel pey ${tl(l.cur)}.</div>`):l.status==='cancelled'?'':lead?'<div class="ban green">Müzayedeyi kazandınız. Ödeme ve teslimat için sizinle iletişime geçeceğiz.</div>':'';
  const info=[['Sanatçı',a.artist],['Eser',a.title],['Yıl',a.year],['Teknik',a.technique],['Ölçü',a.size],['İmza',a.signature],['Edisyon',a.edition],['Durum',a.condition]].filter(r=>r[1]).concat((l.extra||[]).filter(r=>r.k||r.v).map(r=>[esc(r.k),r.v])),vs=l.videos||[];
- const keep=$('pics')&&$('pics').dataset.k===l.listing+l.photos.length+'.'+vs.length;
- const html=`<span class="pill">Lot ${esc(l.no)}</span><h1>${esc(a.artist||a.title||'Eser')}</h1>${a.artist&&a.title?`<p class="sub">${esc(a.title)}${a.year?', '+esc(a.year):''}</p>`:''}
+ const nm=a.artist||a.title||'Eser',alt=[a.artist,a.title].filter(Boolean).join(', '),spec=[a.technique,a.size,a.year].filter(Boolean).join(' · '),N=l.photos.length+vs.length,key=l.listing+l.photos.length+'.'+vs.length;
+ const go=open?(settling?'<button class="btn" disabled data-go>Yükleniyor…</button>':`<button class="btn" data-go>${lead?'Üst sınırı yükselt':`Pey ver: ${tl(l.next)}`}</button>`):'';
+ const side=`<span class="pill">Lot ${esc(l.no)}</span><h1>${esc(nm)}</h1>${a.artist&&a.title?`<p class="sub">${esc(a.title)}</p>`:''}${spec?`<p class="spec">${esc(spec)}</p>`:''}
  <div class="card"><div class="row"><span class="lab">${l.cur?(live?'Güncel pey':'Son pey'):'Açılış fiyatı'}</span><span class="clock" id="clock"></span></div>
  <div class="price">${tl(l.cur||l.start_price)}</div>
- <p class="note">${ended?esc(ended)+'. ':''}${l.n?`${l.n} pey, açılış ${tl(l.start_price)}. `:live?'Henüz pey yok. ':''}${live?(now()<l.starts?`Başlangıç: ${when(l.starts)}. `:'')+`Kapanış: ${when(l.ends)}.`:''}${!live&&l.leader&&l.status!=='cancelled'?` En yüksek pey: Katılımcı ${l.leader}${lead?' (siz)':''}.`:''}</p>${open?`<p class="how">Açık artırma: her pey fiyatı yükseltir, kapanışta en yüksek peyi veren kazanır. ${l.cur?'Sıradaki':'İlk'} pey en az <b>${tl(l.next)}</b>.</p>`:''}</div>${ban}
- ${l.bids.length?`<h2>Son peyler</h2><div>${l.bids.map(b=>`<div class="bid"><span>Katılımcı ${b.p}${mine&&b.p===ME.paddle?' (siz)':''}<small>${ago(b.at)}${b.auto?' · üst sınırdan otomatik':''}</small></span><b>${tl(b.amt)}</b></div>`).join('')}</div>`:''}
- ${l.books&&l.books.length?`<h2>Yer aldığı kitaplar</h2>${l.books.map(b=>`<a class="book" href="${IMG_BASE}/b/${esc(b.id)}.pdf${b.p?'#page='+b.p:''}" target="_blank" rel="noopener">${b.c?`<img src="${IMG_BASE}/t/${esc(b.c)}.jpg" alt="" loading="lazy">`:''}<span><b>${esc(b.t)}</b><small>${esc([b.pub,b.y].filter(Boolean).join(', '))}${b.p?` · sayfa ${b.p}`:''}</small><u>${b.p?'Sayfayı aç':'Kitabı aç'}</u></span></a>`).join('')}`:''}
- <h2>Eser bilgisi</h2><dl>${info.map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${a.description?`<p class="desc">${esc(a.description)}</p>`:''}
- ${l.past&&l.past.length?`<h2>Sanatçının son müzayedeleri</h2><div>${l.past.map(p=>`<div class="past">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span>${esc(p.t)}<small>${esc([p.s,p.date].filter(Boolean).join(' · '))}</small></span><b>${tl(p.price)}</b></div>`).join('')}</div>`:''}
- <details><summary>Müzayede kuralları</summary><ol><li>Verilen her pey bağlayıcıdır ve geri alınamaz.</li><li>En düşük artış fiyata göre değişir; şu an ${tl(l.step)}.</li><li>“Üst sınır” verirseniz yalnızca gerektiği kadarı görünür; başkası pey verdikçe sizin adınıza sınırınıza kadar artırılır. Eşit iki sınırda önce verilen geçerlidir.</li><li>Son 3 dakikada pey gelirse kapanış 3 dakika uzar.</li>${l.commission?`<li>Kazanan pey üzerine %${String(l.commission).replace('.',',')} alıcı komisyonu eklenir.</li>`:''}<li>Site üzerinden ödeme alınmaz. Müzayede kapandığında en yüksek peyi veren katılımcıyla 16/22 iletişime geçer.</li></ol></details>`;
- if(keep)$('body').innerHTML=html;else $('main').innerHTML=`<div class="pics${l.photos.length+vs.length>1?' many':''}" id="pics" data-k="${l.listing+l.photos.length+'.'+vs.length}">${l.photos.map((p,i)=>`<img src="${pic(l,p)}" alt="${esc([a.artist,a.title].filter(Boolean).join(', '))}" ${i?'loading="lazy"':''}>`).join('')}${vs.map(v=>`<video controls playsinline preload="metadata" src="${API}/market/vid/${l.listing}/${v.id}"></video>`).join('')}</div><div id="body">${html}</div>`;
- clock();
- $('bar').hidden=false;
- const barKey=open?(settling?'w':(lead?'r':'b:'+l.next)):'c';
- if($('barIn').dataset.k!==barKey){$('barIn').dataset.k=barKey;$('barIn').innerHTML=open?(settling?'<button class="btn" id="go" disabled>Yükleniyor…</button>':`<button class="btn" id="go">${lead?'Üst sınırı yükselt':`Pey ver: ${tl(l.next)}`}</button>`):'<a class="btn soft slim" href="./">Açık müzayedeler</a>';if($('go')&&!settling)$('go').onclick=bidStart}
+ <p class="note">${ended?esc(ended)+'. ':''}${l.n?`${l.n} pey, açılış ${tl(l.start_price)}. `:live?'Henüz pey yok. ':''}${live?(now()<l.starts?`Başlangıç: ${when(l.starts)}. `:'')+`Kapanış: ${when(l.ends)}.`:''}${!live&&l.leader&&l.status!=='cancelled'?` En yüksek pey: Katılımcı ${l.leader}${lead?' (siz)':''}.`:''}</p>${open?`<p class="how">Açık artırma: her pey fiyatı yükseltir, kapanışta en yüksek peyi veren kazanır. ${l.cur?'Sıradaki':'İlk'} pey en az <b>${tl(l.next)}</b>.</p>`:''}${go}</div>${ban}
+ ${l.bids.length?`<h2>Son peyler</h2><div>${l.bids.map(b=>`<div class="bid"><span>Katılımcı ${b.p}${mine&&b.p===ME.paddle?' (siz)':''}<small>${ago(b.at)}${b.auto?' · üst sınırdan otomatik':''}</small></span><b>${tl(b.amt)}</b></div>`).join('')}</div>`:''}`;
+ const more=`${info.length||a.description?`<section class="sec"><h2>Detaylar</h2><dl>${info.map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${a.description?`<p class="desc">${esc(a.description)}</p>`:''}</section>`:''}
+ ${l.books&&l.books.length?`<section class="sec"><h2>Yer aldığı kitaplar</h2><div class="cols">${l.books.map(b=>`<a class="book" href="${IMG_BASE}/b/${esc(b.id)}.pdf${b.p?'#page='+b.p:''}" target="_blank" rel="noopener">${b.c?`<img src="${IMG_BASE}/t/${esc(b.c)}.jpg" alt="" loading="lazy" onerror="this.remove()">`:''}<span><b>${esc(b.t)}</b><small>${esc([b.pub,b.y].filter(Boolean).join(', '))}${b.p?` · sayfa ${b.p}`:''}</small><u>${b.p?'Sayfayı aç':'Kitabı aç'}</u></span></a>`).join('')}</div></section>`:''}
+ ${l.past&&l.past.length?`<section class="sec"><h2>Sanatçının son müzayedeleri</h2><div class="cols">${l.past.map(p=>`<div class="past">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span>${esc(p.t)}<small>${esc([p.s,p.date].filter(Boolean).join(' · '))}</small></span><b>${tl(p.price)}</b></div>`).join('')}</div></section>`:''}
+ <section class="sec"><details><summary>Müzayede kuralları</summary><ol><li>Verilen her pey bağlayıcıdır ve geri alınamaz.</li><li>En düşük artış fiyata göre değişir; şu an ${tl(l.step)}.</li><li>“Üst sınır” verirseniz yalnızca gerektiği kadarı görünür; başkası pey verdikçe sizin adınıza sınırınıza kadar artırılır. Eşit iki sınırda önce verilen geçerlidir.</li><li>Son 3 dakikada pey gelirse kapanış 3 dakika uzar.</li>${l.commission?`<li>Kazanan pey üzerine %${String(l.commission).replace('.',',')} alıcı komisyonu eklenir.</li>`:''}<li>Site üzerinden ödeme alınmaz. Müzayede kapandığında en yüksek peyi veren katılımcıyla 16/22 iletişime geçer.</li></ol></details></section>`;
+ document.body.classList.add('lot');
+ if(!$('pics')||$('pics').dataset.k!==key){DRAWN={};$('main').innerHTML=`<nav class="bc" aria-label="Konum"><a href="../#satis">Satış</a><span aria-hidden="true">/</span><span>${esc(alt||nm)}</span></nav>
+ <div class="sw"><div class="gal"><div class="pics" id="pics" data-k="${key}">${l.photos.map((p,i)=>`<img src="${pic(l,p)}" alt="${esc(alt)}" data-z="${i}" ${i?'loading="lazy"':''}>`).join('')}${vs.map(v=>`<video controls playsinline preload="metadata" src="${API}/market/vid/${l.listing}/${v.id}"></video>`).join('')}</div>${N>1?`<div class="th">${l.photos.map((p,i)=>`<button type="button" data-th="${i}" class="${i?'':'on'}" aria-label="Fotoğraf ${i+1}"><img src="${pic(l,p,1)}" alt="" loading="lazy"></button>`).join('')}${vs.map((v,i)=>`<button type="button" data-th="${l.photos.length+i}" aria-label="Video ${i+1}">▶</button>`).join('')}</div>`:''}</div><div id="body"></div></div><div id="more"></div><section class="sec" id="others" hidden></section>`;
+  $('pics').onscroll=()=>{const n=Math.round($('pics').scrollLeft/$('pics').clientWidth);document.querySelectorAll('[data-th]').forEach((b,i)=>b.classList.toggle('on',i===n))};others(l)}
+ /* the lot is asked for every few seconds: redraw only what changed, so an open "kurallar" stays open */
+ put('body',side);put('more',more);clock();$('bar').hidden=false;put('barIn',go||'<a class="btn soft slim" href="./">Açık müzayedeler</a>');
  if(ME&&ME.adm)$('topNote').innerHTML='<a class="link" href="./?yonetim'+(DEV?'&dev':'')+'">Yönetim</a>'}
 
 /* ---------- no lot in the address: the open ones */
