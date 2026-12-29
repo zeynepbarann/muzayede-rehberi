@@ -14,8 +14,8 @@ A FRAMEWORK, to be settled later: no money moves through the site, and plans (su
      reserves the work until the seller answers.
 
 Privacy: everything lives in Firestore collections browsers cannot read (firestore.rules) and in the private bucket
-under market/; this service decides what each person sees. A buyer's contact details go only to that one seller, and
-only in full after acceptance. DELETE /market/me removes a person's listings, photos and offers (account deletion).
+under market/; this service decides what each person sees. A buyer's contact details go in full only to that one seller,
+and only after acceptance. Admins see an offer to another seller with the buyer's name and city, if the buyer agreed. DELETE /market/me removes a person's listings, photos and offers (account deletion).
 
   GET    /market                         public: works on sale, in Müzayede and sold (newest first, sold ones last)
   GET    /market/l/<lid>                 public: one work (also reserved or sold ones, for shared links)
@@ -33,13 +33,14 @@ only in full after acceptance. DELETE /market/me removes a person's listings, ph
   DELETE /market/listing/<lid>/video/<vid>
   GET    /market/vid/<lid>/<vid>         a video, public like the photos; answers Range requests
   POST   /market/listing/<lid>/status    {status: active | withdrawn | sold}
-                                         — active also opens a live auction lot (sale = auction) via auction.open_from_listing
+  POST   /market/listing/<lid>/auction   {start_price, ends}: the seller puts their work up for auction until that time
   DELETE /market/listing/<lid>
   POST   /market/l/<lid>/offer           {kind: buy | offer, amount?, name, tc, address, city, phone, consent: true}
   POST   /market/offer/<oid>/decide      {decision: accept | decline}   (the seller)
   POST   /market/offer/<oid>/withdraw    (the buyer, while it waits)
   GET    /market/admin                   sellers by status (admins)
-  GET    /market/admin/listings          every work of every seller, drafts included (admins)
+  GET    /market/admin/listings          every work of every seller, drafts included, and the offers other sellers got (admins)
+  POST   /market/admin/deal/<lid>        {on}: mark a work as "Fırsat eseri", a tag on its card (admins)
   POST   /market/admin/seller/<uid>      {status?, plan?, note?} (admins)
   DELETE /market/me
 """
@@ -62,10 +63,10 @@ TEXT = {"artist": 120, "title": 200, "year": 40, "technique": 160, "size": 120, 
         "condition": 300, "description": 4000, "city": 60}
 PUBLIC = ("artist", "title", "year", "technique", "size", "signature", "edition", "condition", "description", "city", "catalog",
           "photos", "videos", "extra", "buy_price", "offers", "min_offer", "currency", "status", "seller_name", "published",
-          "ig_post", "ig_url")
+          "ig_post", "ig_url", "deal")
 SELLER_STATES = ("pending", "verified", "rejected", "suspended")
-# Wired from main.py / auction_local.py after auction.register: opening a Satış listing as a live lot.
-_hooks = {"on_publish": None, "lots": None}   # lots(): Müzayede's own list, for the current pey of a work in auction
+# Wired from main.py / auction_local.py after auction.register.
+_hooks = {"open_lot": None, "lots": None}   # open_lot(): auction.open_sale; lots(): Müzayede's own list, for the current pey of a work in auction
 SHOWN = ("active", "reserved", "auction", "sold")   # what the public selling page lists
 PRICES = ("buy_price", "min_offer")                 # for signed-in members only, like a lot's LOT_PRICES
 LOT_PRICES = ("cur", "start_price", "n", "bids")
@@ -288,20 +289,6 @@ def register(app, member, db, bucket):
         return next((x.id for x in db().collection("auction_lots").where("listing", "==", lid).stream()
                      if x.to_dict().get("status") == "live"), None)
 
-    def as_auction(lid, d, by_uid=""):
-        """Turn an active (or just-published) Satış listing into a live lot. Returns lot id or None."""
-        fn = _hooks.get("on_publish")
-        if not fn:
-            return None
-        try:
-            lot = fn(lid, d, by_uid or d.get("uid") or "")
-        except Exception as e:
-            print("market on_publish:", lid, str(e)[:200], flush=True)
-            return None
-        if lot:
-            ON_SALE.old()
-        return lot
-
     @app.get("/market/l/<lid>")
     def market_one(lid):
         _, d = listing(lid)
@@ -309,12 +296,6 @@ def register(app, member, db, bucket):
             uid, adm = who()
             if d.get("uid") != uid and not adm:
                 raise Gone
-        # Old active sales (Yumi Kedi and others published before sale=auction): opening the
-        # public listing URL promotes them to a live lot so #satis=<id> can send visitors to /l/?<lot>.
-        if d.get("status") == "active":
-            lot = as_auction(lid, d)
-            if lot:
-                _, d = listing(lid)
         item = public(lid, d)
         if d.get("status") == "auction":   # no "Hemen Al" while it is a lot in Müzayede: the page sends people to give a pey
             item["lot"] = live_lot(lid)
@@ -413,6 +394,14 @@ def register(app, member, db, bucket):
         pdf = build_pdf(rows, meta, photo, False, None, d.get("cover", True) is not False, cover_style({"label": "Satışta"}))
         return Response(pdf, mimetype="application/pdf",
                         headers={"Content-Disposition": 'attachment; filename="satistaki-eserler.pdf"', "Cache-Control": "no-store"})
+
+    def for_admin(oid, o):
+        """Another seller's offer in the admins' inbox: never the full contact details, and the name and city only
+        when the buyer agreed to the wording that names the admins too."""
+        c = o.get("contact") or {}
+        seen = {"name": c.get("name", ""), "city": c.get("city", "")} if o.get("admins") else {}
+        return dict({k: o.get(k) for k in ("lid", "kind", "amount", "status", "at", "title", "artist")}, id=oid,
+                    contact=seen, checks=o.get("checks", {}), full=False, other=True)
 
     def for_seller(oid, o):
         """An offer as its seller sees it: full contact details only once they have accepted it."""
@@ -649,7 +638,6 @@ def register(app, member, db, bucket):
         if want not in ("active", "withdrawn", "sold"):
             raise Bad("Geçersiz durum.")
         upd = {"status": want, "updated": int(time.time())}
-        lot = None
         if want == "active":
             s = verified(uid)
             if not cur.get("photos"):
@@ -667,17 +655,22 @@ def register(app, member, db, bucket):
                 upd["published"] = int(time.time())
         ref.update(upd)
         cur.update(upd)
-        # Sale = auction: publishing also opens a live lot (buy_price or min_offer → opening price).
-        # No Instagram post or story is created here; an existing listing permalink is kept on the lot.
-        if want == "active":
-            lot = as_auction(lid, cur, uid)
-            if lot:
-                _, cur = listing(lid)
-            item = mine(lid, cur)
-            if lot:
-                item["lot"] = lot
-            return jsonify(item=item, lot=lot)
         return jsonify(item=mine(lid, cur))
+
+    @app.post("/market/listing/<lid>/auction")
+    def market_auction(lid):
+        """The seller starts an auction for their own work, choosing the opening price and the closing time.
+        No Instagram post is made here; a post the listing already has is kept on the lot."""
+        uid = member(None)
+        verified(uid)
+        _, cur = own_listing(uid, lid)
+        not_in_auction(cur)
+        if any(x.to_dict().get("status") == "pending" for x in offers().where("lid", "==", lid).stream()):
+            raise Bad("Bu eserin yanıt bekleyen teklifi var. Önce teklifi yanıtlayın.")
+        d = request.get_json(silent=True) or {}
+        lot = _hooks["open_lot"](lid, cur, uid, _money(d.get("start_price")), d.get("ends"))
+        _, cur = listing(lid)
+        return jsonify(item=dict(mine(lid, cur), lot=lot), lot=lot)
 
     @app.delete("/market/listing/<lid>")
     def market_delete(lid):
@@ -753,6 +746,7 @@ def register(app, member, db, bucket):
         offers().document(oid).set({
             "lid": lid, "seller": cur["uid"], "buyer": uid, "kind": kind, "amount": amount, "status": "pending",
             "at": int(time.time()), "title": cur.get("title", ""), "artist": cur.get("artist", ""),
+            "admins": d.get("admins") is True,   # the form's wording said the site's admins see the offer as well
             "contact": {"name": name, "tc": tc, "address": address, "city": city, "phone": phone, "email": email},
             # what has been checked: the ID number's check digits and the verified sign-in e-mail. SMS and the official
             # identity check (NVİ, name + birth year + ID number) are to be decided.
@@ -775,12 +769,15 @@ def register(app, member, db, bucket):
     def market_decide(oid):
         uid = member(None)
         ref, o = offer_of(oid)
-        if o.get("seller") != uid:
+        own = o.get("seller") == uid
+        if not own and not _is_admin():
             raise Gone
         if o.get("status") != "pending":
             raise Bad("Bu teklif artık yanıt beklemiyor.")
         yes = (request.get_json(silent=True) or {}).get("decision") == "accept"
-        ref.update({"status": "accepted" if yes else "declined", "decided": int(time.time())})
+        if yes and listing(o["lid"])[1].get("status") not in ("active", "reserved"):
+            raise Bad("Bu eser şu an satışta değil; teklif kabul edilemez.")
+        ref.update({"status": "accepted" if yes else "declined", "decided": int(time.time()), "decided_by": uid})
         try:
             lref, l = listing(o["lid"])
             if yes:   # the work is kept for this buyer; the seller marks it sold once the sale is done
@@ -793,7 +790,7 @@ def register(app, member, db, bucket):
         except Gone:
             pass
         o.update(status="accepted" if yes else "declined")
-        return jsonify(offer=for_seller(oid, o))
+        return jsonify(offer=for_seller(oid, o) if own else for_admin(oid, o))
 
     @app.post("/market/offer/<oid>/withdraw")
     def market_withdraw(oid):
@@ -823,8 +820,9 @@ def register(app, member, db, bucket):
 
     @app.get("/market/admin/listings")
     def market_admin_listings():
-        """Every seller's works, newest change first, to look at; only the work's own seller can change it."""
-        member("admin")
+        """Every seller's works, newest change first, to look at; only the work's own seller can change it. And the
+        offers other sellers got, which an admin can answer too."""
+        uid = member("admin")
         cur = {}
         for x in db().collection("auction_lots").where("status", "==", "live").stream():
             d = x.to_dict()
@@ -835,7 +833,17 @@ def register(app, member, db, bucket):
             rows.append(dict(public(x.id, d), uid=d.get("uid"), updated=d.get("updated") or d.get("created") or 0,
                              lot=cur.get(x.id)))
         rows.sort(key=lambda r: r["updated"], reverse=True)
-        return jsonify(items=rows)
+        got = [for_admin(x.id, x.to_dict()) for x in offers().stream() if x.to_dict().get("seller") != uid]
+        got.sort(key=lambda r: r.get("at") or 0, reverse=True)
+        return jsonify(items=rows, offers=got)
+
+    @app.post("/market/admin/deal/<lid>")
+    def market_admin_deal(lid):
+        member("admin")
+        ref, _ = listing(lid)
+        on = (request.get_json(silent=True) or {}).get("on") is True
+        ref.update({"deal": on})
+        return jsonify(ok=True, deal=on)
 
     @app.post("/market/admin/seller/<uid>")
     def market_admin_set(uid):

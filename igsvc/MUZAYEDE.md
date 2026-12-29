@@ -42,13 +42,11 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
 
 ## Running a lot
 
-1. In Satış on the site, save the work with its photos and a “Hemen Al” price (or a minimum offer), then **Yayınla**.
-   Publishing also opens a live lot (sale = auction): next unused lot number, opening price from the buy price (or
-   min_offer), start now, end in 3 days. No Instagram post or story is created on that auto-open; if the listing
-   already has an Instagram permalink, it is copied onto the lot so pey comments can still find it. Share links use
-   `1622art.com/l/?<lot id>`.
-2. Optional fine-tuning: open `1622art.com/l/?yonetim` to change times, commission, books, or to open a draft that was
-   not published yet. "Lot açılınca Instagram’da otomatik paylaş" (manual Lotu aç only) posts on **@1622art.tr**
+1. In Satış on the site, save the work with its photos, then **Açık artırmaya koy**: choose the opening price and the
+   closing day and hour. **Yayınla** only puts the work on sale at its price; it does not open a lot. No Instagram post
+   or story is created here; if the listing already has an Instagram permalink, it is copied onto the lot so pey
+   comments can still find it. Share links use `1622art.com/l/?<lot id>`.
+2. Optional fine-tuning: open `1622art.com/l/?yonetim` to open a lot with a commission, books or a later start. "Lot açılınca Instagram’da otomatik paylaş" (manual Lotu aç only) posts on **@1622art.tr**
    from the server as soon as the lot opens — no need to keep the admin page open: (1) a carousel feed post (every
    photo on white, 4:5, and videos, ten pieces at most; one photo alone becomes a single image post) with details and
    `1622art.com/l/?<id>` in the caption. Status text on the lot updates as it runs. Manual "Instagram’da paylaş"

@@ -34,8 +34,8 @@ seconds therefore costs no database reads.
                                           Open to anyone on purpose: it takes nothing and can only send what is due, once.
   DELETE /market/me (account deletion) also removes the person's bidder record; refused while they lead an open lot.
 
-open_from_listing(listing_id, listing_dict, by_uid) — used by market.py when a work is published (and when an old
-active sale is opened via GET /market/l/<id>): creates a live lot with the defaults above, no Instagram publish.
+open_from_listing(listing_id, listing_dict, by_uid, start_price, ends) — used by market.py when a seller starts an
+auction from their work's page. Publishing a work does not open one. No Instagram publish.
 """
 import os, re, secrets, time
 
@@ -56,9 +56,8 @@ ART = ("artist", "title", "year", "technique", "size", "signature", "edition", "
 SHOWN = ("no", "starts", "ends", "start_price", "cur", "n", "ext", "commission", "ig_url", "books", "past", "art",
          "listing", "photos", "videos", "extra", "status", "closed", "ig_status", "ig_post")
 RULES = 1   # the version of the rules a bidder accepted
-DEFAULT_DAYS = 3
 _hooks = {"on_lot_open": None, "on_pey": None}
-# Filled by register(): market.py calls this when a Satış listing is published (or an old active one is opened).
+# Filled by register(): market.py calls this when a seller starts an auction.
 open_from_listing = None
 lot_list = None   # filled by register(): the kept list of lots, for the current pey on the selling page (market.py)
 
@@ -540,34 +539,13 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
                 lots().document(lid).update({"ig_status": doc["ig_status"]})
         return lid, doc
 
-    def open_sale(listing_id, listing_d=None, by_uid=""):
-        """Open a live lot for a published Satış work (sale = auction). Idempotent. No Instagram publish.
-
-        Defaults match the admin form: start now, end in 3 days, opening price = buy_price or min_offer,
-        lot number = next unused. Returns the lot id, or None when the work cannot be opened automatically
-        (no buy_price and no min_offer — there is no other safe default in the code).
-        """
-        existing = live_lot_id(listing_id)
-        if existing:
-            return existing
-        lref = listings().document(listing_id)
-        if listing_d is None:
-            snap = lref.get()
-            if not snap.exists:
-                return None
-            listing_d = snap.to_dict()
-        if listing_d.get("status") not in ("draft", "active", "withdrawn"):
-            return None
-        start = listing_d.get("buy_price") or listing_d.get("min_offer")
-        if not start:
-            return None
-        now = int(time.time())
-        try:
-            lid, _ = create_lot(listing_id, listing_d, by_uid or listing_d.get("uid") or "", {
-                "no": next_lot_no(), "start_price": int(start), "starts": now,
-                "ends": now + DEFAULT_DAYS * 86400}, ig_share=False, copy_ig=True)
-        except Bad:
-            return None
+    def open_sale(listing_id, listing_d, by_uid, start_price, ends):
+        """The seller starts an auction from the work's own page (market.py): starts now, closes when they chose.
+        Lot number = next unused. No Instagram publish. Returns the lot id; raises Bad when something is missing."""
+        if live_lot_id(listing_id):
+            raise Bad("Bu eser zaten açık artırmada.")
+        lid, _ = create_lot(listing_id, listing_d, by_uid, {
+            "no": next_lot_no(), "start_price": start_price, "starts": int(time.time()), "ends": _when(ends)}, copy_ig=True)
         return lid
 
     global open_from_listing
@@ -616,7 +594,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         l = lref.get().to_dict()
         if not l:
             raise Gone
-        # Manual "Lotu aç" may still ask Instagram to share; auto-publish from Satış never does.
+        # Manual "Lotu aç" may still ask Instagram to share; an auction started from Satış never does.
         lid, doc = create_lot(lst, l, uid, upd, ig_share=bool(d.get("ig_share")), copy_ig=False)
         return jsonify(lot=public(lid, doc))
 

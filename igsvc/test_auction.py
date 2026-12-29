@@ -452,59 +452,95 @@ class Service(unittest.TestCase):
         pub = self.c.get(f"/auction/l/{self.lid}").get_json()["lot"]
         self.assertEqual(pub.get("ig_post") or "", "")
 
-    def test_publish_opens_live_lot_without_instagram(self):
-        """Yayınla = open a live lot (sale = auction). Defaults: buy_price, now, +3 days. No IG publish."""
+    def test_publish_does_not_open_a_lot(self):
         h, lid = who("boss", True), L.LISTING2
-        L.DB.collection("market_listings").document(lid).update({
-            "status": "draft", "buy_price": 5000, "offers": True,
-            "ig_post": "https://www.instagram.com/p/ExistingSale/", "ig_media_id": "igmedia1"})
-        opened = []
+        L.DB.collection("market_listings").document(lid).update({"status": "draft", "buy_price": 5000, "offers": True})
+        n = len(list(L.DB.collection("auction_lots").stream()))
+        r = self.c.post(f"/market/listing/{lid}/status", headers=h, json={"status": "active"})
+        self.assertEqual((r.status_code, r.get_json()["item"]["status"]), (200, "active"))
+        self.assertEqual(self.c.get(f"/market/l/{lid}").get_json()["item"]["status"], "active")   # nor does opening its page
+        self.assertEqual(len(list(L.DB.collection("auction_lots").stream())), n)
+
+    def test_seller_starts_an_auction_with_a_chosen_closing_time(self):
         import auction
-        prev = auction._hooks.get("on_lot_open")
+        h, lid, ends = who("boss", True), L.LISTING2, int(time.time()) + 36 * 3600
+        url = f"/market/listing/{lid}/auction"
+        L.DB.collection("market_listings").document(lid).update({
+            "status": "active", "buy_price": 5000, "ig_post": "https://www.instagram.com/p/ExistingSale/", "ig_media_id": "igmedia1"})
+        opened, prev = [], auction._hooks.get("on_lot_open")
         auction._hooks["on_lot_open"] = lambda x: opened.append(x)
         try:
-            r = self.c.post(f"/market/listing/{lid}/status", headers=h, json={"status": "active"})
+            for bad in ({"ends": ends}, {"start_price": "4.000"}, {"start_price": 4000, "ends": int(time.time()) - 60},
+                        {"start_price": 4000, "ends": ends + 90 * 86400}):
+                self.assertEqual(self.c.post(url, headers=h, json=bad).status_code, 400, bad)
+            self.assertNotEqual(self.c.post(url, headers=who("u1"), json={"start_price": 1, "ends": ends}).status_code, 200)
+            r = self.c.post(url, headers=h, json={"start_price": "4.000", "ends": ends})
         finally:
             auction._hooks["on_lot_open"] = prev
         self.assertEqual(r.status_code, 200, r.get_json())
-        body = r.get_json()
-        self.assertEqual(body["item"]["status"], "auction")
-        self.assertTrue(body["lot"])
-        self.assertEqual(body["item"]["lot"], body["lot"])
-        self.assertEqual(opened, [])   # auto-open must not post to Instagram
-        lot = L.DB.collection("auction_lots").document(body["lot"]).get().to_dict()
-        self.assertEqual((lot["start_price"], lot["status"], lot.get("ig_share")), (5000, "live", False))
-        self.assertAlmostEqual(lot["ends"] - lot["starts"], 3 * 86400, delta=2)
-        self.assertEqual(lot["ig_post"], "https://www.instagram.com/p/ExistingSale/")
-        self.assertEqual(lot["ig_media_id"], "igmedia1")
+        b = r.get_json()
+        self.assertEqual((b["item"]["status"], b["item"]["lot"]), ("auction", b["lot"]))
+        self.assertEqual(opened, [])   # not posted to Instagram from here
+        lot = L.DB.collection("auction_lots").document(b["lot"]).get().to_dict()
+        self.assertEqual((lot["start_price"], lot["ends"], lot["status"], lot["ig_post"], lot["ig_media_id"]),
+                         (4000, ends, "live", "https://www.instagram.com/p/ExistingSale/", "igmedia1"))
         self.assertTrue(str(lot["no"]).isdigit())
-        # second publish refused while in auction
-        self.assertEqual(self.c.post(f"/market/listing/{lid}/status", headers=h, json={"status": "active"}).status_code, 400)
+        self.assertEqual(self.c.post(url, headers=h, json={"start_price": 4000, "ends": ends}).status_code, 400)
 
-    def test_get_active_sale_promotes_to_lot(self):
-        """Old #satis=<listing> links: GET /market/l/<id> opens a lot for an active sale with a buy price."""
-        lid = L.LISTING2
-        L.DB.collection("market_listings").document(lid).update({
-            "status": "active", "buy_price": 12000, "offers": False,
-            "ig_post": "https://www.instagram.com/p/YumiKedi/", "ig_media_id": "yumimedia"})
-        one = self.c.get(f"/market/l/{lid}").get_json()["item"]
-        self.assertEqual(one["status"], "auction")
-        self.assertTrue(one["lot"])
-        self.assertIsNone(one.get("buy_price"))
-        lot = L.DB.collection("auction_lots").document(one["lot"]).get().to_dict()
-        self.assertEqual((lot["start_price"], lot["ig_post"], lot["ig_media_id"]),
-                         (12000, "https://www.instagram.com/p/YumiKedi/", "yumimedia"))
-        two = self.c.get(f"/market/l/{lid}").get_json()["item"]
-        self.assertEqual(two["lot"], one["lot"])   # idempotent
+    def offer(self, **k):
+        """A seller who is not an admin gets an offer on a published work."""
+        lid = "00000000000000d4"
+        L.DB.collection("market_listings").document(lid).set({"uid": "u9", "status": "active", "offers": True, "photos": [{"id": "p1"}],
+                                                              "artist": "A", "title": "T", "seller_name": "Galeri"})
+        r = self.c.post(f"/market/l/{lid}/offer", headers=who("u1"), json=dict({
+            "kind": "offer", "amount": 900, "name": "Ayşe Yılmaz", "tc": "10000000146", "address": "Örnek Sokak 5, Kadıköy",
+            "city": "İstanbul", "phone": "0532 111 22 33", "consent": True}, **k))
+        self.assertEqual(r.status_code, 200, r.get_json())
+        return lid, r.get_json()["id"]
 
-    def test_active_without_opening_price_stays_sale(self):
-        """No buy_price and no min_offer: code has no other safe default — leave as Satış."""
-        lid = L.LISTING2
-        L.DB.collection("market_listings").document(lid).update({
-            "status": "active", "buy_price": None, "offers": True, "min_offer": None})
-        one = self.c.get(f"/market/l/{lid}").get_json()["item"]
-        self.assertEqual(one["status"], "active")
-        self.assertFalse(one.get("lot"))
+    def inbox(self, oid):
+        return next(o for o in self.c.get("/market/admin/listings", headers=who("boss", True)).get_json()["offers"] if o["id"] == oid)
+
+    def test_admins_get_other_sellers_offers_without_contact_details(self):
+        _, oid = self.offer(admins=True)
+        o = self.inbox(oid)
+        self.assertEqual((o["amount"], o["contact"]), (900, {"name": "Ayşe Yılmaz", "city": "İstanbul"}))
+        _, old = self.offer_again()
+        self.assertEqual(self.inbox(old)["contact"], {})   # agreed to the older wording: seller only
+
+    def offer_again(self):
+        for x in L.DB.collection("market_offers").stream():
+            x.reference.update({"status": "withdrawn"})
+        return self.offer()
+
+    def test_admin_can_answer_an_offer_and_others_cannot(self):
+        lid, oid = self.offer(admins=True)
+        url = f"/market/offer/{oid}/decide"
+        self.assertEqual(self.c.post(url, headers=who("u2"), json={"decision": "accept"}).status_code, 404)
+        r = self.c.post(url, headers=who("boss", True), json={"decision": "accept"}).get_json()["offer"]
+        self.assertEqual((r["status"], r["contact"]), ("accepted", {"name": "Ayşe Yılmaz", "city": "İstanbul"}))
+        self.assertEqual(L.DB.collection("market_listings").document(lid).get().to_dict()["status"], "reserved")
+        full = next(o for o in self.c.get("/market/me", headers=who("u9")).get_json()["offers"] if o["id"] == oid)
+        self.assertEqual(full["contact"]["phone"], "+905321112233")   # the seller gets them
+
+    def test_no_auction_while_an_offer_waits_and_no_accept_during_one(self):
+        lid, oid = self.offer()
+        L.DB.collection("market_sellers").document("u9").set({"status": "verified", "name": "Galeri"})
+        go = lambda: self.c.post(f"/market/listing/{lid}/auction", headers=who("u9"), json={"start_price": 100, "ends": int(time.time()) + 3600})
+        self.assertEqual(go().status_code, 400)
+        L.DB.collection("market_listings").document(lid).update({"status": "auction"})
+        self.assertEqual(self.c.post(f"/market/offer/{oid}/decide", headers=who("u9"), json={"decision": "accept"}).status_code, 400)
+        L.DB.collection("market_listings").document(lid).update({"status": "active"})
+        self.assertEqual(self.c.post(f"/market/offer/{oid}/decide", headers=who("u9"), json={"decision": "decline"}).status_code, 200)
+        self.assertEqual(go().status_code, 200)
+
+    def test_only_admins_mark_a_deal_and_visitors_see_the_tag(self):
+        url = f"/market/admin/deal/{L.LISTING}"
+        self.assertEqual(self.c.post(url, headers=who("u1"), json={"on": True}).status_code, 403)
+        shown = lambda: next(i for i in self.c.get("/market").get_json()["items"] if i["id"] == L.LISTING).get("deal")
+        for on in (True, False):
+            self.assertEqual(self.c.post(url, headers=who("boss", True), json={"on": on}).status_code, 200)
+            self.assertEqual(bool(shown()), on)
 
     # ---------- the details asked for at sign-up
     ME = {"name": "Ayşe Yılmaz", "phone": "0532 111 22 33", "city": "İstanbul", "address": "Örnek Sokak 5, Kadıköy"}
