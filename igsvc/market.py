@@ -65,7 +65,7 @@ SELLER_STATES = ("pending", "verified", "rejected", "suspended")
 _hooks = {"on_publish": None, "lots": None}   # lots(): Müzayede's own list, for the current pey of a work in auction
 SHOWN = ("active", "reserved", "auction", "sold")   # what the public selling page lists
 PRICES = ("buy_price", "min_offer")                 # for signed-in members only, like a lot's LOT_PRICES
-LOT_PRICES = ("cur", "start_price", "n")
+LOT_PRICES = ("cur", "start_price", "n", "bids")
 
 
 def set_hooks(**h):
@@ -178,7 +178,7 @@ def register(app, member, db, bucket):
     def not_in_auction(d):
         """A work that is a lot in Müzayede (auction.py) keeps its photos and its place until the lot is closed."""
         if d.get("status") == "auction":
-            raise Bad("Bu eser müzayedede. Müzayede kapanmadan silinemez ya da durumu değiştirilemez.")
+            raise Bad("Bu eser açık artırmada. Açık artırma kapanmadan silinemez ya da durumu değiştirilemez.")
 
     def public(lid, d):
         out = dict({k: d[k] for k in PUBLIC if k in d}, id=lid)
@@ -223,12 +223,15 @@ def register(app, member, db, bucket):
         if not rows:
             return None
         i, d = max(rows, key=lambda r: (r[1].get("status") == "live", r[1].get("ends") or 0))
-        return dict({k: d.get(k) for k in ("no", "starts", "ends", "status", "books") + LOT_PRICES}, id=i)
+        return dict({k: d.get(k) for k in ("no", "starts", "ends", "status", "books") + LOT_PRICES}, id=i,
+                    bids=[{"amt": b.get("amt"), "at": b.get("at")} for b in d.get("recent") or []])   # whose they are stays here
 
     def with_lot(lid, d, item, books=False):
         if d.get("status") in ("auction", "sold"):
             lot = lot_of(lid)
             in_books = (lot or {}).pop("books", None)
+            if lot and not books:   # the list does not need every pey
+                lot.pop("bids", None)
             if books and in_books:   # the books an admin ticked for this work when the lot was opened
                 item["books"] = in_books
             if lot and (d["status"] == "auction" or lot["status"] == "sold"):

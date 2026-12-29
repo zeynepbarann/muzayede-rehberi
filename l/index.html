@@ -153,7 +153,7 @@ body.lot .wrap{max-width:1240px;padding:0 24px 72px}
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a href="../">16/22 <i>art</i></a><span id="topNote">Müzayede</span></div>
+  <div class="top"><a href="../">16/22 <i>art</i></a><span id="topNote">Açık artırma</span></div>
   <main id="main"><div class="skel"></div></main>
 </div>
 <div class="bar" id="bar" hidden><div id="barIn"></div></div>
@@ -279,7 +279,7 @@ function take(l,srvNow,fresh){if(srvNow)OFF=srvNow-Date.now()/1000;if(!fresh&&!n
 let DRAWN={};
 const put=(id,h)=>{if(DRAWN[id]===h)return;DRAWN[id]=h;$(id).innerHTML=h};
 /* up to four other works from the selling page, the same artist's first */
-async function others(l){try{const d=await api('/market'),me=norm(l.art&&l.art.artist||''),L=(d.items||[]).filter(x=>x.id!==l.listing&&x.status!=='sold'&&(x.photos||[]).length).sort((a,b)=>(norm(b.artist||'')===me)-(norm(a.artist||'')===me)).slice(0,4),s=$('others');if(!s||!L.length)return;
+async function others(l){try{const d=await api('/market'),me=norm(l.art&&l.art.artist||''),L=(d.items||[]).filter(x=>x.id!==l.listing&&x.status!=='sold'&&!(x.auction&&x.auction.ends<now())&&(x.photos||[]).length).sort((a,b)=>(norm(b.artist||'')===me)-(norm(a.artist||'')===me)).slice(0,4),s=$('others');if(!s||!L.length)return;
  s.innerHTML=`<h2>Diğer eserler</h2><div class="oth">${L.map(x=>`<a href="../#eser=${esc(x.id)}"><img src="${API}/market/img/${esc(x.id)}/${esc(x.photos[0].id)}?s=t" alt="" loading="lazy"><b>${esc(x.artist||'Sanatçı belirtilmemiş')}</b><i>${esc(x.title||'')}</i><small>${esc([x.year,x.technique].filter(Boolean).join(' · '))}</small></a>`).join('')}</div>`;s.hidden=false}catch(e){}}
 /* photos: the small ones choose, the large one opens full screen; a tap there goes closer */
 let ZI=0;
@@ -307,7 +307,7 @@ function clock(){const l=LOT,c=$('clock');if(!l||!c)return;const n=now();if(l.st
 setInterval(()=>{clock();const l=LOT;if(l&&l.status==='live'&&now()>=l.ends+1&&!document.hidden&&Date.now()-lateAt>3000){lateAt=Date.now();load()}},1000);
 function paint(){const l=LOT;if(!l||ADMIN)return;const a=l.art||{},live=l.status==='live',open=live&&now()>=l.starts&&now()<l.ends,mine=ME&&ME.paddle,lead=isLead(l),settling=open&&!meReady&&!!l.leader;
  document.title=`${a.artist||a.title||'Eser'} · Lot ${l.no} · 16/22 art`;
- const ended={ended:'Müzayede kapandı',sold:'Satıldı',unsold:'Müzayede kapandı',cancelled:'Bu müzayede iptal edildi'}[l.status];
+ const ended={ended:'Açık artırma kapandı',sold:'Satıldı',unsold:'Açık artırma kapandı',cancelled:'Bu açık artırma iptal edildi'}[l.status];
  const ban=!mine?'':live?(lead?`<div class="ban green">En yüksek pey sizde${ME.max&&ME.max>l.cur?`. Üst sınırınız ${tl(ME.max)}`:''}.</div>`:`<div class="ban red">Peyiniz geçildi. Güncel pey ${tl(l.cur)}.</div>`):l.status==='cancelled'?'':lead?'<div class="ban green">Müzayedeyi kazandınız. Ödeme ve teslimat için sizinle iletişime geçeceğiz.</div>':'';
  const info=[['Sanatçı',a.artist],['Eser',a.title],['Yıl',a.year],['Teknik',a.technique],['Ölçü',a.size],['İmza',a.signature],['Edisyon',a.edition],['Durum',a.condition]].filter(r=>r[1]).concat((l.extra||[]).filter(r=>r.k||r.v).map(r=>[esc(r.k),r.v])),vs=l.videos||[];
  const nm=a.artist||a.title||'Eser',alt=[a.artist,a.title].filter(Boolean).join(', '),spec=[a.technique,a.size,a.year].filter(Boolean).join(' · '),N=l.photos.length+vs.length,key=l.listing+l.photos.length+'.'+vs.length;
@@ -315,8 +315,8 @@ function paint(){const l=LOT;if(!l||ADMIN)return;const a=l.art||{},live=l.status
  const side=`<span class="pill">Lot ${esc(l.no)}</span><h1>${esc(nm)}</h1>${a.artist&&a.title?`<p class="sub">${esc(a.title)}</p>`:''}${spec?`<p class="spec">${esc(spec)}</p>`:''}
  <div class="card"><div class="row"><span class="lab">${l.cur?(live?'Güncel pey':'Son pey'):'Açılış fiyatı'}</span><span class="clock" id="clock"></span></div>
  <div class="price">${tl(l.cur||l.start_price)}</div>
- <p class="note">${ended?esc(ended)+'. ':''}${l.n?`${l.n} pey, açılış ${tl(l.start_price)}. `:live?'Henüz pey yok. ':''}${live?(now()<l.starts?`Başlangıç: ${when(l.starts)}. `:'')+`Kapanış: ${when(l.ends)}.`:''}${!live&&l.leader&&l.status!=='cancelled'?` En yüksek pey: Katılımcı ${l.leader}${lead?' (siz)':''}.`:''}</p>${open?`<p class="how">Açık artırma: her pey fiyatı yükseltir, kapanışta en yüksek peyi veren kazanır. ${l.cur?'Sıradaki':'İlk'} pey en az <b>${tl(l.next)}</b>.</p>`:''}${go}</div>${ban}
- ${l.bids.length?`<h2>Son peyler</h2><div>${l.bids.map(b=>`<div class="bid"><span>Katılımcı ${b.p}${mine&&b.p===ME.paddle?' (siz)':''}<small>${ago(b.at)}${b.auto?' · üst sınırdan otomatik':''}</small></span><b>${tl(b.amt)}</b></div>`).join('')}</div>`:''}`;
+ <p class="note">${ended?esc(ended)+'. ':''}${l.n?`${l.n} pey, açılış ${tl(l.start_price)}. `:live?'Henüz pey yok. ':''}${live?(now()<l.starts?`Başlangıç: ${when(l.starts)}. `:'')+`Kapanış: ${when(l.ends)}.`:''}</p>${open?`<p class="how">Açık artırma: her pey fiyatı yükseltir, kapanışta en yüksek peyi veren kazanır. ${l.cur?'Sıradaki':'İlk'} pey en az <b>${tl(l.next)}</b>.</p>`:''}${go}</div>${ban}
+ ${l.bids.length?`<h2>Pey geçmişi</h2><div>${l.bids.map(b=>`<div class="bid"><b>${tl(b.amt)}${mine&&b.p===ME.paddle?' <small style="display:inline">(siz)</small>':''}</b><small>${when(b.at)}${b.auto?' · üst sınırdan otomatik':''}</small></div>`).join('')}</div>`:''}`;
  const more=`${info.length||a.description?`<section class="sec"><h2>Detaylar</h2><dl>${info.map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>${a.description?`<p class="desc">${esc(a.description)}</p>`:''}</section>`:''}
  ${l.books&&l.books.length?`<section class="sec"><h2>Yer aldığı kitaplar</h2><div class="cols">${l.books.map(b=>`<a class="book" href="${IMG_BASE}/b/${esc(b.id)}.pdf${b.p?'#page='+b.p:''}" target="_blank" rel="noopener">${b.c?`<img src="${IMG_BASE}/t/${esc(b.c)}.jpg" alt="" loading="lazy" onerror="this.remove()">`:''}<span><b>${esc(b.t)}</b><small>${esc([b.pub,b.y].filter(Boolean).join(', '))}${b.p?` · sayfa ${b.p}`:''}</small><u>${b.p?'Sayfayı aç':'Kitabı aç'}</u></span></a>`).join('')}</div></section>`:''}
  ${l.past&&l.past.length?`<section class="sec"><h2>Sanatçının son müzayedeleri</h2><div class="cols">${l.past.map(p=>`<div class="past">${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span>${esc(p.t)}<small>${esc([p.s,p.date].filter(Boolean).join(' · '))}</small></span><b>${tl(p.price)}</b></div>`).join('')}</div></section>`:''}

@@ -41,6 +41,7 @@ import auction_rules as rules
 import mailer
 from kept import Kept
 from market import Bad, Gone, _money, _txt, phone_tr
+from tech_names import full as full_tech
 
 LOT = re.compile(r"^[0-9a-f]{6}$")
 SITE = "https://1622art.com"
@@ -139,6 +140,8 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
     def public(lid, d):
         """What everyone may see of a lot: no uid, no upper limit."""
         out = {k: d.get(k) for k in SHOWN}
+        if (out.get("art") or {}).get("technique"):   # TUYB is written out
+            out["art"] = dict(out["art"], technique=full_tech(out["art"]["technique"]))
         if out.get("ig_post") in (None, "", "-"):
             out["ig_post"] = ""
         if out.get("ig_url") in (None, "", "-"):
@@ -306,7 +309,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             if not rows:   # the leader raised their own limit: kept in the record, shown to nobody
                 tx.set(bids().document(f"{lid}-{n:05d}-{secrets.token_hex(3)}"),
                        {"lot": lid, "uid": uid, "amount": amount, "auto": False, "at": now, "limit": True})
-            ch.update(paddles=paddles, recent=recent[:8], updated=now)
+            ch.update(paddles=paddles, recent=recent[:100], updated=now)
             tx.update(ref, ch)
             lot.update(ch)
             return lot, outcome, lost
@@ -417,7 +420,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
     def create_lot(lst, l, by_uid, fields, *, ig_share=False, copy_ig=False):
         """Write a live lot from a Satış listing and set the listing to status auction. Returns (lot_id, doc)."""
         if l.get("status") not in ("draft", "active", "withdrawn"):
-            raise Bad("Bu eser şu an müzayedeye konamaz (satılmış, ayrılmış ya da zaten müzayedede).")
+            raise Bad("Bu eser şu an müzayedeye konamaz (satılmış, ayrılmış ya da zaten açık artırmada).")
         if not l.get("photos"):
             raise Bad("Eserin en az bir fotoğrafı olmalı.")
         if not l.get("artist") and not l.get("title"):

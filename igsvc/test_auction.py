@@ -354,6 +354,12 @@ class Service(unittest.TestCase):
             self.assertEqual("books" in one["item"], lid == L.LISTING)   # the work's own page has the books it is in
             self.assertFalse(self.PRICED & self.keys(one["item"]))
             self.assertTrue(self.c.get(f"/market/l/{lid}", headers=who("u1")).get_json()["prices"])
+        # members see every pey with its time on the work's page, and nothing about who gave it
+        lot = self.c.get(f"/market/l/{L.LISTING}", headers=who("u2")).get_json()["item"]["auction"]
+        self.assertEqual([b["amt"] for b in lot["bids"]], [60_000, 50_000])
+        self.assertEqual({k for b in lot["bids"] for k in b}, {"amt", "at"})
+        self.assertNotIn("bids", self.shown("u2")[1][L.LISTING]["auction"])
+        self.assertNotIn("bids", self.keys(self.c.get(f"/market/l/{L.LISTING}").get_json()["item"]))
         # a sign-in that no longer holds is a visitor, not an error
         r = self.c.get("/market", headers={"Authorization": "Bearer expired"})
         self.assertEqual((r.status_code, r.get_json()["prices"]), (200, False))
