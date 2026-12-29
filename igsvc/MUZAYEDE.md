@@ -22,7 +22,8 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
 - Bidders are shown as "Katılımcı 1, 2, …". Their name, phone and e-mail are seen only by admins.
 - The first pey asks for name, mobile number and acceptance of the rules. The phone number is **not** checked by SMS.
 - No payment on the site. At closing the admin sees the winner's details and marks the lot sold or unsold.
-- A work in an auction leaves Satış (status "auction") and cannot be deleted until the lot is closed.
+- A work in an auction (status "auction") cannot be deleted until the lot is closed. An admin can still correct its
+  details, photos and videos; the open lot follows.
 
 ## Before going live
 
@@ -42,11 +43,12 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
 
 ## Running a lot
 
-1. In Satış on the site, save the work with its photos, then **Açık artırmaya koy**: choose the opening price and the
-   closing day and hour. **Yayınla** only puts the work on sale at its price; it does not open a lot. No Instagram post
-   or story is created here; if the listing already has an Instagram permalink, it is copied onto the lot so pey
-   comments can still find it. Share links use `1622art.com/l/?<lot id>`.
-2. Optional fine-tuning: open `1622art.com/l/?yonetim` to open a lot with a commission, books or a later start. "Lot açılınca Instagram’da otomatik paylaş" (manual Lotu aç only) posts on **@1622art.tr**
+1. A work waits for approval first, an admin's own too: in **Koleksiyonum** choose **Bu eseri sat**, check the details and
+   press **Onaya gönder**. Then in **Hesabım → Tüm eserler → Onay bekleyenler** press **Onayla** and choose the opening
+   price and the closing day and hour (or **Geri gönder** with a note). No Instagram post or story is created here; if
+   the listing already has an Instagram permalink, it is copied onto the lot so pey comments can still find it. Share
+   links use `1622art.com/l/?<lot id>`.
+2. Optional fine-tuning: open `1622art.com/l/?yonetim` to open a waiting work's lot with a commission, books or a later start. "Lot açılınca Instagram’da otomatik paylaş" (manual Lotu aç only) posts on **@1622art.tr**
    from the server as soon as the lot opens — no need to keep the admin page open: (1) a carousel feed post (every
    photo on white, 4:5, and videos, ten pieces at most; one photo alone becomes a single image post) with details and
    `1622art.com/l/?<id>` in the caption. Status text on the lot updates as it runs. Manual "Instagram’da paylaş"

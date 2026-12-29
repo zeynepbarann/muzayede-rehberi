@@ -175,7 +175,7 @@ def make_app():
 
     market.register(app, member, lambda: DB, lambda: BUCKET)
     auction.register(app, member, lambda: DB, lambda: BUCKET, transactional)
-    market.set_hooks(open_lot=auction.open_from_listing, lots=auction.lot_list)
+    market.set_hooks(open_lot=auction.open_from_listing, lots=auction.lot_list, sync_lot=auction.sync_from_listing)
     return app
 
 
@@ -194,7 +194,7 @@ def seed(photo=None):
     for n in ("p1.jpg", "p1.t.jpg"):
         BUCKET.blob(f"market/{LISTING}/{n}").upload_from_string(photo)
     DB.collection("market_listings").document(LISTING).set({
-        "uid": "seller", "status": "draft", "photos": [{"id": "p1", "w": 1200, "h": 1400}],
+        "uid": "seller", "status": "pending", "photos": [{"id": "p1", "w": 1200, "h": 1400}],
         "artist": "Ertuğrul Ateş", "title": "Kız Kulesi", "year": "2013", "technique": "Tuval üzerine yağlı boya",
         "size": "120 × 140 cm", "signature": "Sağ altta imzalı", "condition": "Çok iyi",
         "description": "Sanatçının “Evvel Zaman İçinde” sergisinde yer almıştır.", "seller_name": "1622 art"})
@@ -202,7 +202,7 @@ def seed(photo=None):
         BUCKET.blob(f"market/{LISTING2}/{n}").upload_from_string(photo)
     DB.collection("market_sellers").document("boss").set({"status": "verified", "name": "1622 art"})
     DB.collection("market_listings").document(LISTING2).set({   # one of the admin's own, to try "Yeni lot" with
-        "uid": "boss", "status": "draft", "photos": [{"id": "p1", "w": 1200, "h": 1400}],
+        "uid": "boss", "status": "pending", "photos": [{"id": "p1", "w": 1200, "h": 1400}],
         "artist": "Ertuğrul Ateş", "title": "Köy", "year": "2012", "technique": "Tuval üzerine yağlı boya", "size": "100 × 100 cm"})
 
 

@@ -2,11 +2,10 @@
 
 A PILOT: no money moves through the site, and the winner and the seller finish the sale themselves. The flow:
 
-  1. Publishing a Satış listing (market.py → status active) also opens it as a live lot: next lot number, opening
-     price from the listing's buy price (or min_offer), start now, end in 3 days. Admins can still open a lot by
-     hand from /l/?yonetim with full fields (commission, books, Instagram share). The listing leaves Satış while it
-     is in the auction (status "auction"). Auto-open never posts to Instagram; if the listing already has a post,
-     that permalink is copied onto the lot so pey comments can find it.
+  1. A work sent for approval (market.py → status pending) becomes a live lot when an admin approves it with an opening
+     price and a closing time: next lot number, starts now. Admins can also open it by hand from /l/?yonetim with full
+     fields (commission, books, Instagram share). Approving on the site never posts to Instagram; if the listing
+     already has a post, that permalink is copied onto the lot so pey comments can find it.
   2. Anyone can open the lot. To give a pey a visitor signs in and, the first time, gives their name and mobile number
      and accepts the rules. They are shown to others only as "Katılımcı 3" (a number per lot).
   3. The rules are auction_rules.py: every pey is an upper limit, the smallest step depends on the price, a pey in the
@@ -34,8 +33,8 @@ seconds therefore costs no database reads.
                                           Open to anyone on purpose: it takes nothing and can only send what is due, once.
   DELETE /market/me (account deletion) also removes the person's bidder record; refused while they lead an open lot.
 
-open_from_listing(listing_id, listing_dict, by_uid, start_price, ends) — used by market.py when a seller starts an
-auction from their work's page. Publishing a work does not open one. No Instagram publish.
+open_from_listing(listing_id, listing_dict, by_uid, start_price, ends) — used by market.py when an admin
+approves a work. No Instagram publish. sync_from_listing(listing_id, listing_dict): an open lot takes a change to its work.
 """
 import os, re, secrets, time
 
@@ -59,6 +58,7 @@ RULES = 1   # the version of the rules a bidder accepted
 _hooks = {"on_lot_open": None, "on_pey": None}
 # Filled by register(): market.py calls this when a seller starts an auction.
 open_from_listing = None
+sync_from_listing = None
 lot_list = None   # filled by register(): the kept list of lots, for the current pey on the selling page (market.py)
 
 
@@ -382,7 +382,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             ref.delete()
             return jsonify(on=False, mail=mailer.ready())
         snap = listings().document(work).get()
-        if not snap.exists or snap.to_dict().get("status") not in ("active", "reserved", "auction", "sold"):
+        if not snap.exists or snap.to_dict().get("status") not in ("auction", "sold"):
             raise Gone
         if len(list(follows().where("uid", "==", uid).stream())) >= MAX_FOLLOWS:
             raise Bad(f"En fazla {MAX_FOLLOWS} eser takip edebilirsiniz.")
@@ -507,8 +507,8 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
 
     def create_lot(lst, l, by_uid, fields, *, ig_share=False, copy_ig=False):
         """Write a live lot from a Satış listing and set the listing to status auction. Returns (lot_id, doc)."""
-        if l.get("status") not in ("draft", "active", "withdrawn"):
-            raise Bad("Bu eser şu an müzayedeye konamaz (satılmış, ayrılmış ya da zaten açık artırmada).")
+        if l.get("status") != "pending":
+            raise Bad("Yalnızca onay bekleyen bir eser açık artırmaya konabilir.")
         if not l.get("photos"):
             raise Bad("Eserin en az bir fotoğrafı olmalı.")
         if not l.get("artist") and not l.get("title"):
@@ -540,7 +540,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         return lid, doc
 
     def open_sale(listing_id, listing_d, by_uid, start_price, ends):
-        """The seller starts an auction from the work's own page (market.py): starts now, closes when they chose.
+        """An admin approves a waiting work (market.py): the lot starts now and closes when they chose.
         Lot number = next unused. No Instagram publish. Returns the lot id; raises Bad when something is missing."""
         if live_lot_id(listing_id):
             raise Bad("Bu eser zaten açık artırmada.")
@@ -548,8 +548,16 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             "no": next_lot_no(), "start_price": start_price, "starts": int(time.time()), "ends": _when(ends)}, copy_ig=True)
         return lid
 
-    global open_from_listing
-    open_from_listing = open_sale
+    def sync(listing_id, l):
+        """The open lot's own copy of the work's details, photos and videos follows the listing."""
+        lid = live_lot_id(listing_id)
+        if lid:
+            lots().document(lid).update({"art": {k: l.get(k, "") for k in ART}, "photos": l.get("photos") or [],
+                                         "videos": l.get("videos") or [], "extra": l.get("extra") or []})
+            changed(lid)
+
+    global open_from_listing, sync_from_listing
+    open_from_listing, sync_from_listing = open_sale, sync
 
     @app.post("/auction/admin/lot")
     def auction_admin_save():
@@ -594,7 +602,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         l = lref.get().to_dict()
         if not l:
             raise Gone
-        # Manual "Lotu aç" may still ask Instagram to share; an auction started from Satış never does.
+        # Manual "Lotu aç" may still ask Instagram to share; approving on the site never does.
         lid, doc = create_lot(lst, l, uid, upd, ig_share=bool(d.get("ig_share")), copy_ig=False)
         return jsonify(lot=public(lid, doc))
 
