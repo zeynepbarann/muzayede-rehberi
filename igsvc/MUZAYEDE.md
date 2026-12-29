@@ -43,8 +43,9 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
 
 ## Running a lot
 
-1. A work waits for approval first, an admin's own too: in **Koleksiyonum** choose **Bu eseri sat**, check the details and
-   press **Onaya gönder**. Then in **Hesabım → Tüm eserler → Onay bekleyenler** press **Onayla** and choose the opening
+1. A member applies to sell and an admin approves them under **Hesabım → Satış → Satıcılar**. Every work then waits for
+   approval too, an admin's own included: in **Koleksiyonum** choose **Bu eseri sat**, check the details and
+   press **Onaya gönder**. Then in **Hesabım → Satış → Onay bekleyenler** press **Onayla** and choose the opening
    price and the closing day and hour (or **Geri gönder** with a note). No Instagram post or story is created here; if
    the listing already has an Instagram permalink, it is copied onto the lot so pey comments can still find it. Share
    links use `1622art.com/l/?<lot id>`.
