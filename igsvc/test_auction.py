@@ -364,6 +364,16 @@ class Service(unittest.TestCase):
         r = self.c.get("/market", headers={"Authorization": "Bearer expired"})
         self.assertEqual((r.status_code, r.get_json()["prices"]), (200, False))
 
+    def test_seller_says_whether_the_work_is_in_a_catalogue(self):
+        uid = L.DB.collection("market_listings").document(L.LISTING).get().to_dict()["uid"]
+        L.DB.collection("market_sellers").document(uid).set({"status": "verified", "name": "1622 art"})
+        save = lambda v: self.c.post("/market/listing", headers=who(uid, True), json={"id": L.LISTING, "catalog": v})
+        for given, kept in (("yes", "yes"), ("no", "no"), ("<b>", ""), ("yes", "yes")):
+            self.assertEqual(save(given).status_code, 200)
+            self.assertEqual(self.c.get(f"/market/l/{L.LISTING}").get_json()["item"]["catalog"], kept)
+            self.assertEqual(self.shown()[1][L.LISTING]["catalog"], kept)
+            self.assertEqual(L.DB.collection("auction_lots").document(self.lid).get().to_dict()["art"]["catalog"], kept)
+
     def test_sold_works_stay_on_the_selling_page(self):
         self.c.post(f"/auction/l/{self.lid}/bid", headers=who("u1"), json={"amount": 50_000, "kind": "single", **FIRST})
         self.shown()

@@ -45,7 +45,7 @@ from tech_names import full as full_tech
 
 LOT = re.compile(r"^[0-9a-f]{6}$")
 SITE = "https://1622art.com"
-ART = ("artist", "title", "year", "technique", "size", "signature", "edition", "condition", "description", "seller_name")
+ART = ("artist", "title", "year", "technique", "size", "signature", "edition", "condition", "description", "seller_name", "catalog")
 SHOWN = ("no", "starts", "ends", "start_price", "cur", "n", "ext", "commission", "ig_url", "books", "past", "art",
          "listing", "photos", "videos", "extra", "status", "closed", "ig_status", "ig_post")
 RULES = 1   # the version of the rules a bidder accepted
