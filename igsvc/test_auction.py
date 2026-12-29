@@ -449,11 +449,13 @@ class Service(unittest.TestCase):
         pub = self.c.get(f"/auction/l/{self.lid}").get_json()["lot"]
         self.assertEqual(pub.get("ig_post") or "", "")
 
-    def ask(self, uid="u1", photos=True, profile=True):
+    def ask(self, uid="u1", photos=True, profile=True, approved=True):
         """A member prepares a work of their own."""
         h = who(uid)
         if profile:
             self.c.post("/market/profile", headers=h, json=self.ME)
+            if approved and not L.DB.collection("market_sellers").document(uid).get().exists:
+                L.DB.collection("market_sellers").document(uid).set({"status": "verified", "name": self.ME["name"], "plan": "free", "shown": ""})
         r = self.c.post("/market/listing", headers=h, json={"artist": "Nuri İyem", "title": "Portre"})
         if r.status_code != 200:
             return h, None
@@ -499,6 +501,33 @@ class Service(unittest.TestCase):
         # the seller may no longer change it, nor delete it
         self.assertEqual(self.c.post("/market/listing", headers=h, json={"id": lid, "title": "X"}).status_code, 400)
         self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=h).status_code, 400)
+
+    def test_sellers_are_approved_before_their_works(self):
+        me, boss = "member000009", who("boss", True)
+        h = who(me)
+        ap = lambda **k: self.c.post("/market/apply", headers=h, json=k)
+        self.assertEqual(ap(name="Galeri").status_code, 400)   # details first
+        self.c.post("/market/profile", headers=h, json=self.ME)
+        work = lambda: self.c.post("/market/listing", headers=h, json={"artist": "A", "title": "B"}).status_code
+        self.assertEqual(work(), 400)
+        self.assertEqual(ap(name="").status_code, 400)
+        self.assertEqual(ap(name="Galeri").get_json()["seller"]["status"], "pending")
+        self.assertEqual(work(), 400)
+        self.assertIn(me, [x["uid"] for x in self.c.get("/market/admin/listings", headers=boss).get_json()["applied"]])
+        turn = lambda st, by=boss, **k: self.c.post(f"/market/admin/seller/{me}", headers=by, json=dict(k, status=st)).status_code
+        self.assertEqual(turn("verified", h), 403)
+        self.assertEqual(turn("rejected", note="Eksik bilgi"), 200)
+        self.assertEqual(work(), 400)
+        self.assertEqual(ap(name="Galeri").status_code, 200)   # may ask again
+        self.assertEqual(turn("verified"), 200)
+        self.assertEqual(work(), 200)
+        self.assertEqual(ap(name="Galeri").status_code, 400)
+        # a work left waiting by someone who is no longer an approved seller cannot be approved
+        lid = "00000000000000f9"
+        L.DB.collection("market_listings").document(lid).set({"uid": "u-none", "status": "pending", "artist": "A", "photos": [{"id": "p1"}]})
+        r = self.c.post(f"/market/admin/approve/{lid}", headers=boss, json={"start_price": 1000, "ends": int(time.time()) + 3600})
+        self.assertEqual(r.status_code, 400)
+        L.DB.collection("market_listings").document(lid).delete()
 
     def test_admins_own_work_waits_too(self):
         h, lid = who("boss", True), L.LISTING2

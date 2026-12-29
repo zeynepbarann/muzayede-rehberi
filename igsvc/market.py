@@ -2,8 +2,9 @@
 
 No money moves through the site. The flow:
 
-  1. A signed-in member who has given their phone and address prepares a work (from Koleksiyonum on the site) and sends
-     it for approval (status "pending"). Members never choose a price or a time. Admins' own works go the same way.
+  0. A signed-in member who has given their phone and address applies to sell (POST /market/apply); an admin approves or
+     rejects them. Until then they cannot prepare or send a work. Admins need no approval as sellers.
+  1. An approved seller prepares a work (from Koleksiyonum on the site) and sends it for approval (status "pending"). Members never choose a price or a time. Admins' own works go the same way.
   2. An admin approves it with an opening price and a closing time, which opens the lot (auction.py), or sends it back
      with a note (status "draft" again). While it waits or is in auction, its seller cannot change it; an admin can
      change any work at any time, and an open lot follows (sync_lot).
@@ -24,6 +25,7 @@ offers (account deletion).
   POST   /market/pdf                     {ids?, title?, owner?, cover?, prices?} → application/pdf (own works; admins: any)
   GET    /market/profile                 the member's own name, phone, city and address (asked for at sign-up)
   POST   /market/profile                 {name, phone, city, address}
+  POST   /market/apply                   {name, about}: ask to become a seller
   POST   /market/listing                 {id?, artist, title, …, extra: [{k, v}]} → the listing (a draft at first)
   POST   /market/listing/<lid>/photo     body: a picture
   DELETE /market/listing/<lid>/photo/<fid>
@@ -33,7 +35,7 @@ offers (account deletion).
   POST   /market/listing/<lid>/status    {status: pending | draft}: ask for approval, or take the request back
   DELETE /market/listing/<lid>
   GET    /market/admin                   sellers (admins)
-  GET    /market/admin/listings          every work of every seller, drafts included (admins)
+  GET    /market/admin/listings          every work of every seller, drafts included, and who has applied to sell (admins)
   POST   /market/admin/approve/<lid>     {start_price, ends}: approve a waiting work, which opens its lot (admins)
   POST   /market/admin/return/<lid>      {note}: send it back to its seller (admins)
   POST   /market/admin/deal/<lid>        {on}: mark a work as "Fırsat eseri", a tag on its card (admins)
@@ -410,23 +412,43 @@ def register(app, member, db, bucket):
         return jsonify(profile=shown_profile(uid))
 
     # ---------- listings
-    def can_sell(uid):
-        """The member's seller record, made the first time from what they gave at sign-up. Every work is approved by an
-        admin, so the person needs no approval of their own; an admin can still close someone's selling."""
-        s = seller_of(uid)
-        if s.get("status") in ("suspended", "rejected"):
-            raise Bad("Satış isteği gönderemezsiniz. Ayrıntı için 16/22 ekibine yazın.")
-        if s:
-            return s
-        p = profile_of(db, uid)
-        if not p.get("phone") and not _is_admin():
-            raise Bad("Önce Ayarlar’da telefonunuzu ve adresinizi ekleyin.")
+    def new_seller(p, **k):
         # their own name is not put on the site: "shown" is what they choose to be called there, empty until they do
-        s = {"status": "verified", "name": p.get("name", ""), "shown": "", "phone": p.get("phone", ""), "city": p.get("city", ""),
-             "address": p.get("address", ""), "about": "", "email": request.environ.get("member_email", ""),
-             "plan": "free", "applied": int(time.time())}
-        sellers().document(uid).set(s)
-        return s
+        return dict({"name": p.get("name", ""), "shown": "", "phone": p.get("phone", ""), "city": p.get("city", ""),
+                     "address": p.get("address", ""), "about": "", "email": request.environ.get("member_email", ""),
+                     "plan": "free", "applied": int(time.time())}, **k)
+
+    def can_sell(uid):
+        """The member's seller record, once an admin has approved them. An admin needs no approval as a seller."""
+        s = seller_of(uid)
+        if s.get("status") == "verified":
+            return s
+        if _is_admin():
+            s = dict(new_seller(profile_of(db, uid)), **s)
+            s["status"] = "verified"
+            sellers().document(uid).set(s)
+            return s
+        raise Bad({"pending": "Satıcı başvurunuz inceleniyor. Onaylandığında eser gönderebilirsiniz.",
+                   "suspended": "Satış isteği gönderemezsiniz. Ayrıntı için 16/22 ekibine yazın."}.get(
+                       s.get("status"), "Eser satmak için önce satıcı olarak onaylanmanız gerekiyor. Satış sayfasından başvurun."))
+
+    @app.post("/market/apply")
+    def market_apply():
+        """A member asks to become a seller; someone turned down may ask again."""
+        uid = member(None)
+        d = request.get_json(silent=True) or {}
+        cur = seller_of(uid)
+        if cur.get("status") in ("verified", "suspended"):
+            raise Bad("Satıcı kaydınız zaten var.")
+        name = _txt(d.get("name"), 120)
+        if not name:
+            raise Bad("Adınızı ya da galerinizin adını yazın.")
+        p = profile_of(db, uid)
+        if not p.get("phone"):
+            raise Bad("Önce Ayarlar’da telefonunuzu ve adresinizi ekleyin.")
+        sellers().document(uid).set(new_seller(p, status="pending", name=name, about=_txt(d.get("about"), 1000), note="",
+                                               plan=cur.get("plan") or "free", shown=cur.get("shown", "")), merge=True)
+        return jsonify(seller=seller_of(uid))
 
     @app.post("/market/listing")
     def market_save():
@@ -667,7 +689,8 @@ def register(app, member, db, bucket):
             old = cur.get(d.get("listing"))
             if not old or (row["status"] == "live", row["ends"] or 0) > (old["status"] == "live", old["ends"] or 0):
                 cur[d.get("listing")] = row
-        names = {x.id: x.to_dict().get("name", "") for x in sellers().stream()}
+        people = {x.id: x.to_dict() for x in sellers().stream()}
+        names = {k: v.get("name", "") for k, v in people.items()}
         rows = []
         for x in listings().stream():
             d = x.to_dict()
@@ -675,7 +698,8 @@ def register(app, member, db, bucket):
                              asked=d.get("asked") or 0, note=d.get("note", ""),
                              lot=cur.get(x.id) if d.get("status") in SHOWN else None))
         rows.sort(key=lambda r: r["updated"], reverse=True)
-        return jsonify(items=rows)
+        return jsonify(items=rows, applied=[{"uid": k, "name": v.get("name", ""), "at": v.get("applied") or 0}
+                                            for k, v in people.items() if v.get("status") == "pending"])
 
     def waiting(lid):
         ref, cur = listing(lid)
@@ -689,6 +713,8 @@ def register(app, member, db, bucket):
         No Instagram post is made here; a post the listing already has is kept on the lot."""
         uid = member("admin")
         ref, cur = waiting(lid)
+        if seller_of(cur.get("uid")).get("status") != "verified":
+            raise Bad("Önce bu eserin satıcısını onaylayın.")
         d = request.get_json(silent=True) or {}
         lot = _hooks["open_lot"](lid, cur, uid, _money(d.get("start_price")), d.get("ends"))
         ref.update({"published": int(time.time()), "note": ""})
