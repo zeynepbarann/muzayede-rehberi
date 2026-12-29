@@ -374,6 +374,46 @@ class Service(unittest.TestCase):
             self.assertEqual(self.shown()[1][L.LISTING]["catalog"], kept)
             self.assertEqual(L.DB.collection("auction_lots").document(self.lid).get().to_dict()["art"]["catalog"], kept)
 
+    def test_follow_and_my_peys(self):
+        mine = lambda u: self.c.get("/auction/mine", headers=who(u)).get_json()
+        fol = lambda u, on: self.c.post(f"/auction/follow/{L.LISTING}", headers=who(u), json={"on": on})
+        self.assertEqual(self.c.get("/auction/mine").status_code, 403)
+        self.assertEqual(self.c.post(f"/auction/follow/{L.LISTING}", json={"on": True}).status_code, 403)
+        self.assertEqual(self.c.post("/auction/follow/ffffffffffffffff", headers=who("a"), json={"on": True}).status_code, 404)
+        self.assertEqual(fol("a", True).get_json()["on"], True)
+        fol("a", True)
+        self.assertEqual(mine("a")["follows"], [L.LISTING])
+        self.assertEqual((mine("b")["follows"], mine("b")["peys"]), ([], []))
+        fol("a", False)
+        self.assertEqual(mine("a")["follows"], [])
+        self.bid("a", 50_000, **FIRST)
+        self.assertEqual([(p["state"], p["mine"], p["listing"]) for p in mine("a")["peys"]], [("lead", 50_000, L.LISTING)])
+        self.bid("b", 60_000, **FIRST)
+        self.assertEqual([mine(u)["peys"][0]["state"] for u in "ab"], ["passed", "lead"])
+        self.assertNotIn("leader", mine("a")["peys"][0])
+        L.DB.collection("auction_lots").document(self.lid).update({"ends": int(time.time()) - 5})
+        self.assertEqual([mine(u)["peys"][0]["state"] for u in "ab"], ["lost", "won"])
+
+    def test_reminder_goes_once_to_followers_in_the_last_hour(self):
+        import mailer
+        self.c.post(f"/auction/follow/{L.LISTING}", headers=who("a"), json={"on": True})
+        lot = L.DB.collection("auction_lots").document(self.lid)
+        got, was = [], (mailer.ready, mailer.send)
+        run = lambda: (L.BUCKET.store.pop("state/auction.json", None), self.c.post("/auction/remind").get_json()["sent"])[1]
+        try:
+            mailer.send = lambda to, *a: got.append(to) or True
+            mailer.ready = lambda: True
+            lot.update({"ends": int(time.time()) + 7200})
+            self.assertEqual(run(), 0)
+            lot.update({"ends": int(time.time()) + 3000})
+            mailer.ready = lambda: False          # no mail account yet: nothing is marked as sent
+            self.assertEqual(run(), 0)
+            self.assertFalse(lot.get().to_dict().get("reminded"))
+            mailer.ready = lambda: True
+            self.assertEqual((run(), run(), got), (1, 0, ["a@example.com"]))
+        finally:
+            mailer.ready, mailer.send = was
+
     def test_sold_works_stay_on_the_selling_page(self):
         self.c.post(f"/auction/l/{self.lid}/bid", headers=who("u1"), json={"amount": 50_000, "kind": "single", **FIRST})
         self.shown()
