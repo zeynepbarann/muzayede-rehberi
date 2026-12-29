@@ -28,9 +28,10 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
 
 1. **Deploy `ig-1622`** the way it is normally deployed. The Dockerfile already copies the three new files.
 2. **Push the site** (`l/index.html`, `sw.js`, `index.html`, `template.html`).
-3. **Who can bid.** The site is closed to new members, and the lot page signs people in with the same accounts. Until
-   new sign-ups are allowed in Firebase (Authentication → Settings → User actions), only existing members can give a
-   pey; others see "Yeni üyelik şu an kapalı". Allowing sign-ups also lets those people into the rest of the site.
+3. **Who can bid.** The site and the lot page both offer "Hesap oluştur" and share the same accounts. Sign-up itself is
+   switched in Firebase: `python auth/signup.py on` (or Authentication → Settings → User actions); while it is off,
+   people see "Yeni üyelik şu an kapalı". New members are not admins, so the site shows them Satış and their account
+   only; `python auth/roles.py add <email> admin` opens the rest for someone.
 4. **E-mails.** Without a mail account nobody is e-mailed (the page still shows "Peyiniz geçildi"). Set on the service:
    `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` (any provider with SMTP on port 465; `SMTP_PORT` to change it),
    and `ADMIN_MAIL` for the "lot kapandı" note. Keep the password in Secret Manager, as the other secrets are.
