@@ -57,7 +57,7 @@ MAX_EXTRA = 20   # the seller's own details: any heading with any text
 PLANS = {"free": {"name": "Başlangıç", "listings": 3}, "pro": {"name": "Profesyonel", "listings": 50}}
 TEXT = {"artist": 120, "title": 200, "year": 40, "technique": 160, "size": 120, "signature": 160, "edition": 80,
         "condition": 300, "description": 4000, "city": 60}
-PUBLIC = ("artist", "title", "year", "technique", "size", "signature", "edition", "condition", "description", "city",
+PUBLIC = ("artist", "title", "year", "technique", "size", "signature", "edition", "condition", "description", "city", "catalog",
           "photos", "videos", "extra", "buy_price", "offers", "min_offer", "currency", "status", "seller_name", "published",
           "ig_post", "ig_url")
 SELLER_STATES = ("pending", "verified", "rejected", "suspended")
@@ -455,6 +455,8 @@ def register(app, member, db, bucket):
             upd["min_offer"] = _money(d.get("min_offer"))
         if "extra" in d:
             upd["extra"] = _extra(d.get("extra"))
+        if "catalog" in d:   # is the work in a catalogue or book: yes, no, or not said
+            upd["catalog"] = d["catalog"] if d["catalog"] in ("yes", "no") else ""
         upd.update(updated=int(time.time()), seller_name=s.get("name", ""), currency="TL")
         lid = d.get("id")
         if lid:
@@ -462,6 +464,10 @@ def register(app, member, db, bucket):
             if cur.get("status") == "sold":
                 raise Bad("Satılmış bir eser değiştirilemez.")
             ref.update(upd)
+            lot = cur.get("status") == "auction" and upd.get("catalog", cur.get("catalog")) != cur.get("catalog") and live_lot(lid)
+            if lot:   # an open lot has its own copy of the work's details
+                r = db().collection("auction_lots").document(lot)
+                r.update({"art": dict(r.get().to_dict().get("art") or {}, catalog=upd["catalog"])})
             cur.update(upd)
             return jsonify(item=mine(lid, cur))
         lid = secrets.token_hex(8)
