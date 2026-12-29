@@ -35,6 +35,8 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
 4. **E-mails.** Without a mail account nobody is e-mailed (the page still shows "Peyiniz geçildi"). Set on the service:
    `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` (any provider with SMTP on port 465; `SMTP_PORT` to change it),
    and `ADMIN_MAIL` for the "lot kapandı" note. Keep the password in Secret Manager, as the other secrets are.
+   Followers of a work (the heart) also get one e-mail in the last hour. That needs a timed job as well: Cloud Scheduler,
+   every 5 minutes, `POST /auction/remind` (no sign-in; it only sends what is due, once a lot). Neither is set up yet.
 5. **Legal.** The rules text on the page, the commission line, distance-selling/withdrawal rights, permits for running
    an auction online and the KVKK notice for name and phone have not been checked by a lawyer.
 

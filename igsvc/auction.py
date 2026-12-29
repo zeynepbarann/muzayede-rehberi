@@ -28,6 +28,10 @@ seconds therefore costs no database reads.
   GET    /auction/admin/lot/<id>          admins: one lot with every pey and the bidders' contact details
   POST   /auction/admin/lot               admins: open a lot {listing, no, start_price, starts, ends, …} or change one {id, …}
   POST   /auction/admin/lot/<id>/status   admins: {status: cancelled | sold | unsold}
+  GET    /auction/mine                    the signed-in visitor's own page: works they follow and every lot they gave a pey in
+  POST   /auction/follow/<listing>        {on: true | false}: follow a work (the heart), or stop
+  POST   /auction/remind                  a timed job: the "closes within the hour" e-mail to a lot's followers, once a lot.
+                                          Open to anyone on purpose: it takes nothing and can only send what is due, once.
   DELETE /market/me (account deletion) also removes the person's bidder record; refused while they lead an open lot.
 
 open_from_listing(listing_id, listing_dict, by_uid) — used by market.py when a work is published (and when an old
@@ -44,6 +48,9 @@ from market import Bad, Gone, _money, _txt, phone_tr
 from tech_names import full as full_tech
 
 LOT = re.compile(r"^[0-9a-f]{6}$")
+WORK = re.compile(r"^[0-9a-f]{16}$")
+REMIND = 3600   # followers are told this many seconds before a lot closes
+MAX_FOLLOWS = 300
 SITE = "https://1622art.com"
 ART = ("artist", "title", "year", "technique", "size", "signature", "edition", "condition", "description", "seller_name", "catalog")
 SHOWN = ("no", "starts", "ends", "start_price", "cur", "n", "ext", "commission", "ig_url", "books", "past", "art",
@@ -122,6 +129,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
     bids = lambda: db().collection("auction_bids")
     bidders = lambda: db().collection("auction_bidders")
     listings = lambda: db().collection("market_listings")
+    follows = lambda: db().collection("auction_follows")
     kept, mem = {}, {}
 
     def ref_of(lid):
@@ -255,6 +263,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         p = bidders().document(uid).get().to_dict()
         return jsonify(me=mine(d, uid, p), lot=public(lid, d), now=int(time.time()),
                        name=(p or {}).get("name", ""), phone=(p or {}).get("phone", ""),
+                       follow=bool(d.get("listing")) and follows().document(f"{d['listing']}-{uid}").get().exists,
                        admin=bool(request.environ.get("member_admin")))
 
     def profile(uid, d):
@@ -328,6 +337,83 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             except Exception as e:
                 print("ig on_pey:", lid, str(e)[:200], flush=True)
         return jsonify(lot=public(lid, lot), me=mine(lot, uid, prof), result=outcome, now=now)
+
+    # ---------- a member's own page: what they follow, where their peys stand
+    @app.get("/auction/mine")
+    def auction_mine():
+        uid = member(None)
+        top = {}
+        for s in bids().where("uid", "==", uid).stream():
+            b = s.to_dict()
+            top[b["lot"]] = max(top.get(b["lot"], 0), 0 if b.get("limit") else b.get("amount") or 0)
+        rows = []
+        for lid, amt in top.items():
+            snap = ref_of(lid).get()
+            if not snap.exists:
+                continue
+            d = snap.to_dict()
+            if d.get("status") == "live" and time.time() >= d["ends"]:
+                d = close(lid)
+            lead, st = d.get("leader") == uid, d.get("status")
+            if st == "live":
+                state_ = "lead" if lead else "passed"
+            elif st in ("ended", "sold"):
+                state_ = "won" if lead else "lost"
+            else:   # cancelled, or closed without a sale
+                state_ = "off"
+            a = d.get("art") or {}
+            rows.append({"id": lid, "listing": d.get("listing") or "", "no": d.get("no"), "artist": a.get("artist", ""),
+                         "title": a.get("title", ""), "photo": ((d.get("photos") or [{}])[0] or {}).get("id", ""),
+                         "status": st, "ends": d.get("ends"), "cur": d.get("cur"), "mine": amt, "state": state_,
+                         "max": d.get("leader_max") if lead else None})   # their own upper limit, told to them alone
+        rows.sort(key=lambda r: (r["status"] != "live", r["ends"] if r["status"] == "live" else -(r["ends"] or 0)))
+        return jsonify(peys=rows, follows=[s.to_dict()["listing"] for s in follows().where("uid", "==", uid).stream()],
+                       mail=mailer.ready(), now=int(time.time()))
+
+    @app.post("/auction/follow/<work>")
+    def auction_follow(work):
+        uid = member(None)
+        if not WORK.match(work or ""):
+            raise Gone
+        ref, on = follows().document(f"{work}-{uid}"), (request.get_json(silent=True) or {}).get("on") is True
+        if not on:
+            ref.delete()
+            return jsonify(on=False, mail=mailer.ready())
+        snap = listings().document(work).get()
+        if not snap.exists or snap.to_dict().get("status") not in ("active", "reserved", "auction", "sold"):
+            raise Gone
+        if len(list(follows().where("uid", "==", uid).stream())) >= MAX_FOLLOWS:
+            raise Bad(f"En fazla {MAX_FOLLOWS} eser takip edebilirsiniz.")
+        ref.set({"uid": uid, "listing": work, "email": request.environ.get("member_email", ""), "at": int(time.time())})
+        return jsonify(on=True, mail=mailer.ready())
+
+    @app.post("/auction/remind")
+    def auction_remind():
+        now, sent = time.time(), 0
+        for r in LIST.read():
+            if r.get("status") == "live" and now >= r["ends"]:   # nobody was looking when it closed: the winner is told now
+                state(r["id"])
+                continue
+            if r.get("status") != "live" or r["ends"] - now > REMIND or not mailer.ready():
+                continue
+            ref = ref_of(r["id"])
+
+            def run(tx):   # one call only, however many arrive together
+                d = ref.get(transaction=tx).to_dict()
+                if d.get("status") != "live" or d.get("reminded") or not 0 < d["ends"] - time.time() <= REMIND:
+                    return None
+                tx.update(ref, {"reminded": int(time.time())})
+                return d
+
+            d = transactional(run)(db().transaction())
+            if not d or not d.get("listing"):
+                continue
+            for s in follows().where("listing", "==", d["listing"]).stream():
+                f = s.to_dict()
+                sent += mailer.send(f.get("email"), f"Birazdan kapanıyor: {name_of(d)}", "Takip ettiğiniz eser birazdan kapanıyor",
+                                    f"{name_of(d)} (Lot {d.get('no')}) bir saat içinde kapanıyor. Güncel fiyat: "
+                                    f"{rules.tl(d.get('cur') or d['start_price'])}.", "Eseri aç", f"{SITE}/l/?{r['id']}")
+        return jsonify(sent=sent)
 
     # ---------- admins
     @app.get("/auction/admin")
@@ -572,4 +658,6 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             if s.to_dict().get("status") == "live":
                 raise Bad("Bir eseriniz açık bir müzayedede. Hesabınızı müzayede kapandıktan sonra silebilirsiniz.")
         bidders().document(uid).delete()
+        for s in follows().where("uid", "==", uid).stream():
+            s.reference.delete()
         return None
