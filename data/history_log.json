@@ -1,5 +1,5 @@
 {
- "run": "2026-12-30 21:12",
+ "run": "2026-12-31 00:12",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -1134,7 +1134,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 15,
+   "current_auctions": 13,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/dunun-dunyasi-369"
    ],
@@ -1210,8 +1210,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/eskiz-sanat-109"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Euphemia Müzayede": {
@@ -1692,10 +1694,8 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
-   "house_pages": [
-    "https://www.muzayedeapp.com/muzayede-evi/tempus-antik-400"
-   ],
+   "current_auctions": 0,
+   "house_pages": [],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Tepe Müzayede": {
