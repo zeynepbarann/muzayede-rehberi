@@ -598,6 +598,10 @@ class Service(unittest.TestCase):
         self.assertFalse(lot.get().to_dict()["reminded"])
         self.assertEqual(self.c.post("/auction/admin/lot", headers=who("u1"), json={"id": self.lid, "ends": ends + 60}).status_code, 403)
 
+    def test_book_list_pdf_is_for_admins(self):
+        self.assertEqual(self.c.post("/pdf/list", headers=who("u1"), json={"books": [{"artist": "A"}]}).status_code, 403)
+        self.assertEqual(self.c.post("/pdf/list", headers=who("boss", True), json={"books": []}).status_code, 400)
+
     def test_kdv(self):
         self.assertEqual([R.with_kdv(n) for n in (10_000, 1, 37_500)], [12_000, 1, 45_000])
 

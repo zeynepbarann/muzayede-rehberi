@@ -15,13 +15,15 @@
   8. GET /books/published    public: what books_sync.py (GitHub Actions, every 3 hours) writes into data/books, so the
                              catalogue joins Kitaplar, the artist pages and Arşiv like the hand-made ones
 """
-import datetime, re, secrets, time
+import datetime, io, re, secrets, time
+from concurrent.futures import ThreadPoolExecutor
 
 import google.auth
 import requests
-from flask import jsonify, redirect, request
+from flask import Response, jsonify, redirect, request
 from google.auth.transport import requests as greq
 
+import booklist
 from kept import Kept
 
 MAX_MB = 300
@@ -109,6 +111,36 @@ def register(app, member, db, bucket):
             version="v4", method="PUT", expiration=datetime.timedelta(minutes=30), content_type="application/pdf",
             service_account_email=c.service_account_email, access_token=c.token)
         return jsonify(id=job_id, uploadUrl=url)
+
+    @app.post("/pdf/list")
+    def pdf_list():
+        """{"books": [{artist, title, year, cover}]} → the book list as a PDF (booklist.py). The site sends the list, as
+        it also holds the books that were not uploaded here."""
+        member("admin")
+        rows = (request.get_json(silent=True) or {}).get("books")
+        rows = [{"artist": clean(b.get("artist"), 120), "title": clean(b.get("title"), 200), "year": clean(b.get("year"), 20),
+                 "cover": str(b.get("cover") or "")} for b in (rows if isinstance(rows, list) else [])[:600] if isinstance(b, dict)]
+        if not rows:
+            return jsonify(error="Listede kitap yok."), 400
+
+        def small(k):
+            from PIL import Image
+            blob = bucket().get_blob(f"i/{k}.jpg") if re.fullmatch(r"[0-9a-f]{16}", k) else None
+            if not blob:
+                return None
+            im = Image.open(io.BytesIO(blob.download_as_bytes()))
+            im.draft("RGB", (760, 900))
+            im = im.convert("RGB")
+            im.thumbnail((760, 900))
+            j = io.BytesIO()
+            im.save(j, "JPEG", quality=80)
+            return j.getvalue()
+
+        keys = list({b["cover"] for b in rows})
+        with ThreadPoolExecutor(8) as pool:
+            covers = dict(zip(keys, pool.map(small, keys)))
+        return Response(booklist.build(rows, covers.get), mimetype="application/pdf",
+                        headers={"Content-Disposition": 'attachment; filename="kitaplar.pdf"', "Cache-Control": "no-store"})
 
     @app.post("/pdf/<job_id>/done")
     def pdf_done(job_id):
