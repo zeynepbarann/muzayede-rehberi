@@ -1,5 +1,5 @@
 {
- "run": "2026-12-30 00:06",
+ "run": "2026-12-30 03:10",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -850,6 +850,16 @@
    "lots": 0,
    "current_auctions": 0,
    "house_pages": [],
+   "note": "house page not found (no current auction on the portal?)"
+  },
+  "muzayedeapp: Agora Sanat Galerisi": {
+   "auctions_found": 0,
+   "read": 0,
+   "lots": 0,
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/agora-sanat-galerisi-525"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Anatolia Müzayede": {
