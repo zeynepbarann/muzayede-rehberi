@@ -456,7 +456,7 @@ class Service(unittest.TestCase):
             self.c.post("/market/profile", headers=h, json=self.ME)
             if approved and not L.DB.collection("market_sellers").document(uid).get().exists:
                 L.DB.collection("market_sellers").document(uid).set({"status": "verified", "name": self.ME["name"], "plan": "free", "shown": ""})
-        r = self.c.post("/market/listing", headers=h, json={"artist": "Nuri İyem", "title": "Portre"})
+        r = self.c.post("/market/listing", headers=h, json={"artist": "Nuri İyem", "title": "Portre", "ask_price": "1.000"})
         if r.status_code != 200:
             return h, None
         lid = r.get_json()["item"]["id"]
@@ -601,6 +601,43 @@ class Service(unittest.TestCase):
     def test_book_list_pdf_is_for_admins(self):
         self.assertEqual(self.c.post("/pdf/list", headers=who("u1"), json={"books": [{"artist": "A"}]}).status_code, 403)
         self.assertEqual(self.c.post("/pdf/list", headers=who("boss", True), json={"books": []}).status_code, 400)
+
+    def test_a_price_below_the_sellers_needs_their_word(self):
+        boss, other = who("boss", True), who("other", True)
+        h, lid = self.ask()
+        doc, now = L.DB.collection("market_listings").document(lid), int(time.time())
+        save = lambda who_, v: self.c.post("/market/listing", headers=who_, json={"id": lid, "ask_price": v})
+        send = lambda: self.c.post(f"/market/listing/{lid}/status", headers=h, json={"status": "pending"})
+        say = lambda who_=h, **k: self.c.post(f"/market/listing/{lid}/offer", headers=who_, json=k)
+        ok = lambda p, ends=now + 3 * 86400: self.c.post(f"/market/admin/approve/{lid}", headers=boss, json={"start_price": p, "ends": ends})
+        save(h, "")
+        self.assertEqual(send().status_code, 400)                       # the price they want comes first
+        self.assertEqual(save(h, "50.000").get_json()["item"]["ask_price"], 50_000)
+        save(boss, "1")                                                 # only the seller says what they want
+        self.assertEqual(send().status_code, 200)
+        self.assertEqual(doc.get().to_dict()["ask_price"], 50_000)
+        row = next(x for x in self.c.get("/market/admin/listings", headers=boss).get_json()["items"] if x["id"] == lid)
+        self.assertEqual((row["ask_price"], row["offer"]), (50_000, None))
+        self.assertEqual(self.c.post("/auction/admin/lot", headers=boss, json={"listing": lid, "no": "77", "start_price": 40_000,
+                                     "starts": now, "ends": now + 86400}).status_code, 400)   # nor by the other way
+        self.assertEqual((ok(None).status_code, ok(40_000, now - 5).status_code, ok(40_000, now + 90 * 86400).status_code), (400, 400, 400))
+        self.assertIs(ok(40_000).get_json()["sent"], True)
+        self.assertEqual((self.status(lid), lid in self.shown()[1]), ("pending", False))
+        self.assertEqual((say(other, accept=True, price=40_000).status_code, say(accept=True, price=45_000).status_code), (404, 400))
+        self.assertTrue(say(accept=False, price=40_000).get_json()["item"]["offer"]["declined"])
+        self.assertEqual((self.status(lid), say(accept=True, price=40_000).status_code), ("pending", 400))
+        ok(45_000)
+        doc.update({"offer": dict(doc.get().to_dict()["offer"], at=now - 5 * 86400, ends=now - 2 * 86400)})   # answered two days late
+        lot = L.DB.collection("auction_lots").document(say(accept=True, price=45_000).get_json()["lot"]).get().to_dict()
+        self.assertEqual((self.status(lid), lot["start_price"], lot["ends"], lot["by"]), ("auction", 45_000, now + 86400, "boss"))
+        self.assertIsNone(doc.get().to_dict()["offer"])
+        pub = self.c.get(f"/market/l/{lid}", headers=who("u3")).get_json()["item"]
+        self.assertFalse({"ask_price", "offer"} & set(pub))
+        lid2 = next(x.id for x in L.DB.collection("auction_lots").stream() if x.to_dict()["listing"] == lid)
+        self.assertEqual(self.c.post("/auction/admin/lot", headers=boss, json={"id": lid2, "start_price": 100}).status_code, 400)
+        h, lid = self.ask()                                             # at the seller's price or above it opens at once
+        send()
+        self.assertEqual((ok(1_000).status_code, self.status(lid)), (200, "auction"))
 
     def test_kdv(self):
         self.assertEqual([R.with_kdv(n) for n in (10_000, 1, 37_500)], [12_000, 1, 45_000])

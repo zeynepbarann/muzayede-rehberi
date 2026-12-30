@@ -45,7 +45,7 @@ from flask import jsonify, request
 import auction_rules as rules
 import mailer
 from kept import Kept
-from market import Bad, Gone, _money, _txt, phone_tr, profile_of
+from market import Bad, Gone, _money, _txt, needs_word, phone_tr, profile_of
 from tech_names import full as full_tech
 
 LOT = re.compile(r"^[0-9a-f]{6}$")
@@ -614,6 +614,8 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
                 raise Bad("Kapanmış bir lot değiştirilemez.")
             if cur.get("n") and any(k in upd and upd[k] != cur.get(k) for k in ("start_price", "starts", "commission")):
                 raise Bad("Pey geldikten sonra açılış fiyatı, başlangıç ve komisyon değiştirilemez.")
+            if (upd.get("start_price") or cur["start_price"]) < cur["start_price"] and cur.get("owner") != uid:
+                raise Bad("Açılış fiyatı satıcının onayladığı fiyatın altına indirilemez.")
             new = dict(cur, **upd)
             check(new, now)
             if new["ends"] != cur.get("ends"):
@@ -628,6 +630,8 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         l = lref.get().to_dict()
         if not l:
             raise Gone
+        if l.get("status") == "pending" and upd.get("start_price") and needs_word(l, uid, upd["start_price"]):
+            raise Bad("Bu fiyat için satıcının onayı gerekir. Eseri Satış sayfasından onaylayın; fiyat satıcıya gönderilir.")
         # Manual "Lotu aç" may still ask Instagram to share; approving on the site never does.
         lid, doc = create_lot(lst, l, uid, upd, ig_share=bool(d.get("ig_share")), copy_ig=False)
         return jsonify(lot=public(lid, doc))

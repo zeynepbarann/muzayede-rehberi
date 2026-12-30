@@ -214,7 +214,7 @@ def seed(photo=None):
         "uid": "seller", "status": "pending", "photos": [{"id": "p1", "w": 1200, "h": 1400}],
         "artist": "Ertuğrul Ateş", "title": "Kız Kulesi", "year": "2013", "technique": "Tuval üzerine yağlı boya",
         "size": "120 × 140 cm", "signature": "Sağ altta imzalı", "condition": "Çok iyi",
-        "description": "Sanatçının “Evvel Zaman İçinde” sergisinde yer almıştır.", "seller_name": "1622 art"})
+        "description": "Sanatçının “Evvel Zaman İçinde” sergisinde yer almıştır.", "seller_name": "1622 art", "ask_price": 1000})
     for n in ("p1.jpg", "p1.t.jpg"):
         BUCKET.blob(f"market/{LISTING2}/{n}").upload_from_string(photo)
     DB.collection("market_sellers").document("boss").set({"status": "verified", "name": "1622 art"})

@@ -34,11 +34,14 @@ offers (account deletion).
   DELETE /market/listing/<lid>/video/<vid>
   GET    /market/vid/<lid>/<vid>         a video, public like the photos; answers Range requests
   POST   /market/listing/<lid>/status    {status: pending | draft}: ask for approval, or take the request back
+  POST   /market/listing/<lid>/offer     {accept, price}: the seller answers the opening price an admin offered (below)
   POST   /market/listing/<lid>/withdraw  off sale and a draft again, before the first pey (its seller, or an admin)
-  DELETE /market/listing/<lid>           its seller, in auction only before the first pey; an admin any work, at any time
+  DELETE /market/listing/<lid>           its seller or an admin; in auction only before the first pey
   GET    /market/admin                   sellers (admins)
   GET    /market/admin/listings          every work of every seller, drafts included, and who has applied to sell (admins)
-  POST   /market/admin/approve/<lid>     {start_price, ends}: approve a waiting work, which opens its lot (admins)
+  POST   /market/admin/approve/<lid>     {start_price, ends}: approve a waiting work (admins). The seller wrote the opening
+                                         price they want (ask_price): at that price or above the lot opens at once; below it
+                                         the price goes to the seller as an offer, and the lot opens when they accept
   POST   /market/admin/return/<lid>      {note}: send it back to its seller (admins)
   POST   /market/admin/deal/<lid>        {on}: mark a work as "Fırsat eseri", a tag on its card (admins)
   POST   /market/admin/seller/<uid>      {status?, plan?, note?} (admins)
@@ -67,6 +70,7 @@ PUBLIC = ("artist", "title", "year", "technique", "size", "signature", "edition"
 SELLER_STATES = ("pending", "verified", "rejected", "suspended")
 # Wired from main.py / auction_local.py after auction.register.
 # open_lot(): auction.open_sale; lots(): the auction's own list, for the current pey; sync_lot(): the open lot takes the work's changes;
+# (needs_word below: whether a price needs the seller's word first)
 # withdraw(): closes the open lot of a work without a pey
 _hooks = {"open_lot": None, "lots": None, "sync_lot": None, "withdraw": None}
 SHOWN = ("auction", "sold")                        # what everyone sees
@@ -105,6 +109,12 @@ def _video_type(head):
     if head[4:8] == b"ftyp":
         return "video/quicktime" if head[8:12] == b"qt  " else "video/mp4"
     return "video/webm" if head[:4] == b"\x1a\x45\xdf\xa3" else None
+
+
+def needs_word(d, by, price):
+    """Whether opening this work at this price needs its seller's word first: below the price they want, or they wrote none.
+    An admin's own work never does."""
+    return d.get("uid") != by and not (d.get("ask_price") and (price or 0) >= d["ask_price"])
 
 
 def _money(v):
@@ -196,6 +206,8 @@ def register(app, member, db, bucket):
 
     def public(lid, d):
         out = dict({k: d[k] for k in PUBLIC if k in d}, id=lid)
+        if d.get("status") == "pending":   # only its seller and the admins are shown a waiting work
+            out.update(ask_price=d.get("ask_price"), offer=d.get("offer"))
         if out.get("ig_post") in (None, "", "-"):
             out["ig_post"] = ""
         if out.get("ig_url") in (None, "", "-"):
@@ -464,12 +476,16 @@ def register(app, member, db, bucket):
             upd["catalog"] = d["catalog"] if d["catalog"] in ("yes", "no") else ""
         if ID.match(str(d.get("col") or "")):   # the work in the member's own Koleksiyonum it was made from; never public
             upd["col"] = d["col"]
+        if "ask_price" in d:   # the opening price the seller wants; admins and the seller see it, buyers never
+            upd["ask_price"] = _money(d.get("ask_price"))
         upd["updated"] = int(time.time())
         lid = d.get("id")
         if lid:
             ref, cur = editable(uid, lid)
             if cur.get("uid") != uid:
                 upd.pop("col", None)
+            if cur.get("uid") != uid or cur.get("status") in SHOWN:   # the seller's own word: nobody else changes it
+                upd.pop("ask_price", None)
             if cur.get("status") in SHOWN + ("pending",) and not upd.get("artist", cur.get("artist")) and not upd.get("title", cur.get("title")):
                 raise Bad("Sanatçıyı ya da eserin adını yazın.")
             if cur.get("uid") == uid and upd.get("seller_name", cur.get("seller_name")) != cur.get("seller_name"):
@@ -636,21 +652,46 @@ def register(app, member, db, bucket):
                 raise Bad("Onaya göndermeden önce en az bir fotoğraf ekleyin.")
             if not cur.get("artist") and not cur.get("title"):
                 raise Bad("Sanatçıyı ya da eserin adını yazın.")
+            if not cur.get("ask_price") and not _is_admin():
+                raise Bad("İstediğiniz başlangıç fiyatını yazın.")
             limit = PLANS.get(s.get("plan") or "free", PLANS["free"])["listings"]
             busy = sum(1 for x in listings().where("uid", "==", uid).stream()
                        if x.id != lid and x.to_dict().get("status") in ("pending", "auction"))
             if busy >= limit and not _is_admin():
                 raise Bad(f"Aynı anda en fazla {limit} eseriniz onayda ya da açık artırmada olabilir.")
-            upd = {"status": "pending", "asked": now, "note": "", "updated": now}
+            upd = {"status": "pending", "asked": now, "note": "", "offer": None, "updated": now}
         elif want == "draft":
             if cur.get("status") != "pending":
                 raise Bad("Bu eser onay beklemiyor.")
-            upd = {"status": "draft", "updated": now}
+            upd = {"status": "draft", "offer": None, "updated": now}
         else:
             raise Bad("Geçersiz durum.")
         ref.update(upd)
         cur.update(upd)
         return jsonify(item=mine(lid, cur))
+
+    @app.post("/market/listing/<lid>/offer")
+    def market_offer(lid):
+        """The seller answers the opening price an admin offered. Accepted: the lot opens now, closing at the hour the admin chose
+        (days later if they answered late, so that it is open for a day at least). Declined: the work goes back to the admins."""
+        uid = member(None)
+        can_sell(uid)
+        ref, cur = own_listing(uid, lid)
+        d, o, now = request.get_json(silent=True) or {}, cur.get("offer") or {}, int(time.time())
+        if cur.get("status") != "pending" or not o or o.get("declined"):
+            raise Bad("Bu eser için bekleyen bir fiyat önerisi yok.")
+        if _money(d.get("price")) != o["price"]:   # changed while they were reading
+            raise Bad("Fiyat önerisi değişti. Sayfayı yenileyip yeni fiyata bakın.")
+        if d.get("accept") is True:
+            ends, least = o["ends"], min(o["ends"] - o["at"], 86400)
+            while ends - now < least:
+                ends += 86400
+            lot = _hooks["open_lot"](lid, cur, o["by"], o["price"], ends)
+            ref.update({"published": now, "note": "", "offer": None})
+            _, cur = listing(lid)
+            return jsonify(item=mine(lid, cur), lot=lot)
+        ref.update({"offer": dict(o, declined=now), "updated": now})
+        return jsonify(item=mine(lid, dict(cur, offer=dict(o, declined=now))))
 
     @app.post("/market/listing/<lid>/withdraw")
     def market_withdraw(lid):
@@ -729,15 +770,29 @@ def register(app, member, db, bucket):
 
     @app.post("/market/admin/approve/<lid>")
     def market_admin_approve(lid):
-        """An admin approves a waiting work with an opening price and a closing time: its lot opens at once.
+        """An admin approves a waiting work with an opening price and a closing time: its lot opens at once, unless the price is
+        below what its seller wants (or the seller wrote none): then it is sent to them, and opens when they accept.
         No Instagram post is made here; a post the listing already has is kept on the lot."""
         uid = member("admin")
         ref, cur = waiting(lid)
         if seller_of(cur.get("uid")).get("status") != "verified":
             raise Bad("Önce bu eserin satıcısını onaylayın.")
         d = request.get_json(silent=True) or {}
-        lot = _hooks["open_lot"](lid, cur, uid, _money(d.get("start_price")), d.get("ends"))
-        ref.update({"published": int(time.time()), "note": ""})
+        price, now = _money(d.get("start_price")), int(time.time())
+        if needs_word(cur, uid, price):
+            try:
+                ends = int(d.get("ends"))
+            except (TypeError, ValueError):
+                raise Bad("Tarih ve saat okunamadı.")
+            if not price:
+                raise Bad("Açılış fiyatını yazın.")
+            if not now < ends <= now + 60 * 86400:
+                raise Bad("Kapanış saati geçmiş olamaz ve en fazla 60 gün sonra olabilir.")
+            offer = {"price": price, "ends": ends, "at": now, "by": uid}
+            ref.update({"offer": offer, "updated": now})
+            return jsonify(item=dict(public(lid, dict(cur, offer=offer)), uid=cur.get("uid")), sent=True)
+        lot = _hooks["open_lot"](lid, cur, uid, price, d.get("ends"))
+        ref.update({"published": now, "note": "", "offer": None})
         _, cur = listing(lid)
         return jsonify(item=dict(public(lid, cur), uid=cur.get("uid"), lot=lot), lot=lot)
 
@@ -746,7 +801,7 @@ def register(app, member, db, bucket):
         member("admin")
         ref, _ = waiting(lid)
         note = _txt((request.get_json(silent=True) or {}).get("note"), 500)
-        ref.update({"status": "draft", "note": note or "Eser onaylanmadı.", "updated": int(time.time())})
+        ref.update({"status": "draft", "note": note or "Eser onaylanmadı.", "offer": None, "updated": int(time.time())})
         return jsonify(ok=True)
 
     @app.post("/market/admin/deal/<lid>")
