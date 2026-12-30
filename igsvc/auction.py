@@ -561,8 +561,8 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
                                          "videos": l.get("videos") or [], "extra": l.get("extra") or []})
             changed(lid)
 
-    def withdraw(listing_id, force=False):
-        """The work leaves its auction, only while nobody has given a pey (or force). Decided in one transaction, so a pey that
+    def withdraw(listing_id):
+        """The work leaves its auction, only while nobody has given a pey; that holds for admins too. Decided in one transaction, so a pey that
         arrives at the same moment either comes first (and the work stays) or finds the lot closed."""
         rows = [x.id for x in lots().where("listing", "==", listing_id).stream() if x.to_dict().get("status") in ("live", "ended")]
         for lid in rows:
@@ -572,8 +572,8 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
                 d = ref.get(transaction=tx).to_dict()
                 if d.get("status") not in ("live", "ended"):
                     return
-                if not force and (d.get("n") or d.get("leader")):
-                    raise Bad("Bu esere pey verildi; artık satıştan kaldırılamaz.")
+                if d.get("n") or d.get("leader"):
+                    raise Bad("Bu esere pey verildi; satış tamamlanana kadar kaldırılamaz ve silinemez.")
                 now = int(time.time())
                 tx.update(ref, {"status": "cancelled", "closed": now, "updated": now})
 
@@ -616,6 +616,8 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
                 raise Bad("Pey geldikten sonra açılış fiyatı, başlangıç ve komisyon değiştirilemez.")
             new = dict(cur, **upd)
             check(new, now)
+            if new["ends"] != cur.get("ends"):
+                upd["reminded"] = None   # followers are reminded again before the new closing time
             ref.update(upd)
             changed(d["id"])
             return jsonify(lot=public(d["id"], new))
@@ -668,8 +670,11 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             if s.to_dict().get("status") == "live":
                 raise Bad("Açık bir müzayedede en yüksek pey sizde. Hesabınızı müzayede kapandıktan sonra silebilirsiniz.")
         for s in lots().where("owner", "==", uid).stream():
-            if s.to_dict().get("status") == "live":
+            d = s.to_dict()
+            if d.get("status") == "live":
                 raise Bad("Bir eseriniz açık bir müzayedede. Hesabınızı müzayede kapandıktan sonra silebilirsiniz.")
+            if d.get("status") == "ended" and d.get("leader"):   # its work has peys: nothing is deleted before an admin decides the sale
+                raise Bad("Pey verilen bir eserinizin satışı tamamlanmadı. Hesabınızı satış tamamlandıktan sonra silebilirsiniz.")
         bidders().document(uid).delete()
         for s in follows().where("uid", "==", uid).stream():
             s.reference.delete()

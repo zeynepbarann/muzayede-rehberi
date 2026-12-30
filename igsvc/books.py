@@ -5,7 +5,8 @@
   2. POST /pdf/<id>/done     checks it really is a PDF under the size limit, then starts the pdf-1622 job (pdfjob/)
   3. the job cuts out the artworks and, with Claude, reads their captions; status becomes "review"
   4. GET/POST /pdf/<id>...   the admin corrects details or removes wrong cut-outs
-  Every admin sees and changes only the catalogues they uploaded (job "by" = their uid); another admin's answer 404.
+  Every admin sees and changes every published catalogue; one not published yet belongs only to whoever uploaded it
+  (job "by" = their uid) and answers 404 to the others.
   5. POST /pdf/<id>/publish  status "published"; the PDF is copied to books/<book id>.pdf for the image door's /b/ route
   6. POST /books/<book id>/edit|delete   the ⋯ menu on a published book (admins)
      POST /books/<book id>/work          the ⋯ menu on one of its works: correct it, remove it, or remove a whole page
@@ -74,15 +75,19 @@ def register(app, member, db, bucket):
         return (ref, snap.to_dict()) if snap.exists else (ref, None)
 
     def mine(job_id, uid):
-        """The job only if this admin uploaded it; anyone else's is treated as missing, so its existence is not revealed."""
+        """The job if this admin may work on it, else as if missing."""
         ref, d = get(job_id)
-        return (ref, d) if d and d.get("by") == uid else (ref, None)
+        return (ref, d) if d and allowed(d, uid) else (ref, None)
+
+    def allowed(d, uid):
+        """A published book belongs to every admin; one not published yet only to whoever uploaded it."""
+        return d.get("status") == "published" or d.get("by") == uid
 
     def summary(i, d):
         return {"id": i, "artist": d.get("artist", ""), "title": d.get("title", ""), "year": d.get("year", ""),
                 "status": d.get("status", ""), "error": d.get("error", ""), "at": d.get("at", 0), "byEmail": d.get("byEmail", ""),
                 "pages": (d.get("book") or {}).get("pages", 0), "works": len(d.get("works") or []),
-                "cover": (d.get("book") or {}).get("c", ""), "progress": d.get("progress", ""), "ai": bool(d.get("ai")),
+                "cover": (d.get("book") or {}).get("c", ""), "book": (d.get("book") or {}).get("id", ""), "pdf": bool(d.get("pdf", True)), "progress": d.get("progress", ""), "ai": bool(d.get("ai")),
                 "check": sum(1 for w in d.get("works") or [] if w.get("q"))}
 
     @app.post("/pdf/new")
@@ -136,11 +141,12 @@ def register(app, member, db, bucket):
         uid = member("admin")
         ids = [i for i in request.args.get("ids", "").split(",") if re.fullmatch(r"[a-f0-9]{12}", i)][:20]
         if ids:   # how far the books being read have come: only those, not the whole list again every few seconds
-            snaps = [s for s in db().get_all([jobs().document(i) for i in ids]) if s.exists and s.to_dict().get("by") == uid]
+            snaps = [s for s in db().get_all([jobs().document(i) for i in ids]) if s.exists and allowed(s.to_dict(), uid)]
             return jsonify(jobs=[summary(s.id, s.to_dict()) for s in snaps])
-        out = [summary(s.id, s.to_dict()) for s in jobs().where("by", "==", uid).stream()]
+        rows = {s.id: s for q in (jobs().where("by", "==", uid), jobs().where("status", "==", "published")) for s in q.stream()}
+        out = [summary(i, s.to_dict()) for i, s in rows.items()]
         out.sort(key=lambda x: x["at"], reverse=True)
-        return jsonify(jobs=out[:200])
+        return jsonify(jobs=out[:1000])
 
     @app.get("/pdf/<job_id>")
     def pdf_one(job_id):
@@ -237,7 +243,7 @@ def register(app, member, db, bucket):
             return None, None
         for s in jobs().where("book.id", "==", book_id).limit(1).stream():
             d = s.to_dict()
-            return (s.reference, d) if d.get("by") == uid else (None, None)
+            return (s.reference, d) if allowed(d, uid) else (None, None)
         return None, None
 
     @app.post("/books/<book_id>/edit")

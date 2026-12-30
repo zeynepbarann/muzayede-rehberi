@@ -511,11 +511,20 @@ class Service(unittest.TestCase):
         self.assertEqual(self.c.post("/market/listing", headers=h, json={"id": lid, "title": "X"}).status_code, 400)
         self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=h).status_code, 400)
         self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=who("u2")).status_code, 404)
-        # an admin deletes any work, also with peys: its auction is cancelled, the peys stay on record
-        self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=who("boss", True)).status_code, 200)
+        # with a pey nobody deletes it, an admin neither, also after closing; the sale waits for an admin and never completes by itself
+        boss, lot = who("boss", True), L.DB.collection("auction_lots").document(b["lot"])
+        self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=boss).status_code, 400)
+        lot.update({"ends": int(time.time()) - 30 * 86400})
+        self.c.get("/auction/admin", headers=boss)
+        self.c.post("/auction/remind")
+        self.assertEqual((lot.get().to_dict()["status"], self.status(lid)), ("ended", "auction"))
+        self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=boss).status_code, 400)
+        self.assertEqual(self.c.delete("/market/me", headers=h).status_code, 400)
+        self.assertTrue(L.DB.collection("market_listings").document(lid).get().exists)
+        self.assertEqual(self.c.post(f"/auction/admin/lot/{b['lot']}/status", headers=boss, json={"status": "sold"}).status_code, 200)
+        self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=boss).status_code, 200)   # the sale is complete
         self.assertFalse(L.DB.collection("market_listings").document(lid).get().exists)
-        self.assertEqual(L.DB.collection("auction_lots").document(b["lot"]).get().to_dict()["status"], "cancelled")
-        self.assertEqual([p["state"] for p in self.c.get("/auction/mine", headers=who("u3")).get_json()["peys"]], ["off"])
+        self.assertEqual(lot.get().to_dict()["status"], "sold")
         self.assertEqual(self.c.post(f"/auction/l/{b['lot']}/bid", headers=who("u2"), json=dict(FIRST, amount=9000, kind="single")).status_code, 400)
 
     def test_a_work_without_a_pey_leaves_its_auction(self):
@@ -551,6 +560,36 @@ class Service(unittest.TestCase):
         self.assertEqual(self.bid("u8", 50_000).status_code, 400)
         self.assertEqual(self.bid("u8", 50_000, accept=True).status_code, 200)
         self.assertTrue(self.c.get(f"/auction/l/{self.lid}/me", headers=who("u8")).get_json()["me"]["profile"])
+
+    def test_a_published_book_belongs_to_every_admin(self):
+        col, boss, other = L.DB.collection("pdf_jobs"), who("boss", True), who("other", True)
+        for i, st in (("a" * 12, "published"), ("b" * 12, "review")):
+            col.document(i).set({"by": "boss", "status": st, "artist": "A", "title": "T " + st, "at": 1, "book": {"id": "a-" + st, "t": "T"},
+                                 "works": [{"id": "w1", "b": "a-" + st, "p": 1, "i": "x"}, {"id": "w2", "b": "a-" + st, "p": 2, "i": "y"}]})
+
+        def jobs(h):
+            return {j["title"]: j["book"] for j in self.c.get("/pdf/jobs", headers=h).get_json()["jobs"]}
+        self.assertEqual(jobs(boss), {"T published": "a-published", "T review": "a-review"})
+        self.assertEqual(jobs(other), {"T published": "a-published"})
+        self.assertEqual(self.c.get("/pdf/" + "b" * 12, headers=other).status_code, 404)
+        self.assertEqual(self.c.get("/pdf/" + "a" * 12, headers=other).get_json()["job"]["book"]["id"], "a-published")
+        self.assertEqual(self.c.post("/pdf/" + "a" * 12 + "/edit", headers=other, json={"work": "w1", "t": "Yeni"}).status_code, 200)
+        self.assertEqual(self.c.post("/books/a-published/work", headers=other, json={"work": "w2", "remove": True}).status_code, 200)
+        self.assertEqual([(w["id"], w.get("t")) for w in col.document("a" * 12).get().to_dict()["works"]], [("w1", "Yeni")])
+        for h, b, want in ((other, "a-review", 404), (who("u1"), "a-published", 403), (other, "a-published", 200)):
+            self.assertEqual(self.c.post(f"/books/{b}/delete", headers=h).status_code, want)
+        self.assertFalse(col.document("a" * 12).get().exists)
+
+    def test_an_admin_moves_the_closing_time_of_a_lot_with_peys(self):
+        self.bid("u1", 50_000, **FIRST)
+        lot, h = L.DB.collection("auction_lots").document(self.lid), who("boss", True)
+        lot.update({"reminded": 5})
+        for ends in (int(time.time()) + 5 * 86400, int(time.time()) + 900):   # later, and sooner
+            self.assertEqual(self.c.post("/auction/admin/lot", headers=h, json={"id": self.lid, "ends": ends}).status_code, 200)
+            self.assertEqual(self.fresh()["ends"], ends)
+            self.assertEqual(self.c.get(f"/market/l/{L.LISTING}").get_json()["item"]["auction"]["ends"], ends)
+        self.assertFalse(lot.get().to_dict()["reminded"])
+        self.assertEqual(self.c.post("/auction/admin/lot", headers=who("u1"), json={"id": self.lid, "ends": ends + 60}).status_code, 403)
 
     def test_kdv(self):
         self.assertEqual([R.with_kdv(n) for n in (10_000, 1, 37_500)], [12_000, 1, 45_000])

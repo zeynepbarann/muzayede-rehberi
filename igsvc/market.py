@@ -669,7 +669,7 @@ def register(app, member, db, bucket):
         adm = _is_admin()
         ref, cur = listing(lid) if adm else own_listing(uid, lid)
         if cur.get("status") == "auction":
-            _hooks["withdraw"](lid, adm)   # refuses a seller once there is a pey
+            _hooks["withdraw"](lid)   # refuses everyone, admins too, once there is a pey and until the sale is decided
         drop_listing(lid, cur, ref)
         return jsonify(ok=True)
 

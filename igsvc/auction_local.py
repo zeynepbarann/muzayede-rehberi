@@ -11,7 +11,7 @@ import copy, io, sys, threading, time
 from flask import Flask, jsonify, request
 from google.api_core.exceptions import PreconditionFailed
 
-import auction, market
+import auction, books, market
 
 
 class Snap:
@@ -48,6 +48,13 @@ class Ref:
         self.col.rows.pop(self.id, None)
 
 
+def at(d, path):
+    """A field, also one inside another ("book.id")."""
+    for k in path.split("."):
+        d = d.get(k) if isinstance(d, dict) else None
+    return d
+
+
 class Col:
     def __init__(self, rows, tests=()):
         self.rows, self.tests = rows, tests
@@ -59,8 +66,13 @@ class Col:
         assert op == "=="
         return Col(self.rows, self.tests + ((field, value),))
 
+    def limit(self, n):
+        part = Col(self.rows, self.tests)
+        part.stream = lambda: self.stream()[:n]
+        return part
+
     def stream(self):
-        return [Snap(Ref(self, k), v) for k, v in list(self.rows.items()) if all(v.get(f) == x for f, x in self.tests)]
+        return [Snap(Ref(self, k), v) for k, v in list(self.rows.items()) if all(at(v, f) == x for f, x in self.tests)]
 
 
 class Tx:
@@ -77,6 +89,9 @@ class Db:
 
     def collection(self, name):
         return Col(self.cols.setdefault(name, {}))
+
+    def get_all(self, refs):
+        return [r.get() for r in refs]
 
     def transaction(self):
         return Tx()
@@ -177,6 +192,7 @@ def make_app():
     auction.register(app, member, lambda: DB, lambda: BUCKET, transactional)
     market.set_hooks(open_lot=auction.open_from_listing, lots=auction.lot_list, sync_lot=auction.sync_from_listing,
                      withdraw=auction.withdraw_listing)
+    books.register(app, member, lambda: DB, lambda: BUCKET)
     return app
 
 
