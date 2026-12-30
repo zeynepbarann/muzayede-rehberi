@@ -175,7 +175,8 @@ def make_app():
 
     market.register(app, member, lambda: DB, lambda: BUCKET)
     auction.register(app, member, lambda: DB, lambda: BUCKET, transactional)
-    market.set_hooks(open_lot=auction.open_from_listing, lots=auction.lot_list, sync_lot=auction.sync_from_listing)
+    market.set_hooks(open_lot=auction.open_from_listing, lots=auction.lot_list, sync_lot=auction.sync_from_listing,
+                     withdraw=auction.withdraw_listing)
     return app
 
 

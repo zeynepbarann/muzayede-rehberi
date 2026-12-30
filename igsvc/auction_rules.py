@@ -12,6 +12,8 @@ waiting for the last second.
 # the smallest raise at each price level (TL): below 10.000 → 500, below 50.000 → 1.000 …
 STEPS = ((10_000, 500), (50_000, 1_000), (100_000, 2_500), (250_000, 5_000), (500_000, 10_000), (None, 25_000))
 EXTEND = 180
+KDV = 20        # %: added to the winning pey, paid by the buyer. Every amount in the service is without it
+SELLER_FEE = 10 # %: 16/22's share of the sale, taken from the seller
 TOO_MUCH = 10   # a pey this many times the lowest possible one is taken for a typing mistake
 
 
@@ -21,6 +23,11 @@ class Refused(Exception):
 
 def tl(n):
     return f"{n:,} TL".replace(",", ".")
+
+
+def with_kdv(n):
+    """What the buyer pays for a pey of n, to the nearest lira."""
+    return (n * (100 + KDV) + 50) // 100
 
 
 def step(price):

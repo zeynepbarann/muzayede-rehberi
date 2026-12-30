@@ -33,6 +33,7 @@ seconds therefore costs no database reads.
                                           Open to anyone on purpose: it takes nothing and can only send what is due, once.
   DELETE /market/me (account deletion) also removes the person's bidder record; refused while they lead an open lot.
 
+withdraw_listing(listing_id): a work nobody gave a pey for leaves its auction (market.py, the seller or an admin).
 open_from_listing(listing_id, listing_dict, by_uid, start_price, ends) — used by market.py when an admin
 approves a work. No Instagram publish. sync_from_listing(listing_id, listing_dict): an open lot takes a change to its work.
 """
@@ -54,10 +55,11 @@ SITE = "https://1622art.com"
 ART = ("artist", "title", "year", "technique", "size", "signature", "edition", "condition", "description", "seller_name", "catalog")
 SHOWN = ("no", "starts", "ends", "start_price", "cur", "n", "ext", "commission", "ig_url", "books", "past", "art",
          "listing", "photos", "videos", "extra", "status", "closed", "ig_status", "ig_post")
-RULES = 1   # the version of the rules a bidder accepted
+RULES = 2   # the version of the rules a bidder accepted; 2: %20 KDV is added to the winning pey. Bidders accept a new version with their next pey
 _hooks = {"on_lot_open": None, "on_pey": None}
 # Filled by register(): market.py calls this when a seller starts an auction.
 open_from_listing = None
+withdraw_listing = None
 sync_from_listing = None
 lot_list = None   # filled by register(): the kept list of lots, for the current pey on the selling page (market.py)
 
@@ -232,9 +234,11 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             LIST.old()
             link, what = f"{SITE}/l/?{lid}", name_of(d)
             if d.get("leader"):
+                pay = (f"Alıcı komisyonu ve %{rules.KDV} KDV ayrıca eklenir. " if d.get("commission")
+                       else f"%{rules.KDV} KDV ile toplam: {rules.tl(rules.with_kdv(d['cur']))}. ")
                 w = bidders().document(d["leader"]).get().to_dict() or {}
                 mailer.send(w.get("email"), f"Müzayedeyi kazandınız: {what}", "Müzayedeyi kazandınız",
-                            f"{what} (Lot {d.get('no')}) için en yüksek pey sizin: {rules.tl(d['cur'])}. "
+                            f"{what} (Lot {d.get('no')}) için en yüksek pey sizin: {rules.tl(d['cur'])}. {pay}"
                             "Ödeme ve teslimat için sizinle iletişime geçeceğiz.", "Eser sayfasını aç", link)
             mailer.send((os.environ.get("ADMIN_MAIL") or "").strip(), f"Lot {d.get('no')} kapandı: {what}", "Lot kapandı",
                         f"{what}: " + (f"{rules.tl(d['cur'])}, {d.get('n')} pey." if d.get("leader") else "pey gelmedi."),
@@ -261,7 +265,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             d = close(lid)
         p = bidders().document(uid).get().to_dict()
         known = p or profile_of(db, uid)   # to fill in the first pey's form
-        return jsonify(me=mine(d, uid, p), lot=public(lid, d), now=int(time.time()),
+        return jsonify(me=mine(d, uid, p and p.get("rules") == RULES), lot=public(lid, d), now=int(time.time()),
                        name=known.get("name", ""), phone=known.get("phone", ""),
                        follow=bool(d.get("listing")) and follows().document(f"{d['listing']}-{uid}").get().exists,
                        admin=bool(request.environ.get("member_admin")))
@@ -272,7 +276,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         p = ref.get().to_dict()
         if p and p.get("rules") == RULES:
             return p
-        known = profile_of(db, uid)   # given at sign-up; older members may not have it
+        known = profile_of(db, uid) or p or {}   # given at sign-up, or with a pey under older rules
         name = _txt(d.get("name"), 120) or known.get("name", "")
         phone = phone_tr(d.get("phone") or known.get("phone"))
         if len(name.split()) < 2:
@@ -556,8 +560,27 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
                                          "videos": l.get("videos") or [], "extra": l.get("extra") or []})
             changed(lid)
 
-    global open_from_listing, sync_from_listing
-    open_from_listing, sync_from_listing = open_sale, sync
+    def withdraw(listing_id):
+        """The work leaves its auction, only while nobody has given a pey. Decided in one transaction, so a pey that
+        arrives at the same moment either comes first (and the work stays) or finds the lot closed."""
+        rows = [x.id for x in lots().where("listing", "==", listing_id).stream() if x.to_dict().get("status") in ("live", "ended")]
+        for lid in rows:
+            ref = ref_of(lid)
+
+            def run(tx):
+                d = ref.get(transaction=tx).to_dict()
+                if d.get("status") not in ("live", "ended"):
+                    return
+                if d.get("n") or d.get("leader"):
+                    raise Bad("Bu esere pey verildi; artık satıştan kaldırılamaz.")
+                now = int(time.time())
+                tx.update(ref, {"status": "cancelled", "closed": now, "updated": now})
+
+            transactional(run)(db().transaction())
+            changed(lid)
+
+    global open_from_listing, sync_from_listing, withdraw_listing
+    open_from_listing, sync_from_listing, withdraw_listing = open_sale, sync, withdraw
 
     @app.post("/auction/admin/lot")
     def auction_admin_save():
