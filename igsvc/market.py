@@ -6,8 +6,9 @@ No money moves through the site. The flow:
      rejects them. Until then they cannot prepare or send a work. Admins need no approval as sellers.
   1. An approved seller prepares a work (from Koleksiyonum on the site) and sends it for approval (status "pending"). Members never choose a price or a time. Admins' own works go the same way.
   2. An admin approves it with an opening price and a closing time, which opens the lot (auction.py), or sends it back
-     with a note (status "draft" again). While it waits or is in auction, its seller cannot change it; an admin can
-     change any work at any time, and an open lot follows (sync_lot).
+     with a note (status "draft" again). While it waits, its seller cannot change it. In auction they can
+     correct it, take it off sale or delete it only until the first pey. An admin can change any work at any time, and
+     take any off sale before its first pey. An open lot follows a change (sync_lot).
   3. The lot closes; an admin marks it sold or unsold (auction.py).
 
   Statuses: draft, pending, auction, sold, withdrawn. "active" and "reserved" are from the time works were also sold at
@@ -33,7 +34,8 @@ offers (account deletion).
   DELETE /market/listing/<lid>/video/<vid>
   GET    /market/vid/<lid>/<vid>         a video, public like the photos; answers Range requests
   POST   /market/listing/<lid>/status    {status: pending | draft}: ask for approval, or take the request back
-  DELETE /market/listing/<lid>
+  POST   /market/listing/<lid>/withdraw  off sale and a draft again, before the first pey (its seller, or an admin)
+  DELETE /market/listing/<lid>           its seller; a work in auction only before the first pey
   GET    /market/admin                   sellers (admins)
   GET    /market/admin/listings          every work of every seller, drafts included, and who has applied to sell (admins)
   POST   /market/admin/approve/<lid>     {start_price, ends}: approve a waiting work, which opens its lot (admins)
@@ -64,8 +66,9 @@ PUBLIC = ("artist", "title", "year", "technique", "size", "signature", "edition"
           "ig_post", "ig_url", "deal")
 SELLER_STATES = ("pending", "verified", "rejected", "suspended")
 # Wired from main.py / auction_local.py after auction.register.
-# open_lot(): auction.open_sale; lots(): the auction's own list, for the current pey; sync_lot(): the open lot takes the work's changes
-_hooks = {"open_lot": None, "lots": None, "sync_lot": None}
+# open_lot(): auction.open_sale; lots(): the auction's own list, for the current pey; sync_lot(): the open lot takes the work's changes;
+# withdraw(): closes the open lot of a work without a pey
+_hooks = {"open_lot": None, "lots": None, "sync_lot": None, "withdraw": None}
 SHOWN = ("auction", "sold")                        # what everyone sees
 LOT_PRICES = ("cur", "start_price", "n", "bids")   # for signed-in members only
 
@@ -177,7 +180,7 @@ def register(app, member, db, bucket):
             can_sell(uid)
             if d.get("status") == "pending":
                 raise Bad("Eser onay bekliyor. Değiştirmek için önce isteği geri çekin.")
-            if d.get("status") in ("auction", "sold"):
+            if d.get("status") == "sold" or d.get("status") == "auction" and (lot_of(lid) or {}).get("n"):
                 raise Bad("Bu eser artık değiştirilemez. Düzeltme için 16/22 ekibine yazın.")
         return ref, d
 
@@ -459,10 +462,14 @@ def register(app, member, db, bucket):
             upd["extra"] = _extra(d.get("extra"))
         if "catalog" in d:   # is the work in a catalogue or book: yes, no, or not said
             upd["catalog"] = d["catalog"] if d["catalog"] in ("yes", "no") else ""
+        if ID.match(str(d.get("col") or "")):   # the work in the member's own Koleksiyonum it was made from; never public
+            upd["col"] = d["col"]
         upd["updated"] = int(time.time())
         lid = d.get("id")
         if lid:
             ref, cur = editable(uid, lid)
+            if cur.get("uid") != uid:
+                upd.pop("col", None)
             if cur.get("status") in SHOWN + ("pending",) and not upd.get("artist", cur.get("artist")) and not upd.get("title", cur.get("title")):
                 raise Bad("Sanatçıyı ya da eserin adını yazın.")
             if cur.get("uid") == uid and upd.get("seller_name", cur.get("seller_name")) != cur.get("seller_name"):
@@ -645,11 +652,23 @@ def register(app, member, db, bucket):
         cur.update(upd)
         return jsonify(item=mine(lid, cur))
 
+    @app.post("/market/listing/<lid>/withdraw")
+    def market_withdraw(lid):
+        uid = member(None)
+        ref, cur = listing(lid) if _is_admin() else own_listing(uid, lid)
+        if cur.get("status") != "auction":
+            raise Bad("Bu eser açık artırmada değil.")
+        _hooks["withdraw"](lid)
+        upd = {"status": "draft", "note": "", "updated": int(time.time())}
+        ref.update(upd)
+        return jsonify(item=mine(lid, dict(cur, **upd)))
+
     @app.delete("/market/listing/<lid>")
     def market_delete(lid):
         uid = member(None)
         ref, cur = own_listing(uid, lid)
-        not_in_auction(cur)
+        if cur.get("status") == "auction":
+            _hooks["withdraw"](lid)   # refuses once there is a pey
         drop_listing(lid, cur, ref)
         return jsonify(ok=True)
 

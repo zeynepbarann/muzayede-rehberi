@@ -175,7 +175,7 @@ class Service(unittest.TestCase):
 
     def test_many_at_once_are_put_in_order(self):
         for i in range(8):
-            L.DB.collection("auction_bidders").document(f"u{i}").set({"name": "A B", "phone": "+905321112233", "rules": 1,
+            L.DB.collection("auction_bidders").document(f"u{i}").set({"name": "A B", "phone": "+905321112233", "rules": 2,
                                                                     "email": f"u{i}@example.com"})
         out = []
 
@@ -229,7 +229,7 @@ class Service(unittest.TestCase):
     def test_listing_is_kept_while_in_auction_and_returned_on_cancel(self):
         ls = L.DB.collection("market_listings").document(L.LISTING)
         self.assertEqual(ls.get().to_dict()["status"], "auction")
-        self.assertEqual(self.c.delete(f"/market/listing/{L.LISTING}", headers=who("seller")).status_code, 400)
+        self.assertEqual(self.c.delete(f"/market/listing/{L.LISTING}", headers=who("u1")).status_code, 404)
         self.assertEqual(self.c.get(f"/market/img/{L.LISTING}/p1?s=t").status_code, 200)
         L.DB.collection("market_listings").document(L.LISTING).update({"buy_price": 90_000, "offers": True})
         it = self.c.get(f"/market/l/{L.LISTING}", headers=who("u1")).get_json()["item"]   # its Satış page: no buy now, the way to the lot
@@ -498,9 +498,55 @@ class Service(unittest.TestCase):
         self.assertEqual((lot["start_price"], lot["ends"], lot["status"], lot["owner"], lot["ig_media_id"]), (4000, ends, "live", "u1", "m1"))
         self.assertEqual(self.c.post(url, headers=who("boss", True), json=ok).status_code, 400)
         self.assertIn(lid, self.shown()[1])
-        # the seller may no longer change it, nor delete it
+        # until the first pey the seller may correct it, take it off sale or delete it; after it, nothing
+        self.assertEqual(self.c.post("/market/listing", headers=h, json={"id": lid, "title": "Portre II"}).status_code, 200)
+        self.assertEqual(self.c.get(f"/auction/l/{b['lot']}").get_json()["lot"]["art"]["title"], "Portre II")
+        off = f"/market/listing/{lid}/withdraw"
+        self.assertEqual(self.c.post(off, headers=who("u2")).status_code, 404)
+        r = self.c.post(f"/auction/l/{b['lot']}/bid", headers=who("u3"), json=dict(FIRST, amount=4000, kind="single"))
+        self.assertEqual(r.status_code, 200, r.get_json())
+        self.assertEqual(self.c.post(off, headers=h).status_code, 400)
+        self.assertEqual(self.c.post(off, headers=who("boss", True)).status_code, 400)
+        self.assertEqual(self.status(lid), "auction")
         self.assertEqual(self.c.post("/market/listing", headers=h, json={"id": lid, "title": "X"}).status_code, 400)
         self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=h).status_code, 400)
+
+    def test_a_work_without_a_pey_leaves_its_auction(self):
+        lots = L.DB.collection("auction_lots")
+        r = self.c.post(f"/market/listing/{L.LISTING}/withdraw", headers=who("boss", True))   # an admin, any work
+        self.assertEqual((r.status_code, r.get_json()["item"]["status"]), (200, "draft"))
+        self.assertEqual((lots.document(self.lid).get().to_dict()["status"], self.shown()[1]), ("cancelled", {}))
+        self.assertEqual(self.c.post(f"/market/listing/{L.LISTING}/withdraw", headers=who("boss", True)).status_code, 400)
+        self.assertEqual(self.bid("u1", 50_000, **FIRST).status_code, 400)   # its lot is closed
+        h, lid = self.ask()
+        self.c.post(f"/market/listing/{lid}/status", headers=h, json={"status": "pending"})
+        lot = self.c.post(f"/market/admin/approve/{lid}", headers=who("boss", True), json={"start_price": 1000, "ends": int(time.time()) + 3600}).get_json()["lot"]
+        self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=who("boss", True)).status_code, 404)   # only its seller deletes
+        self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=h).status_code, 200)
+        self.assertFalse(L.DB.collection("market_listings").document(lid).get().exists)
+        self.assertEqual(lots.document(lot).get().to_dict()["status"], "cancelled")
+
+    def test_the_collection_work_is_kept_for_its_seller_alone(self):
+        h, lid = self.ask()
+        col = "c" * 16
+        self.assertEqual(self.c.post("/market/listing", headers=h, json={"id": lid, "col": col}).get_json()["item"]["col"], col)
+        self.c.post("/market/listing", headers=who("boss", True), json={"id": lid, "col": "d" * 16})
+        row = next(x for x in self.c.get("/market/me", headers=h).get_json()["listings"] if x["id"] == lid)
+        self.assertEqual(row["col"], col)
+        row = next(x for x in self.c.get("/market/admin/listings", headers=who("boss", True)).get_json()["items"] if x["id"] == lid)
+        self.assertNotIn("col", row)
+
+    def test_a_bidder_accepts_new_rules_with_their_next_pey(self):
+        old = {"name": "Eski Üye", "phone": "+905321112233", "email": "u8@example.com", "rules": 1}
+        L.DB.collection("auction_bidders").document("u8").set(old)
+        me = self.c.get(f"/auction/l/{self.lid}/me", headers=who("u8")).get_json()
+        self.assertEqual((me["me"]["profile"], me["name"]), (False, "Eski Üye"))
+        self.assertEqual(self.bid("u8", 50_000).status_code, 400)
+        self.assertEqual(self.bid("u8", 50_000, accept=True).status_code, 200)
+        self.assertTrue(self.c.get(f"/auction/l/{self.lid}/me", headers=who("u8")).get_json()["me"]["profile"])
+
+    def test_kdv(self):
+        self.assertEqual([R.with_kdv(n) for n in (10_000, 1, 37_500)], [12_000, 1, 45_000])
 
     def test_sellers_are_approved_before_their_works(self):
         me, boss = "member000009", who("boss", True)

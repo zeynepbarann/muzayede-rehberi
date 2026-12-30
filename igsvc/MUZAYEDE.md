@@ -22,8 +22,16 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
 - Bidders are shown as "Katılımcı 1, 2, …". Their name, phone and e-mail are seen only by admins.
 - The first pey asks for name, mobile number and acceptance of the rules. The phone number is **not** checked by SMS.
 - No payment on the site. At closing the admin sees the winner's details and marks the lot sold or unsold.
-- A work in an auction (status "auction") cannot be deleted until the lot is closed. An admin can still correct its
-  details, photos and videos; the open lot follows.
+- Amounts are without KDV. 20% KDV is added to the winning pey and paid by the buyer (`KDV`); the page shows pey, KDV and
+  total before a pey is given. 10% of the sale is taken from the seller (`SELLER_FEE`, only text so far: nothing is
+  charged by the site). Both are also in `template.html`, `index.html` and `l/index.html`: change them together.
+- `RULES` in `auction.py` is the version of the rules a bidder accepted. It is 2 since KDV was added, so everyone accepts
+  once more with their next pey.
+- Until the first pey the seller can correct a work in auction, take it off sale (it becomes a draft) or delete it, and an
+  admin can take any work off sale. After the first pey it stays until the lot closes; an admin can still correct its
+  details, photos and videos. The open lot follows.
+- A work sent from Koleksiyonum remembers it (`col`, seen by its seller alone): Koleksiyonum says "Açık artırmada", and once
+  the lot is marked sold the work moves to Satılanlar with its price the next time its owner opens Koleksiyonum.
 
 ## Before going live
 
@@ -61,7 +69,7 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
    No story is posted automatically. Comments need
    `instagram_manage_comments`. Stories and feed posts share Instagram’s ~50/day app publish limit.
 4. "Story görseli" / "Gönderi görseli" still download a picture for posting by hand if you want a link sticker.
-5. "Peyler ve kişiler" shows every pey and the bidders' contact details. After closing: "Satıldı" or "Satılmadı".
+5. "Peyler ve kişiler" shows every pey and the bidders' contact details. After closing, answer "Satış tamamlandı mı?" under **Hesabım → Satış**.
    The public lot page polls every few seconds so "Güncel pey" stays current without a reload.
 
 ## Trying it on this computer
