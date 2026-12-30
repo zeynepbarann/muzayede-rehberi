@@ -498,8 +498,11 @@ class Service(unittest.TestCase):
         self.assertEqual((lot["start_price"], lot["ends"], lot["status"], lot["owner"], lot["ig_media_id"]), (4000, ends, "live", "u1", "m1"))
         self.assertEqual(self.c.post(url, headers=who("boss", True), json=ok).status_code, 400)
         self.assertIn(lid, self.shown()[1])
-        # until the first pey the seller may correct it, take it off sale or delete it; after it, nothing
-        self.assertEqual(self.c.post("/market/listing", headers=h, json={"id": lid, "title": "Portre II"}).status_code, 200)
+        # in auction the seller changes nothing, an admin still can; until the first pey the seller may take it off sale or delete it
+        self.assertEqual(self.c.post("/market/listing", headers=h, json={"id": lid, "title": "Portre II"}).status_code, 400)
+        self.assertEqual(self.c.delete(f"/market/listing/{lid}/photo/p2", headers=h).status_code, 400)
+        self.assertEqual(self.c.post(f"/market/listing/{lid}/photo", headers=h, data=b"x").get_json()["error"][:7], "Bu eser")
+        self.assertEqual(self.c.post("/market/listing", headers=who("boss", True), json={"id": lid, "title": "Portre II"}).status_code, 200)
         self.assertEqual(self.c.get(f"/auction/l/{b['lot']}").get_json()["lot"]["art"]["title"], "Portre II")
         off = f"/market/listing/{lid}/withdraw"
         self.assertEqual(self.c.post(off, headers=who("u2")).status_code, 404)
@@ -627,9 +630,9 @@ class Service(unittest.TestCase):
         self.assertTrue(say(accept=False, price=40_000).get_json()["item"]["offer"]["declined"])
         self.assertEqual((self.status(lid), say(accept=True, price=40_000).status_code), ("pending", 400))
         ok(45_000)
-        doc.update({"offer": dict(doc.get().to_dict()["offer"], at=now - 5 * 86400, ends=now - 2 * 86400)})   # answered two days late
+        doc.update({"offer": dict(doc.get().to_dict()["offer"], at=now - 5 * 86400, ends=now - 2 * 86400 + 600)})   # answered two days late
         lot = L.DB.collection("auction_lots").document(say(accept=True, price=45_000).get_json()["lot"]).get().to_dict()
-        self.assertEqual((self.status(lid), lot["start_price"], lot["ends"], lot["by"]), ("auction", 45_000, now + 86400, "boss"))
+        self.assertEqual((self.status(lid), lot["start_price"], lot["ends"], lot["by"]), ("auction", 45_000, now + 86400 + 600, "boss"))
         self.assertIsNone(doc.get().to_dict()["offer"])
         pub = self.c.get(f"/market/l/{lid}", headers=who("u3")).get_json()["item"]
         self.assertFalse({"ask_price", "offer"} & set(pub))

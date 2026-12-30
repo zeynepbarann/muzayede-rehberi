@@ -4,10 +4,10 @@ No money moves through the site. The flow:
 
   0. A signed-in member who has given their phone and address applies to sell (POST /market/apply); an admin approves or
      rejects them. Until then they cannot prepare or send a work. Admins need no approval as sellers.
-  1. An approved seller prepares a work (from Koleksiyonum on the site) and sends it for approval (status "pending"). Members never choose a price or a time. Admins' own works go the same way.
+  1. An approved seller prepares a work (from Koleksiyonum on the site) and sends it for approval (status "pending"). They write the opening price they want, never the time. Admins' own works go the same way.
   2. An admin approves it with an opening price and a closing time, which opens the lot (auction.py), or sends it back
-     with a note (status "draft" again). While it waits, its seller cannot change it. In auction they can
-     correct it, take it off sale or delete it only until the first pey. An admin can change any work at any time, and
+     with a note (status "draft" again). While it waits, its seller cannot change it. In auction they cannot
+     either; they can take it off sale or delete it only until the first pey. An admin can change any work at any time, and
      take any off sale before its first pey. An open lot follows a change (sync_lot).
   3. The lot closes; an admin marks it sold or unsold (auction.py).
 
@@ -190,7 +190,7 @@ def register(app, member, db, bucket):
             can_sell(uid)
             if d.get("status") == "pending":
                 raise Bad("Eser onay bekliyor. Değiştirmek için önce isteği geri çekin.")
-            if d.get("status") == "sold" or d.get("status") == "auction" and (lot_of(lid) or {}).get("n"):
+            if d.get("status") in SHOWN:   # in auction, with peys or without, and sold
                 raise Bad("Bu eser artık değiştirilemez. Düzeltme için 16/22 ekibine yazın.")
         return ref, d
 
