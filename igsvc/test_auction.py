@@ -580,6 +580,13 @@ class Service(unittest.TestCase):
             self.assertEqual(self.c.post(f"/books/{b}/delete", headers=h).status_code, want)
         self.assertFalse(col.document("a" * 12).get().exists)
 
+    def test_a_lot_with_peys_cannot_be_cancelled(self):
+        self.bid("u1", 50_000, **FIRST)
+        r = self.c.post(f"/auction/admin/lot/{self.lid}/status", headers=who("boss", True), json={"status": "cancelled"})
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(self.fresh()["status"], "live")
+        self.assertEqual(L.DB.collection("market_listings").document(L.LISTING).get().to_dict()["status"], "auction")
+
     def test_an_admin_moves_the_closing_time_of_a_lot_with_peys(self):
         self.bid("u1", 50_000, **FIRST)
         lot, h = L.DB.collection("auction_lots").document(self.lid), who("boss", True)

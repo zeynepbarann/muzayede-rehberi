@@ -1999,6 +1999,7 @@ const fav=new Set(LS.get('mr_fav',[]));let cmp=[];let view='';
 const F0={q:'',site:'',artist:'',pmin:0,pmax:Infinity,ending:0,type:'',sort:'end',tags:[],tech:'',fav:false,lb:false};
 const F={...F0,tags:[]};let PAGE=60,shown=0,curList=[];
 const favArt=new Set(LS.get('mr_fav_art',[]));let AR=null;
+let FVB=LS.get('mr_fav_base',null)||{uid:LS.get('mr_fav_new',0)?'':LS.get('mr_acct_uid',''),fav:[...fav],art:[...favArt]};   /* see acctSync */
 const SET=Object.assign({start:false,desc:false,lbWifi:true},LS.get('mr_set',{}));const saveSet=()=>LS.set('mr_set',SET);
 let favTab='';   /* 'lb' = the archive catalogues of the favourite artists */
 const tip=t=>`<details class="tip"><summary aria-label="Açıklama" title="Açıklama">ⓘ</summary><span>${t}</span></details>`;
@@ -2027,8 +2028,8 @@ let favKeys=null;const fk=n=>akey(n);
 const favMap=()=>favKeys||(favKeys=new Map([...favArt].map(n=>[fk(n),n])));
 const isFav=n=>!!n&&favMap().has(fk(n));
 const favOf=l=>{if(!l.artist)return null;const m=favMap();return m.get(fk(l.artist))||(l.artist_raw&&m.get(fk(l.artist_raw)))||null};
-function toggleFavArt(n){const k=fk(n);if(!k)return;favMark();const on=isFav(n);if(on){[...favArt].forEach(x=>{if(fk(x)==k)favArt.delete(x)})}else favArt.add(n);saveFavArt();if(!$('pickM').classList.contains('open'))toast(on?`${n} favorilerden çıkarıldı`:`${n} favori sanatçılara eklendi`)}
-const saveFavArt=()=>{favKeys=null;LS.set('mr_fav_art',[...favArt]);acctDirty();document.querySelectorAll('[data-star]').forEach(b=>{const on=isFav(b.dataset.star);b.classList.toggle('on',on);if(b.classList.contains('star'))b.textContent=on?'♥':'♡'});favChanged()};
+function toggleFavArt(n){const k=fk(n);if(!k)return;const on=isFav(n);if(on){[...favArt].forEach(x=>{if(fk(x)==k)favArt.delete(x)})}else favArt.add(n);saveFavArt();if(!$('pickM').classList.contains('open'))toast(on?`${n} favorilerden çıkarıldı`:`${n} favori sanatçılara eklendi`)}
+const saveFavArt=()=>{favKeys=null;LS.set('mr_fav_art',[...favArt]);LS.set('mr_fav_base',FVB);acctDirty();document.querySelectorAll('[data-star]').forEach(b=>{const on=isFav(b.dataset.star);b.classList.toggle('on',on);if(b.classList.contains('star'))b.textContent=on?'♥':'♡'});favChanged()};
 const starBtn=n=>n?`<button type="button" class="star${isFav(n)?' on':''}" data-star="${esc(n)}" title="Favori sanatçı" aria-label="Favori sanatçı">${isFav(n)?'♥':'♡'}</button>`:'';
 /* "are you sure?" inside the page instead of the browser's confirm()/prompt(): web views inside other apps (and some
    Android browsers) show no such dialog and answer "no" at once, so nothing could be deleted there. ask(msg) → true/false;
@@ -2107,7 +2108,7 @@ const fwHas=x=>fav.has(x.key)||fwMap().has(x.key);
 const fwSnap=x=>{const c=(v,n)=>String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,n),o={k:x.key,a:c(x.artist,120),t:c([x.title,x.description].find(v=>v&&norm(v)!=norm(x.artist||''))||'',160),i:c((x.images&&x.images[0])||x.image,1500),y:c(x.year,24),m:c(x.tech,90),s:c(x.size,40),h:c(x.book?x.bookT:x.ig?(x.house||'')+' · Instagram':x.past?houseName(x.house||''):x.house,90),u:c(x.url,1500),d:Date.now()};Object.keys(o).forEach(k=>{if(o[k]==='')delete o[k]});return o};
 function fwToggle(x){const o=fwMap().get(x.key);if(o)fav.delete(o._s);else fav.add('w|'+JSON.stringify(fwSnap(x)));saveFav();return !o}
 const fwItem=o=>({key:o.k,artist:o.a||'',title:o.t||'',description:o.t||'',images:o.i?[o.i]:[],image:o.i||'',year:o.y||'',tech:o.m||'',size:o.s||'',house:o.h||'',url:o.u||'',lebriz:1,saved:1});
-const saveFav=()=>{fwIx=null;LS.set('mr_fav',[...fav]);updateFavBadge();acctDirty()};
+const saveFav=()=>{fwIx=null;LS.set('mr_fav',[...fav]);LS.set('mr_fav_base',FVB);updateFavBadge();acctDirty()};
 function updateFavBadge(){$('hFav').classList.toggle('has',fav.size>0)}
 function favChanged(){updateFavBadge();if(view!='fav')favDirty=true;if(view=='fav')renderFav();if(F.fav){if(view=='lots')render();else if(view=='past')pvRender();else if(view=='lb')lbRender();else if(view=='sat'&&satIsList())satPaintList()}}
 function fillTech(){if(!$('tech'))return;const cur=$('tech').value,seen=new Set();D.lots.forEach(l=>(l._tags||[]).forEach(x=>x.k=='tech'&&seen.add(x.v)));
@@ -2233,8 +2234,7 @@ const BKS_I='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke=
    (the work, or a way to build it), so archive and past-auction tiles need nothing extra until the heart is pressed */
 const HV=new Map(),HV_I='<svg width="17" height="17" viewBox="0 0 24 24" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.9-7.5-10.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.7c0 5.7-7.5 10.6-7.5 10.6z"/></svg>';
 const hv=(k,x)=>{if(!k)return'';HV.set(k,x);const on=fav.has(k)||fwMap().has(k);return `<span class="hv${on?' on':''}" role="button" tabindex="0" data-hv="${esc(k)}" title="Favorilerim" aria-label="Favorilerime ekle" aria-pressed="${on}">${HV_I}</span>`};
-const favMark=()=>{if(!ACCT||ACCTOK!==ACCT.uid)LS.set('mr_fav_new',1)};   /* chosen without an account: joined to it at the next sign-in */
-const hvSync=(k,on)=>{favMark();document.querySelectorAll(`[data-hv="${CSS.escape(k)}"],[data-fav="${CSS.escape(k)}"]`).forEach(b=>{b.classList.toggle('on',on);if(b.dataset.hv)b.setAttribute('aria-pressed',on)});}
+const hvSync=(k,on)=>{document.querySelectorAll(`[data-hv="${CSS.escape(k)}"],[data-fav="${CSS.escape(k)}"]`).forEach(b=>{b.classList.toggle('on',on);if(b.dataset.hv)b.setAttribute('aria-pressed',on)});}
 function hvToggle(k){let x=HV.get(k);if(typeof x=='function')x=x();if(!x)return;if(x.key!==k)x={...x,key:k};let on;if(fwLive(x)){fav.has(k)?fav.delete(k):fav.add(k);saveFav();on=fav.has(k)}else on=fwToggle(x);
  hvSync(k,on);if(view=='fav')renderFav();toast(on?'Favorilerinize eklendi':'Favorilerinizden çıkarıldı')}
 const hvGo=e=>{const b=e.target.closest&&e.target.closest('[data-hv]');if(!b||(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();hvToggle(b.dataset.hv)};
@@ -3607,13 +3607,21 @@ function acctPaint(){const u=ACCT;$('acctReset').hidden=!acctOob;$('acctOut').hi
 function acctView(){acctPaint();if(ACCT)roles(true);if(!acctBooted){acctBooted=true;acctBoot().catch(()=>acctSay('Giriş hizmetine ulaşılamadı. Yeniden deneyin.',true))}}
 const acctOpen=()=>{['acctMsg','acctMsg2','acctMsg3','acctMsg4','acctMsg5'].forEach(i=>acctSay('',0,i));if(view==='acct')acctView();else show('acct')};
 const acctClose=()=>{acctPaint();window.scrollTo({top:0})};
-/* the account copy of the favourites: on the first sign-in on a device both lists are joined, afterwards the account is the reference */
-/* nothing is saved to the account until its own list has arrived (ACCTOK), so an old list on this device cannot replace it */
-let ACCTOK='';
-async function acctPull(user){if(acctWaiting())return;const{f,db}=await fbLoad(),ref=f.doc(db,'users',user.uid),snap=await f.getDoc(ref),d=snap.exists()?snap.data():{},first=LS.get('mr_acct_uid','')!==user.uid||!!LS.get('mr_fav_new',0)||!snap.exists();
- const cf=d.fav||[],ca=d.art||[];acctQuiet=true;try{if(first){cf.forEach(k=>fav.add(k));ca.forEach(a=>favArt.add(a))}else{fav.clear();cf.forEach(k=>fav.add(k));favArt.clear();ca.forEach(a=>favArt.add(a))}if(SATFW)SATFW.forEach(i=>fav.add('sat|'+i));saveFav();saveFavArt()}finally{acctQuiet=false}
- ACCTOK=user.uid;LS.set('mr_acct_uid',user.uid);LS.set('mr_fav_new',0);satFwDraw();if(view==='fav')renderFav();if(first)acctPush()}
-async function acctPush(){if(!ACCT||acctWaiting()||ACCTOK!==ACCT.uid)return;try{const{f,db}=await fbLoad();await f.setDoc(f.doc(db,'users',ACCT.uid),{fav:[...fav].slice(0,5000),art:[...favArt].slice(0,2000),at:Date.now()})}catch(e){}}
+/* the account copy of the favourites. FVB is what this page and the account last agreed on; comparing with it tells a work or an
+   artist taken out here (it leaves the account too) from one added on another device (it comes here). Before each save the
+   account's list is read again, so an old list in another tab or on another phone never brings a removed one back. */
+const favJoin=(now,was,acc,k=x=>x)=>{const n=new Set(now.map(k)),w=new Set(was.map(k)),out=new Map();acc.forEach(x=>{const i=k(x);if((n.has(i)||!w.has(i))&&!out.has(i))out.set(i,x)});now.forEach(x=>{const i=k(x);if(!w.has(i)&&!out.has(i))out.set(i,x)});return[...out.values()]};
+const favJoin2=(now,was,acc)=>({fav:favJoin(now.fav,was.fav,acc.fav),art:favJoin(now.art,was.art,acc.art,fk)}),favSame=(a,b)=>['fav','art'].every(k=>a[k].length===b[k].length&&a[k].every(x=>b[k].includes(x)));
+let FVS=Promise.resolve();const acctSync=()=>FVS=FVS.catch(()=>{}).then(acctSync1);
+async function acctSync1(){const u=ACCT;if(!u||acctWaiting())return;const{f,db}=await fbLoad(),ref=f.doc(db,'users',u.uid);let mine,all;
+ await f.runTransaction(db,async t=>{const s=await t.get(ref),d=s.exists()?s.data():{},acc={fav:d.fav||[],art:d.art||[]};mine={fav:[...fav],art:[...favArt]};
+  all=favJoin2(mine,FVB.uid===u.uid?FVB:{fav:[],art:[]},acc);if(SATFW)all.fav=[...new Set([...all.fav,...[...SATFW].map(i=>'sat|'+i)])];all.fav=all.fav.slice(0,5000);all.art=all.art.slice(0,2000);
+  if(!s.exists()||!favSame(all,acc))t.set(ref,{...all,at:Date.now()})});
+ if(!ACCT||ACCT.uid!==u.uid)return;const now={fav:[...fav],art:[...favArt]},end=favJoin2(now,mine,all);   /* what was changed while it was being saved */
+ FVB={uid:u.uid,...all};LS.set('mr_acct_uid',u.uid);LS.set('mr_fav_new',0);
+ if(favSame(end,now))LS.set('mr_fav_base',FVB);else{acctQuiet=true;try{fav.clear();end.fav.forEach(x=>fav.add(x));favArt.clear();end.art.forEach(x=>favArt.add(x));saveFav();saveFavArt()}finally{acctQuiet=false}satFwDraw();if(view==='fav')renderFav()}
+ if(!favSame(end,all))acctDirty()}
+const acctPull=()=>acctSync(),acctPush=()=>acctSync().catch(()=>{});
 function acctDirty(){try{if(view==='acct')acctPaint();if(!ACCT||acctQuiet)return}catch(e){return}clearTimeout(acctT);acctT=setTimeout(acctPush,700)}
 const acctSend=async u=>{const{u:A}=await fbLoad();await A.sendEmailVerification(u,{url:'https://1622art.com/'})};
 /* the buttons in the verification and password emails come back here */
@@ -3890,7 +3898,7 @@ $('colEd').addEventListener('click',async e=>{const t=e.target.closest('button')
 $('colDel').onclick=async()=>{const it=COLED;if(!it||!it.id)return;if(!await ask('Bu eser, fotoğrafları ve belgeleriyle birlikte kalıcı olarak silinsin mi?'))return;try{await colApi('/col/item/'+it.id,{method:'DELETE'});COL.items=COL.items.filter(x=>x!==it);COLED=null;if(COLNAV){COLNAV=false;history.back()}else{pushNav('koleksiyonum');colListPaint()}}catch(e){$('colSaved').textContent=e.message}};
 $('colIn').onclick=()=>show('acct');
 function colReset(){COL=null;COLED=null;COLSEL=null;COLTAB='own';COLIMG.forEach(p=>p.then(u=>URL.revokeObjectURL(u)).catch(()=>{}));COLIMG.clear();if(view==='col')colView()}
-$('acctDel').onclick=async()=>{const me=ACCT;if(!me)return;const pw=acctPass(me);if(pw&&$('acctDelPw').hidden){$('acctDelPw').hidden=false;acctSay('Onaylamak için şifrenizi yazıp yeniden “Hesabımı sil”e dokunun.',false,'acctMsg5');$('acctDelCur').focus();return}if(!await ask('Hesabınız, favorileriniz ve koleksiyonunuz (fotoğraflar ve belgelerle) kalıcı olarak silinecek. Emin misiniz?'))return;try{const{f,db}=await fbLoad(),who=await acctProve(pw?$('acctDelCur').value:'');await colApi('/market/me',{method:'DELETE'});await colApi('/col',{method:'DELETE'});await f.deleteDoc(f.doc(db,'users',who.uid));await who.delete();LS.set('mr_acct_uid','');ACCT=null;$('acctDelPw').hidden=true;$('acctDelCur').value='';acctSay('',0,'acctMsg5');acctClose();toast('Hesabınız silindi')}catch(e){acctSay(acctErr(e),true,'acctMsg5')}};
+$('acctDel').onclick=async()=>{const me=ACCT;if(!me)return;const pw=acctPass(me);if(pw&&$('acctDelPw').hidden){$('acctDelPw').hidden=false;acctSay('Onaylamak için şifrenizi yazıp yeniden “Hesabımı sil”e dokunun.',false,'acctMsg5');$('acctDelCur').focus();return}if(!await ask('Hesabınız, favorileriniz ve koleksiyonunuz (fotoğraflar ve belgelerle) kalıcı olarak silinecek. Emin misiniz?'))return;try{const{f,db}=await fbLoad(),who=await acctProve(pw?$('acctDelCur').value:'');await colApi('/market/me',{method:'DELETE'});await colApi('/col',{method:'DELETE'});await f.deleteDoc(f.doc(db,'users',who.uid));await who.delete();LS.set('mr_acct_uid','');FVB={uid:'',fav:[],art:[]};LS.set('mr_fav_base',FVB);ACCT=null;$('acctDelPw').hidden=true;$('acctDelCur').value='';acctSay('',0,'acctMsg5');acctClose();toast('Hesabınız silindi')}catch(e){acctSay(acctErr(e),true,'acctMsg5')}};
 /* ---------- Açık artırma (igsvc/market.py): a member sends a work from Koleksiyonum for approval; an admin approves it with
    an opening price and a closing time, which starts its auction. No payment on the site. Routes: #satis (works in auction),
    #eser=<id> (one work's page on the site, what the cards open; admins change the work from there), #satis=<id> (links
@@ -3957,7 +3965,7 @@ async function satMine(){const id=ACCT&&ACCT.uid,d=await colApi('/auction/mine')
  /* works followed before the hearts became one, or on the pey page, join the favourites; and the other way round */
  const add=d.follows.filter(i=>!satFws(i));if(add.length){add.forEach(i=>fav.add('sat|'+i));saveFav()}favSat().filter(x=>!satClosed(x)&&!SATFW.has(x.id)).forEach(x=>satFollow(x.id,true));satFwDraw();return d}
 const satMineOnce=()=>{if(ACCT&&SATP&&!SATFW)satMine().catch(()=>{})};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-sat-fw]');if(!b)return;e.preventDefault();const id=b.dataset.satFw,on=!satFws(id);favMark();fav[on?'add':'delete']('sat|'+id);saveFav();satFwDraw();if(view==='fav')renderFav();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sat-fw]');if(!b)return;e.preventDefault();const id=b.dataset.satFw,on=!satFws(id);fav[on?'add':'delete']('sat|'+id);saveFav();satFwDraw();if(view==='fav')renderFav();
  toast(on?'Favorilerinize eklendi':'Favorilerinizden çıkarıldı');if(ACCT&&!acctWaiting())satFollow(id,on)});
 /* open a sale work's page from anywhere */
 function satShow(id){takeSpot();pushNav('eser='+id);show('sat',true)}

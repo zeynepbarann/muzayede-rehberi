@@ -33,8 +33,8 @@ seconds therefore costs no database reads.
                                           Open to anyone on purpose: it takes nothing and can only send what is due, once.
   DELETE /market/me (account deletion) also removes the person's bidder record; refused while they lead an open lot.
 
-withdraw_listing(listing_id, force): a work nobody gave a pey for leaves its auction (market.py, the seller or an admin);
-force: an admin deletes the work, so its auction is cancelled whatever its peys.
+withdraw_listing(listing_id): a work nobody gave a pey for leaves its auction (market.py, the seller or an admin);
+with a pey nobody can delete the work or cancel its auction, admins neither, until an admin decides the sale.
 open_from_listing(listing_id, listing_dict, by_uid, start_price, ends) — used by market.py when an admin
 approves a work. No Instagram publish. sync_from_listing(listing_id, listing_dict): an open lot takes a change to its work.
 """
@@ -652,7 +652,18 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             upd, back = {"status": "unsold"}, "withdrawn"
         else:
             raise Bad("Bu lot için bu işlem yapılamaz.")
-        ref.update(dict(upd, updated=now))
+        if want == "cancelled":
+            def run(tx):   # decided together with the peys: one that arrives at the same moment keeps the lot open
+                x = ref.get(transaction=tx).to_dict()
+                if x.get("status") != "live":
+                    raise Bad("Bu lot için bu işlem yapılamaz.")
+                if x.get("n") or x.get("leader"):
+                    raise Bad("Bu esere pey verildi; açık artırma iptal edilemez.")
+                tx.update(ref, dict(upd, updated=now))
+
+            transactional(run)(db().transaction())
+        else:
+            ref.update(dict(upd, updated=now))
         lref = listings().document(d.get("listing") or "-")
         l = lref.get().to_dict()
         if l and l.get("status") in ("auction", "sold", "withdrawn"):
