@@ -12,9 +12,12 @@ job has not read yet (a book published today) is read and added here at once (ad
 state/vis/new-*.bin until the job has it. The pictures' spots are kept in state/spots (match.SPOTS): the job fills them
 in for the books, and a picture checked here for the first time is added.
 
+  POST /sale {"img", "pics": ["<listing>/<photo>", …]}   the works sold on the site: the photo is compared with their
+             public pictures point by point  →  {"hits": [{"p", "v"}]}, only the same work, best first
+
   POST /learn {"keys": [...]}   a book was just published: read its pictures now, before anyone searches it
 """
-import base64, binascii, collections, concurrent.futures as cf, hashlib, os, re, threading, time
+import base64, binascii, collections, concurrent.futures as cf, hashlib, os, re, threading, time, urllib.request
 
 import numpy as np
 from flask import Flask, jsonify, request
@@ -29,6 +32,8 @@ TOP = 40
 FIRST = 20   # how many of the closest pictures get the point-by-point check at first
 CHECK = 120  # … and in the wider look (a small painting in a room photo can rank ~80th by likeness)
 HEX = re.compile(r"[0-9a-f]{16}").fullmatch
+PIC = re.compile(r"[0-9a-f]{16}/[0-9a-f]{8,32}").fullmatch
+MARKET = os.environ.get("MARKET", "https://ig-1622-936085250839.europe-west3.run.app/market/img/")
 app = Flask(__name__)
 IDX = {"keys": [], "pos": {}, "m": np.zeros((0, vis.DIM), np.float32), "sig": None, "at": 0}
 _lock = threading.Lock()
@@ -247,6 +252,47 @@ def search():
     top.sort(key=lambda i: (-(ag.get(i, 0) >= match.SURE), -ag.get(i, 0) if ag.get(i, 0) >= match.SURE else 0, -s[i]))
     hits = [{"k": keys[i], "s": round(float(s[i]), 4), **({"v": ag[i]} if i in ag else {}), **({"same": True} if ag.get(i, 0) >= match.SURE else {})} for i in top[:TOP]]
     return jsonify(hits=hits, sure=bool(hits) and hits[0].get("v", 0) >= match.SURE, n=len(keys))
+
+
+def sale_spots(p):
+    """A sale picture's spots, from its public address; None when it cannot be read (then asked again next time)."""
+    with _flock:
+        if p in _feat:
+            _feat.move_to_end(p)
+            return _feat[p]
+    try:
+        with urllib.request.urlopen(MARKET + p, timeout=20) as r:
+            f = match.features(vis.open_rgb(r.read(20_000_000), draft=900), 900)
+    except Exception as e:
+        print("sale picture not read:", p, e, flush=True)
+        return None
+    with _flock:
+        _feat[p] = f
+        while len(_feat) > 1500:
+            _feat.popitem(last=False)
+    return f
+
+
+@app.route("/sale", methods=["OPTIONS", "POST"])
+def sale():
+    if request.method == "OPTIONS":
+        return "", 204
+    d = request.get_json(silent=True) or {}
+    try:
+        data = base64.b64decode(str(d.get("img", "")).split(",")[-1], validate=True)
+        if not 2000 < len(data) < 6_000_000:
+            raise ValueError
+        f = match.features(vis.open_rgb(data, draft=1200))
+    except (binascii.Error, ValueError, OSError):
+        return jsonify(error="Görsel okunamadı. Başka bir görsel deneyin."), 400
+    pics = d.get("pics")
+    pics = [p for p in (pics if isinstance(pics, list) else [])[:1000] if isinstance(p, str) and PIC(p)]
+
+    def one(p):
+        g = sale_spots(p)
+        return match.agree(f, g) if g is not None else 0
+    hits = [{"p": p, "v": int(v)} for p, v in zip(pics, _pool.map(one, pics)) if v >= match.SURE]
+    return jsonify(hits=sorted(hits, key=lambda h: -h["v"]))
 
 
 @app.route("/learn", methods=["OPTIONS", "POST"])

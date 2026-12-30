@@ -35,7 +35,7 @@ offers (account deletion).
   GET    /market/vid/<lid>/<vid>         a video, public like the photos; answers Range requests
   POST   /market/listing/<lid>/status    {status: pending | draft}: ask for approval, or take the request back
   POST   /market/listing/<lid>/withdraw  off sale and a draft again, before the first pey (its seller, or an admin)
-  DELETE /market/listing/<lid>           its seller; a work in auction only before the first pey
+  DELETE /market/listing/<lid>           its seller, in auction only before the first pey; an admin any work, at any time
   GET    /market/admin                   sellers (admins)
   GET    /market/admin/listings          every work of every seller, drafts included, and who has applied to sell (admins)
   POST   /market/admin/approve/<lid>     {start_price, ends}: approve a waiting work, which opens its lot (admins)
@@ -666,9 +666,10 @@ def register(app, member, db, bucket):
     @app.delete("/market/listing/<lid>")
     def market_delete(lid):
         uid = member(None)
-        ref, cur = own_listing(uid, lid)
+        adm = _is_admin()
+        ref, cur = listing(lid) if adm else own_listing(uid, lid)
         if cur.get("status") == "auction":
-            _hooks["withdraw"](lid)   # refuses once there is a pey
+            _hooks["withdraw"](lid, adm)   # refuses a seller once there is a pey
         drop_listing(lid, cur, ref)
         return jsonify(ok=True)
 

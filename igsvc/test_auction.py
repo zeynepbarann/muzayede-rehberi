@@ -510,6 +510,13 @@ class Service(unittest.TestCase):
         self.assertEqual(self.status(lid), "auction")
         self.assertEqual(self.c.post("/market/listing", headers=h, json={"id": lid, "title": "X"}).status_code, 400)
         self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=h).status_code, 400)
+        self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=who("u2")).status_code, 404)
+        # an admin deletes any work, also with peys: its auction is cancelled, the peys stay on record
+        self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=who("boss", True)).status_code, 200)
+        self.assertFalse(L.DB.collection("market_listings").document(lid).get().exists)
+        self.assertEqual(L.DB.collection("auction_lots").document(b["lot"]).get().to_dict()["status"], "cancelled")
+        self.assertEqual([p["state"] for p in self.c.get("/auction/mine", headers=who("u3")).get_json()["peys"]], ["off"])
+        self.assertEqual(self.c.post(f"/auction/l/{b['lot']}/bid", headers=who("u2"), json=dict(FIRST, amount=9000, kind="single")).status_code, 400)
 
     def test_a_work_without_a_pey_leaves_its_auction(self):
         lots = L.DB.collection("auction_lots")
@@ -521,7 +528,7 @@ class Service(unittest.TestCase):
         h, lid = self.ask()
         self.c.post(f"/market/listing/{lid}/status", headers=h, json={"status": "pending"})
         lot = self.c.post(f"/market/admin/approve/{lid}", headers=who("boss", True), json={"start_price": 1000, "ends": int(time.time()) + 3600}).get_json()["lot"]
-        self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=who("boss", True)).status_code, 404)   # only its seller deletes
+        self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=who("u2")).status_code, 404)
         self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=h).status_code, 200)
         self.assertFalse(L.DB.collection("market_listings").document(lid).get().exists)
         self.assertEqual(lots.document(lot).get().to_dict()["status"], "cancelled")

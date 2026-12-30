@@ -33,7 +33,8 @@ seconds therefore costs no database reads.
                                           Open to anyone on purpose: it takes nothing and can only send what is due, once.
   DELETE /market/me (account deletion) also removes the person's bidder record; refused while they lead an open lot.
 
-withdraw_listing(listing_id): a work nobody gave a pey for leaves its auction (market.py, the seller or an admin).
+withdraw_listing(listing_id, force): a work nobody gave a pey for leaves its auction (market.py, the seller or an admin);
+force: an admin deletes the work, so its auction is cancelled whatever its peys.
 open_from_listing(listing_id, listing_dict, by_uid, start_price, ends) — used by market.py when an admin
 approves a work. No Instagram publish. sync_from_listing(listing_id, listing_dict): an open lot takes a change to its work.
 """
@@ -560,8 +561,8 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
                                          "videos": l.get("videos") or [], "extra": l.get("extra") or []})
             changed(lid)
 
-    def withdraw(listing_id):
-        """The work leaves its auction, only while nobody has given a pey. Decided in one transaction, so a pey that
+    def withdraw(listing_id, force=False):
+        """The work leaves its auction, only while nobody has given a pey (or force). Decided in one transaction, so a pey that
         arrives at the same moment either comes first (and the work stays) or finds the lot closed."""
         rows = [x.id for x in lots().where("listing", "==", listing_id).stream() if x.to_dict().get("status") in ("live", "ended")]
         for lid in rows:
@@ -571,7 +572,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
                 d = ref.get(transaction=tx).to_dict()
                 if d.get("status") not in ("live", "ended"):
                     return
-                if d.get("n") or d.get("leader"):
+                if not force and (d.get("n") or d.get("leader")):
                     raise Bad("Bu esere pey verildi; artık satıştan kaldırılamaz.")
                 now = int(time.time())
                 tx.update(ref, {"status": "cancelled", "closed": now, "updated": now})
