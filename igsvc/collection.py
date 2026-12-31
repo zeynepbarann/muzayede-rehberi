@@ -33,6 +33,10 @@ TEXT = {  # field: longest length kept
     # a work that was sold stays in the account, under Satılanlar; everything about the sale is optional and private
     "sold": 1, "sold_date": 10, "sold_price": 40, "sold_currency": 8, "sold_to": 200,
 }
+class Locked(Exception):
+    pass
+
+
 class Missing(Exception):
     pass
 
@@ -115,6 +119,19 @@ def register(app, member, db, bucket):
     def out(iid, d):
         return dict(d, id=iid)
 
+    def free(uid, iid, sale=None):
+        """A work in auction or sold there keeps its record as it was: no change, no photo or document, no deletion. Only the sale itself
+        (sale: the fields being written) is noted once, when the auction has sold it."""
+        st = {x.to_dict().get("status") for x in db().collection("market_listings").where("col", "==", iid).stream() if x.to_dict().get("uid") == uid}
+        if "auction" in st:
+            raise Locked("Bu eser açık artırmada; bilgileri, fotoğrafları ve belgeleri değiştirilemez.")
+        if "sold" in st and not sale:
+            raise Locked("Bu eser açık artırmada satıldı; artık değiştirilemez.")
+
+    @app.errorhandler(Locked)
+    def locked(e):
+        return jsonify(error=str(e)), 400
+
     @app.errorhandler(Missing)
     def missing(e):
         return jsonify(error="Bu eser bulunamadı."), 404
@@ -178,6 +195,7 @@ def register(app, member, db, bucket):
         f = _clean(d)
         if d.get("id"):
             ref, cur = own(uid, d["id"])
+            free(uid, ref.id, sale=not cur.get("sold") and "photo_order" not in d and all(k.startswith("sold") for k in f))
             if isinstance(d.get("photo_order"), list):   # reorder photos; the first is the cover
                 by = {p["id"]: p for p in cur.get("photos", [])}
                 order = [by.pop(x) for x in d["photo_order"] if x in by]
@@ -207,6 +225,7 @@ def register(app, member, db, bucket):
     def col_delete(iid):
         uid = member(None)
         ref, cur = own(uid, iid)
+        free(uid, iid)
         for b in bucket().list_blobs(prefix=f"col/{uid}/{iid}/"):
             b.delete()
         ref.delete()
@@ -216,6 +235,7 @@ def register(app, member, db, bucket):
     def col_upload(iid):
         uid = member(None)
         ref, cur = own(uid, iid)
+        free(uid, iid)
         kind = request.args.get("kind")
         if kind not in ("photo", "doc"):
             return jsonify(error="Dosya türü anlaşılamadı."), 400
@@ -276,6 +296,7 @@ def register(app, member, db, bucket):
     def col_unfile(iid, fid):
         uid = member(None)
         ref, cur = own(uid, iid)
+        free(uid, iid)
         field, entry, ext = find(cur, fid)
         for name in ([f"{fid}.jpg", f"{fid}.t.jpg"] if field == "photos" else [f"{fid}.{ext}"]):
             b = bucket().blob(f"col/{uid}/{iid}/{name}")

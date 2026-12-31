@@ -27,15 +27,13 @@ seconds therefore costs no database reads.
   GET    /auction/admin                   admins: every lot
   GET    /auction/admin/lot/<id>          admins: one lot with every pey and the bidders' contact details
   POST   /auction/admin/lot               admins: open a lot {listing, no, start_price, starts, ends, …} or change one {id, …}
-  POST   /auction/admin/lot/<id>/status   admins: {status: cancelled | sold | unsold}
   GET    /auction/mine                    the signed-in visitor's own page: works they follow and every lot they gave a pey in
   POST   /auction/follow/<listing>        {on: true | false}: follow a work (the heart), or stop
   POST   /auction/remind                  a timed job: the "closes within the hour" e-mail to a lot's followers, once a lot.
                                           Open to anyone on purpose: it takes nothing and can only send what is due, once.
   DELETE /market/me (account deletion) also removes the person's bidder record; refused while they lead an open lot.
 
-withdraw_listing(listing_id): a work nobody gave a pey for leaves its auction (market.py, the seller or an admin);
-with a pey nobody can delete the work or cancel its auction, admins neither, until an admin decides the sale.
+An auction that has started is binding: nobody edits, closes, cancels or deletes it, admins neither, with a pey or without.
 open_from_listing(listing_id, listing_dict, by_uid, start_price, ends) — used by market.py when an admin
 approves a work. No Instagram publish. sync_from_listing(listing_id, listing_dict): an open lot takes a change to its work.
 """
@@ -61,7 +59,6 @@ RULES = 2   # the version of the rules a bidder accepted; 2: %20 KDV is added to
 _hooks = {"on_lot_open": None, "on_pey": None}
 # Filled by register(): market.py calls this when a seller starts an auction.
 open_from_listing = None
-withdraw_listing = None
 sync_from_listing = None
 lot_list = None   # filled by register(): the kept list of lots, for the current pey on the selling page (market.py)
 
@@ -586,27 +583,8 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
                                          "videos": l.get("videos") or [], "extra": l.get("extra") or []})
             changed(lid)
 
-    def withdraw(listing_id):
-        """The work leaves its auction, only while nobody has given a pey; that holds for admins too. Decided in one transaction, so a pey that
-        arrives at the same moment either comes first (and the work stays) or finds the lot closed."""
-        rows = [x.id for x in lots().where("listing", "==", listing_id).stream() if x.to_dict().get("status") in ("live", "ended")]
-        for lid in rows:
-            ref = ref_of(lid)
-
-            def run(tx):
-                d = ref.get(transaction=tx).to_dict()
-                if d.get("status") not in ("live", "ended"):
-                    return
-                if d.get("n") or d.get("leader"):
-                    raise Bad("Bu esere pey verildi; satış tamamlanana kadar kaldırılamaz ve silinemez.")
-                now = int(time.time())
-                tx.update(ref, {"status": "cancelled", "closed": now, "updated": now})
-
-            transactional(run)(db().transaction())
-            changed(lid)
-
-    global open_from_listing, sync_from_listing, withdraw_listing, settle_lots
-    open_from_listing, sync_from_listing, withdraw_listing, settle_lots = open_sale, sync, withdraw, settle
+    global open_from_listing, sync_from_listing, settle_lots
+    open_from_listing, sync_from_listing, settle_lots = open_sale, sync, settle
 
     @app.post("/auction/admin/lot")
     def auction_admin_save():
@@ -637,12 +615,9 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             cur = snap.to_dict()
             if cur.get("status") != "live" or over(cur):
                 raise Bad("Kapanmış bir lot değiştirilemez.")
-            if any(k in upd and upd[k] != cur.get(k) for k in ("no", "start_price", "starts", "commission", "books", "past")):
-                raise Bad("Açık artırmadaki eserde yalnızca kapanış zamanı değiştirilebilir.")
-            new = dict(cur, **upd)
-            check(new, now)
-            if new["ends"] != cur.get("ends"):
-                upd["reminded"] = None   # followers are reminded again before the new closing time
+            if any(k in upd and upd[k] != cur.get(k) for k in ("no", "starts", "ends", "start_price", "commission", "books", "past")):
+                raise Bad("Açık artırma başladı; fiyatı, kapanış zamanı ve bilgileri değiştirilemez.")
+            new = dict(cur, **upd)   # only the link of its Instagram post is still written here
             ref.update(upd)
             changed(d["id"])
             return jsonify(lot=public(d["id"], new))
@@ -658,39 +633,6 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         # Manual "Lotu aç" may still ask Instagram to share; approving on the site never does.
         lid, doc = create_lot(lst, l, uid, upd, ig_share=bool(d.get("ig_share")), copy_ig=False)
         return jsonify(lot=public(lid, doc))
-
-    @app.post("/auction/admin/lot/<lid>/status")
-    def auction_admin_status(lid):
-        member("admin")
-        want = (request.get_json(silent=True) or {}).get("status")
-        ref = ref_of(lid)
-        snap = ref.get()
-        if not snap.exists:
-            raise Gone
-        d = snap.to_dict()
-        if over(d):
-            d = close(lid)
-        now = int(time.time())
-        if want == "cancelled" and d.get("status") == "live":
-            upd, back = {"status": "cancelled", "closed": now}, d.get("listing_was") or "withdrawn"
-        else:   # sold or unsold is decided by the peys alone, at the closing time (close)
-            raise Bad("Bu lot için bu işlem yapılamaz.")
-
-        def run(tx):   # decided together with the peys: one that arrives at the same moment keeps the lot open
-            x = ref.get(transaction=tx).to_dict()
-            if x.get("status") != "live":
-                raise Bad("Bu lot için bu işlem yapılamaz.")
-            if x.get("n") or x.get("leader"):
-                raise Bad("Bu esere pey verildi; açık artırma iptal edilemez.")
-            tx.update(ref, dict(upd, updated=now))
-
-        transactional(run)(db().transaction())
-        lref = listings().document(d.get("listing") or "-")
-        l = lref.get().to_dict()
-        if l and l.get("status") == "auction":
-            lref.update({"status": back, "updated": now})
-        changed(lid)
-        return jsonify(lot=public(lid, dict(d, **upd)))
 
     # ---------- account deletion (DELETE /market/me, which the site already calls): the bidder record goes too
     @app.before_request

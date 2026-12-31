@@ -1067,8 +1067,7 @@ ig_muzayede.register(
 import auction  # Müzayede: lots the site puts up for bidding, reached from Instagram (l/index.html)
 auction.register(app, member, db, bucket, hooks={
     "on_lot_open": ig_muzayede.on_lot_open, "on_pey": ig_muzayede.on_pey})
-market.set_hooks(settle=auction.settle_lots, open_lot=auction.open_from_listing, lots=auction.lot_list, sync_lot=auction.sync_from_listing,
-                 withdraw=auction.withdraw_listing)
+market.set_hooks(settle=auction.settle_lots, open_lot=auction.open_from_listing, lots=auction.lot_list, sync_lot=auction.sync_from_listing)
 
 
 @app.get("/")

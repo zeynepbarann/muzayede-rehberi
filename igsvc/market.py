@@ -35,8 +35,7 @@ offers (account deletion).
   GET    /market/vid/<lid>/<vid>         a video, public like the photos; answers Range requests
   POST   /market/listing/<lid>/status    {status: pending | draft}: ask for approval, or take the request back
   POST   /market/listing/<lid>/offer     {accept, price}: the seller answers the opening price an admin offered (below)
-  POST   /market/listing/<lid>/withdraw  off sale and a draft again, before the first pey (its seller, or an admin)
-  DELETE /market/listing/<lid>           its seller or an admin; in auction only before the first pey
+  DELETE /market/listing/<lid>           its seller or an admin; never once its auction has started
   GET    /market/admin                   sellers (admins)
   GET    /market/admin/members           everyone with an account (admins)
   GET    /market/admin/listings          every work of every seller, drafts included, and who has applied to sell (admins)
@@ -72,8 +71,7 @@ SELLER_STATES = ("pending", "verified", "rejected", "suspended")
 # Wired from main.py / auction_local.py after auction.register.
 # open_lot(): auction.open_sale; lots(): the auction's own list, for the current pey; sync_lot(): the open lot takes the work's changes;
 # (needs_word below: whether a price needs the seller's word first)
-# withdraw(): closes the open lot of a work without a pey
-_hooks = {"open_lot": None, "lots": None, "sync_lot": None, "withdraw": None, "settle": None}
+_hooks = {"open_lot": None, "lots": None, "sync_lot": None, "settle": None}
 list_old = lambda: None   # set in register(): the list everyone reads is worked out again (auction.py calls it when a lot closes)
 SHOWN = ("auction", "sold")                        # what everyone sees
 LOT_PRICES = ("cur", "start_price", "n", "bids")   # for signed-in members only
@@ -210,7 +208,7 @@ def register(app, member, db, bucket):
     def not_in_auction(d):
         """A work in auction keeps its place until the lot is closed."""
         if d.get("status") == "auction":
-            raise Bad("Bu eser açık artırmada. Açık artırma kapanmadan silinemez ya da durumu değiştirilemez.")
+            raise Bad("Bu eser açık artırmada. Başlayan açık artırma bağlayıcıdır; kapatılamaz, geri çekilemez ve silinemez.")
 
     def public(lid, d):
         out = dict({k: d[k] for k in PUBLIC if k in d}, id=lid)
@@ -728,24 +726,14 @@ def register(app, member, db, bucket):
         ref.update({"offer": dict(o, declined=now), "updated": now})
         return jsonify(item=mine(lid, dict(cur, offer=dict(o, declined=now))))
 
-    @app.post("/market/listing/<lid>/withdraw")
-    def market_withdraw(lid):
-        uid = member(None)
-        ref, cur = listing(lid) if _is_admin() else own_listing(uid, lid)
-        if cur.get("status") != "auction":
-            raise Bad("Bu eser açık artırmada değil.")
-        _hooks["withdraw"](lid)
-        upd = {"status": "draft", "note": "", "updated": int(time.time())}
-        ref.update(upd)
-        return jsonify(item=mine(lid, dict(cur, **upd)))
-
     @app.delete("/market/listing/<lid>")
     def market_delete(lid):
         uid = member(None)
         adm = _is_admin()
         ref, cur = listing(lid) if adm else own_listing(uid, lid)
-        if cur.get("status") == "auction":
-            _hooks["withdraw"](lid)   # refuses everyone, admins too, once there is a pey and until the sale is decided
+        not_in_auction(cur)   # an auction that has started is binding: nobody closes or deletes it, admins neither
+        if cur.get("status") == "sold":
+            raise Bad("Açık artırmada satılan eser silinemez.")
         drop_listing(lid, cur, ref)
         return jsonify(ok=True)
 
@@ -859,7 +847,9 @@ def register(app, member, db, bucket):
     @app.post("/market/admin/deal/<lid>")
     def market_admin_deal(lid):
         member("admin")
-        ref, _ = listing(lid)
+        ref, cur = listing(lid)
+        if cur.get("status") in SHOWN:
+            raise Bad("Açık artırma başladıktan sonra etiket değiştirilemez.")
         on = (request.get_json(silent=True) or {}).get("on") is True
         ref.update({"deal": on})
         return jsonify(ok=True, deal=on)
