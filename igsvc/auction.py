@@ -33,7 +33,8 @@ seconds therefore costs no database reads.
                                           Open to anyone on purpose: it takes nothing and can only send what is due, once.
   DELETE /market/me (account deletion) also removes the person's bidder record; refused while they lead an open lot.
 
-An auction that has started is binding: nobody edits, closes, cancels or deletes it, admins neither, with a pey or without.
+An auction that has started is binding: nobody edits, cancels or deletes it, admins neither, with a pey or without;
+an admin may only move its closing time.
 open_from_listing(listing_id, listing_dict, by_uid, start_price, ends) — used by market.py when an admin
 approves a work. No Instagram publish. sync_from_listing(listing_id, listing_dict): an open lot takes a change to its work.
 """
@@ -615,9 +616,12 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             cur = snap.to_dict()
             if cur.get("status") != "live" or over(cur):
                 raise Bad("Kapanmış bir lot değiştirilemez.")
-            if any(k in upd and upd[k] != cur.get(k) for k in ("no", "starts", "ends", "start_price", "commission", "books", "past")):
-                raise Bad("Açık artırma başladı; fiyatı, kapanış zamanı ve bilgileri değiştirilemez.")
-            new = dict(cur, **upd)   # only the link of its Instagram post is still written here
+            if any(k in upd and upd[k] != cur.get(k) for k in ("no", "starts", "start_price", "commission", "books", "past")):
+                raise Bad("Açık artırma başladı; yalnızca kapanış zamanı değiştirilebilir.")
+            new = dict(cur, **upd)   # the closing time, and the link of its Instagram post
+            check(new, now)
+            if new["ends"] != cur.get("ends"):
+                upd["reminded"] = None   # followers are reminded again before the new closing time
             ref.update(upd)
             changed(d["id"])
             return jsonify(lot=public(d["id"], new))

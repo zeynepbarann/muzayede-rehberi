@@ -248,7 +248,7 @@ class Service(unittest.TestCase):
         self.assertEqual(self.c.post("/auction/admin/lot", headers=h, json={"id": self.lid, "ends": int(time.time()) - 5}).status_code, 400)
         self.bid("u1", 50_000, **FIRST)
         self.assertEqual(self.c.post("/auction/admin/lot", headers=h, json={"id": self.lid, "start_price": 10}).status_code, 400)
-        self.assertEqual(self.c.post("/auction/admin/lot", headers=h, json={"id": self.lid, "ends": int(time.time()) + 7200}).status_code, 400)
+        self.assertEqual(self.c.post("/auction/admin/lot", headers=h, json={"id": self.lid, "ends": int(time.time()) + 7200}).status_code, 200)
         self.assertEqual(self.c.post("/auction/admin/lot", headers=h, json={"id": self.lid, "ig_url": "https://www.instagram.com/p/Abc123/"}).status_code, 200)
 
     def test_videos_and_own_details(self):
@@ -651,6 +651,18 @@ class Service(unittest.TestCase):
         rows = {r["uid"] for r in self.c.get("/market/admin/members", headers=who("boss", True)).get_json()["members"]}
         self.assertNotIn("u5", rows)
 
+    def test_a_new_account_shows_before_its_email_is_confirmed(self):
+        new, boss = {"Authorization": "Bearer dev:u6:new"}, who("boss", True)
+        row = lambda: {r["uid"]: r for r in self.c.get("/market/admin/members", headers=boss).get_json()["members"]}.get("u6")
+        self.assertEqual(self.c.post("/market/hello").status_code, 403)
+        self.assertEqual(self.c.post("/market/hello?since=1700000100", headers=new).status_code, 200)
+        self.assertEqual((row()["email"], row()["first"], row()["unconfirmed"]), ("u6@example.com", 1_700_000_100, True))
+        for path in ("/market/me", "/market/admin/members"):       # it opens nothing
+            self.assertEqual(self.c.get(path, headers=new).status_code, 403)
+        self.assertFalse(self.c.get("/market", headers=new).get_json()["prices"])
+        self.assertEqual(self.c.post("/market/hello", headers=who("u6")).status_code, 200)
+        self.assertEqual((row()["first"], row()["unconfirmed"]), (1_700_000_100, False))
+
     def test_a_book_row_holds_one_artist(self):
         import booklist
         rows = booklist.rows_of([{"artist": a, "title": str(i), "year": i} for a, n in (("B", 1), ("A", 4), ("C", 3)) for i in range(n)])
@@ -743,8 +755,13 @@ class Service(unittest.TestCase):
         self.assertEqual(doc.get().to_dict(), was)
         lot = lambda **k: self.c.post("/auction/admin/lot", headers=h, json=dict(k, id=self.lid)).status_code
         self.assertEqual((lot(start_price=900_000), lot(no="99"), lot(commission=5), lot(books=[{"id": "b", "t": "x"}])), (400,) * 4)
-        ends = self.fresh()["ends"]
-        self.assertEqual((lot(ends=ends + 7200), self.fresh()["ends"]), (400, ends))   # the closing time neither
+        L.DB.collection("auction_lots").document(self.lid).update({"reminded": 5})
+        self.bid("u1", 50_000, **FIRST)
+        for ends in (int(time.time()) + 5 * 86400, int(time.time()) + 900):   # only the closing time moves, by an admin: later, and sooner
+            self.assertEqual((lot(ends=ends), self.fresh()["ends"]), (200, ends))
+        self.assertFalse(L.DB.collection("auction_lots").document(self.lid).get().to_dict()["reminded"])
+        self.assertEqual((lot(ends=int(time.time()) - 5), lot(ends=ends, start_price=5)), (400, 400))
+        self.assertEqual(self.c.post("/auction/admin/lot", headers=who("u1"), json={"id": self.lid, "ends": ends + 60}).status_code, 403)
         self.assertEqual(self.c.post(f"/market/admin/deal/{L.LISTING}", headers=h, json={"on": True}).status_code, 400)
 
     def test_the_collection_record_is_locked_with_its_auction(self):

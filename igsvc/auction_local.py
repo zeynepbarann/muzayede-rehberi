@@ -160,13 +160,16 @@ class Denied(Exception):
     pass
 
 
-def member(role="ig"):
+def member(role="ig", unconfirmed=False):
     h = request.headers.get("Authorization", "")
     if not h.startswith("Bearer dev:"):
         raise Denied("Giriş yapın.")
     uid, _, flag = h[11:].partition(":")
     if role and flag != "admin":
         raise Denied("Bu özellik hesabınız için açık değil.")
+    if flag == "new" and not unconfirmed:   # signed up, e-mail not confirmed yet
+        raise Denied("Önce e-posta adresinizi doğrulayın.")
+    request.environ["member_unconfirmed"] = flag == "new"
     request.environ["member_email"] = uid + "@example.com"
     request.environ["member_admin"] = flag == "admin"
     return uid

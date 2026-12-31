@@ -45,6 +45,7 @@ offers (account deletion).
   POST   /market/admin/return/<lid>      {note}: send it back to its seller (admins)
   POST   /market/admin/deal/<lid>        {on}: mark a work as "Fırsat eseri", a tag on its card (admins)
   POST   /market/admin/seller/<uid>      {status?, plan?, note?} (admins)
+  POST   /market/hello                   notes a new account for the admins' member list, also before its e-mail is confirmed
   DELETE /market/me
 """
 import datetime, io, re, secrets, time
@@ -357,11 +358,28 @@ def register(app, member, db, bucket):
         if met_on.get(uid) == now // 86400:
             return
         since = request.args.get("since", "")      # when the account was opened, as their sign-in says
-        d = {"email": request.environ.get("member_email", ""), "admin": _is_admin(), "last": now}
+        d = {"email": request.environ.get("member_email", ""), "admin": _is_admin(), "last": now, "unconfirmed": False}
         if since.isdigit() and 1_600_000_000 < int(since) <= now + 300:
             d["first"] = int(since)
         db().collection("market_seen").document(uid).set(d, merge=True)
         met_on[uid] = now // 86400
+
+    @app.post("/market/hello")
+    def market_hello():
+        """Someone signed up. Until their e-mail is confirmed this only puts them on the admins' member list, marked so; it opens nothing."""
+        uid = member(None, unconfirmed=True)
+        if not request.environ.get("member_unconfirmed"):
+            met_on.pop(uid, None)   # just confirmed: noted now, not tomorrow
+            met(uid)
+            return jsonify(ok=True)
+        ref, now, since = db().collection("market_seen").document(uid), int(time.time()), request.args.get("since", "")
+        old = ref.get().to_dict() or {}
+        if (old.get("last") or 0) // 86400 != now // 86400:   # once a day
+            d = {"email": request.environ.get("member_email", ""), "last": now, "unconfirmed": True}
+            if since.isdigit() and 1_600_000_000 < int(since) <= now + 300:
+                d["first"] = int(since)
+            ref.set(d, merge=True)
+        return jsonify(ok=True)
 
     @app.get("/market/me")
     def market_me():
@@ -771,6 +789,8 @@ def register(app, member, db, bucket):
                 d, r = x.to_dict(), rows.setdefault(x.id, {"uid": x.id, "last": 0})
                 r.update({k: d[k] for k in ("name", "email", "phone", "city", "address", "first", "admin") if d.get(k)})
                 r["last"] = max(r["last"], int(d.get("last") or 0), int((d.get("at") or 0) / 1000) if name == "users" else 0)
+                if name == "market_seen":
+                    r["unconfirmed"] = d.get("unconfirmed") is True
                 if name == "market_sellers":
                     r["seller"] = d.get("status") or ""
         out = sorted(rows.values(), key=lambda r: (r.get("first") or 0, r["last"]), reverse=True)

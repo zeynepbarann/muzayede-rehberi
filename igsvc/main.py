@@ -106,8 +106,9 @@ class Denied(Exception):
     pass
 
 
-def member(role="ig"):
-    """The signed-in member holding the given role (custom claim "ig" or "admin"; None = any signed-in visitor), or Denied."""
+def member(role="ig", unconfirmed=False):
+    """The signed-in member holding the given role (custom claim "ig" or "admin"; None = any signed-in visitor), or Denied.
+    unconfirmed: also one whose e-mail is not confirmed yet. Only for noting that they signed up (market.py, /market/hello)."""
     h = request.headers.get("Authorization", "")
     if not h.startswith("Bearer "):
         raise Denied("Giriş yapın.")
@@ -119,10 +120,12 @@ def member(role="ig"):
         raise Denied("Giriş doğrulanamadı.")
     if role and c.get(role) is not True and not (role == "ig" and c.get("admin") is True):   # admins may use Instagram too
         raise Denied("Bu özellik hesabınız için açık değil.")
-    if c.get("firebase", {}).get("sign_in_provider") == "password" and not c.get("email_verified"):
+    waiting = c.get("firebase", {}).get("sign_in_provider") == "password" and not c.get("email_verified")
+    if waiting and not unconfirmed:
         raise Denied("Önce e-posta adresinizi doğrulayın.")
     request.environ["member_email"] = c.get("email", "")
-    request.environ["member_admin"] = c.get("admin") is True
+    request.environ["member_admin"] = c.get("admin") is True and not waiting
+    request.environ["member_unconfirmed"] = waiting
     return c["user_id"]
 
 
