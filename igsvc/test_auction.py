@@ -191,18 +191,18 @@ class Service(unittest.TestCase):
         self.assertEqual((d["cur"], d["n"], len(d["recent"])), (50_000, 1, 1))
         self.assertEqual(len(L.DB.collection("auction_bids").stream()), 1)
 
-    def test_closing_tells_winner_and_admin_can_mark_sold(self):
+    def test_closing_sells_to_the_highest_pey_and_tells_them(self):
         self.bid("u1", 50_000, **FIRST)
         L.DB.collection("auction_lots").document(self.lid).update({"ends": int(time.time()) - 1})
         self.assertEqual(self.bid("u2", 60_000, **FIRST).status_code, 400)
         a = self.c.get("/auction/admin", headers=who("boss", True)).get_json()
-        self.assertEqual(a["lots"][0]["status"], "ended")
+        self.assertEqual(a["lots"][0]["status"], "sold")
         self.assertIn(("u1@example.com", "Müzayedeyi kazandınız: Ertuğrul Ateş · Kız Kulesi"), self.sent)
         one = self.c.get(f"/auction/admin/lot/{self.lid}", headers=who("boss", True)).get_json()
         self.assertEqual([(p["name"], p["phone"], p["leader"]) for p in one["people"]], [("Ayşe Yılmaz", "+905321112233", True)])
         self.assertEqual(self.c.get(f"/auction/admin/lot/{self.lid}", headers=who("u1")).status_code, 403)
-        r = self.c.post(f"/auction/admin/lot/{self.lid}/status", headers=who("boss", True), json={"status": "sold"})
-        self.assertEqual(r.get_json()["lot"]["status"], "sold")
+        won = self.c.get("/auction/mine", headers=who("u1")).get_json()["peys"][0]
+        self.assertEqual((won["state"], won["status"], won["photo"]), ("won", "sold", "p1"))
         self.assertEqual(L.DB.collection("market_listings").document(L.LISTING).get().to_dict()["status"], "sold")
         self.assertEqual(self.fresh()["status"], "sold")
 
@@ -211,7 +211,7 @@ class Service(unittest.TestCase):
         self.assertEqual(self.pub()["status"], "live")
         L.DB.collection("auction_lots").document(self.lid).update({"ends": int(time.time()) - 1})
         L.BUCKET.store.pop(f"state/auction/{self.lid}.json")          # as after an admin's change of the closing time
-        self.assertEqual(self.fresh()["status"], "ended")
+        self.assertEqual(self.fresh()["status"], "sold")
         self.assertIn(("u1@example.com", "Müzayedeyi kazandınız: Ertuğrul Ateş · Kız Kulesi"), self.sent)
 
     def test_kept_copy_that_passed_its_closing_time_is_not_served_as_open(self):
@@ -224,7 +224,7 @@ class Service(unittest.TestCase):
         d["data"]["ends"] = int(time.time()) - 1                       # the copy everyone reads is still "live" …
         L.BUCKET.store[f"state/auction/{self.lid}.json"] = (gen + 1, json.dumps(d).encode())
         L.DB.collection("auction_lots").document(self.lid).update({"ends": int(time.time()) - 1})
-        self.assertEqual(self.fresh()["status"], "ended")               # … and is worked out again at once
+        self.assertEqual(self.fresh()["status"], "sold")               # … and is worked out again at once
 
     def test_listing_is_kept_while_in_auction_and_returned_on_cancel(self):
         ls = L.DB.collection("market_listings").document(L.LISTING)
@@ -313,7 +313,7 @@ class Service(unittest.TestCase):
         # expired lot closes consistently on /me too
         L.DB.collection("auction_lots").document(self.lid).update({"ends": int(time.time()) - 1})
         r3 = self.c.get(f"/auction/l/{self.lid}/me", headers=who("u1")).get_json()
-        self.assertEqual(r3["lot"]["status"], "ended")
+        self.assertEqual(r3["lot"]["status"], "sold")
 
     PRICED = {"buy_price", "min_offer", "cur", "start_price", "n"}
 
@@ -415,8 +415,7 @@ class Service(unittest.TestCase):
         self.c.post(f"/auction/l/{self.lid}/bid", headers=who("u1"), json={"amount": 50_000, "kind": "single", **FIRST})
         self.shown()
         L.DB.collection("auction_lots").document(self.lid).update({"ends": int(time.time()) - 1})
-        self.assertEqual(self.c.post(f"/auction/admin/lot/{self.lid}/status", headers=who("boss", True),
-                                     json={"status": "sold"}).status_code, 200)
+        L.BUCKET.store.pop("state/market.v5.json")
         self.assertEqual(self.shown()[1][L.LISTING]["status"], "sold")
         self.assertFalse(self.PRICED & self.keys(self.shown()[1][L.LISTING]))
         self.assertEqual(self.shown("u2")[1][L.LISTING]["auction"]["cur"], 50_000)
@@ -461,7 +460,7 @@ class Service(unittest.TestCase):
             return h, None
         lid = r.get_json()["item"]["id"]
         if photos:
-            L.DB.collection("market_listings").document(lid).update({"photos": [{"id": "p1", "w": 1, "h": 1}, {"id": "p2", "w": 1, "h": 1}]})
+            L.DB.collection("market_listings").document(lid).update({"photos": [{"id": "p1", "w": 1, "h": 1}, {"id": "p2", "w": 1, "h": 1}], "videos": [{"id": "v1", "size": 9}]})
         return h, lid
 
     def status(self, lid):
@@ -514,17 +513,18 @@ class Service(unittest.TestCase):
         self.assertEqual(self.c.post("/market/listing", headers=h, json={"id": lid, "title": "X"}).status_code, 400)
         self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=h).status_code, 400)
         self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=who("u2")).status_code, 404)
-        # with a pey nobody deletes it, an admin neither, also after closing; the sale waits for an admin and never completes by itself
+        # with a pey nobody deletes it, an admin neither, until it closes: then it is sold to the highest pey, and nobody edits it
         boss, lot = who("boss", True), L.DB.collection("auction_lots").document(b["lot"])
         self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=boss).status_code, 400)
         lot.update({"ends": int(time.time()) - 30 * 86400})
         self.c.get("/auction/admin", headers=boss)
         self.c.post("/auction/remind")
-        self.assertEqual((lot.get().to_dict()["status"], self.status(lid)), ("ended", "auction"))
-        self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=boss).status_code, 400)
-        self.assertEqual(self.c.delete("/market/me", headers=h).status_code, 400)
-        self.assertTrue(L.DB.collection("market_listings").document(lid).get().exists)
-        self.assertEqual(self.c.post(f"/auction/admin/lot/{b['lot']}/status", headers=boss, json={"status": "sold"}).status_code, 200)
+        self.assertEqual((lot.get().to_dict()["status"], self.status(lid)), ("sold", "sold"))
+        for u in (h, boss):
+            self.assertEqual(self.c.post("/market/listing", headers=u, json={"id": lid, "title": "X"}).status_code, 400)
+            self.assertEqual(self.c.post(f"/market/listing/{lid}/photo", headers=u, data=b"x").status_code, 400)
+            self.assertEqual(self.c.post(f"/market/listing/{lid}/video?part=0&of=1&vid={'a' * 16}", headers=u, data=b"x").status_code, 400)
+        self.assertEqual(self.c.post("/auction/admin/lot", headers=boss, json={"id": b["lot"], "ends": int(time.time()) + 9000}).status_code, 400)
         self.assertEqual(self.c.delete(f"/market/listing/{lid}", headers=boss).status_code, 200)   # the sale is complete
         self.assertFalse(L.DB.collection("market_listings").document(lid).get().exists)
         self.assertEqual(lot.get().to_dict()["status"], "sold")
@@ -642,6 +642,51 @@ class Service(unittest.TestCase):
         send()
         self.assertEqual((ok(1_000).status_code, self.status(lid)), (200, "auction"))
 
+    def test_without_a_pey_the_work_goes_back_to_its_seller(self):
+        h, lid = self.ask()
+        boss, doc = who("boss", True), L.DB.collection("market_listings").document(lid)
+        send = lambda: self.c.post(f"/market/listing/{lid}/status", headers=h, json={"status": "pending"}).status_code
+        self.assertEqual(send(), 200)
+        lot = self.c.post(f"/market/admin/approve/{lid}", headers=boss, json={"start_price": 2000, "ends": int(time.time()) + 3600}).get_json()["lot"]
+        self.assertIn(lid, self.shown()[1])
+        L.DB.collection("auction_lots").document(lot).update({"ends": int(time.time()) - 5})
+        L.BUCKET.store.pop("state/market.v5.json")
+        self.assertNotIn(lid, self.shown()[1])                          # whoever looks first settles it
+        d = doc.get().to_dict()
+        self.assertEqual((d["status"], d["ask_price"], d["offer"], bool(d["unsold"])), ("draft", None, None, True))
+        self.assertEqual(L.DB.collection("auction_lots").document(lot).get().to_dict()["status"], "unsold")
+        self.assertIn("Eseriniz satılmadı: Nuri İyem · Portre", [x[1] for x in self.sent])
+        self.assertEqual(self.c.get(f"/market/l/{lid}").status_code, 404)
+        me = next(x for x in self.c.get("/market/me", headers=h).get_json()["listings"] if x["id"] == lid)
+        self.assertEqual((me["status"], bool(me["unsold"])), ("draft", True))
+        self.assertEqual(send(), 400)                                   # a new price first
+        self.c.post("/market/listing", headers=h, json={"id": lid, "ask_price": 1500})
+        self.assertEqual((send(), doc.get().to_dict()["unsold"]), (200, None))
+
+    def test_a_seller_must_add_a_video(self):
+        h, lid = self.ask()
+        L.DB.collection("market_listings").document(lid).update({"videos": []})
+        r = self.c.post(f"/market/listing/{lid}/status", headers=h, json={"status": "pending"})
+        self.assertEqual((r.status_code, "video" in r.get_json()["error"]), (400, True))
+
+    def test_admins_see_every_member(self):
+        h, _ = self.ask()
+        self.c.get("/market/me?since=1700000100", headers=who("u5"))
+        L.DB.collection("users").document("old").set({"fav": [], "at": 1_700_000_000_000})
+        self.assertEqual(self.c.get("/market/admin/members", headers=h).status_code, 403)
+        rows = {r["uid"]: r for r in self.c.get("/market/admin/members", headers=who("boss", True)).get_json()["members"]}
+        self.assertEqual(rows["u5"]["first"], 1_700_000_100)
+        self.assertEqual((rows["u5"]["email"], rows["u1"]["name"], rows["u1"]["seller"], rows["old"]["last"]),
+                         ("u5@example.com", self.ME["name"], "verified", 1_700_000_000))
+        self.c.delete("/market/me", headers=who("u5"))
+        rows = {r["uid"] for r in self.c.get("/market/admin/members", headers=who("boss", True)).get_json()["members"]}
+        self.assertNotIn("u5", rows)
+
+    def test_a_book_row_holds_one_artist(self):
+        import booklist
+        rows = booklist.rows_of([{"artist": a, "title": str(i), "year": i} for a, n in (("B", 1), ("A", 4), ("C", 3)) for i in range(n)])
+        self.assertEqual([(r[0]["artist"], len(r), more) for r, more in rows], [("A", 3, False), ("A", 1, True), ("B", 1, False), ("C", 3, False)])
+
     def test_kdv(self):
         self.assertEqual([R.with_kdv(n) for n in (10_000, 1, 37_500)], [12_000, 1, 45_000])
 
@@ -679,6 +724,7 @@ class Service(unittest.TestCase):
         n = {"start_price": 1000, "ends": int(time.time()) + 3600}
         self.assertEqual(self.c.post(f"/market/admin/approve/{lid}", headers=h, json=n).status_code, 400)
         self.assertEqual(self.c.post("/auction/admin/lot", headers=h, json=dict(n, no="9", starts=int(time.time()), listing=lid)).status_code, 400)
+        L.DB.collection("market_listings").document(lid).update({"videos": [{"id": "v1", "size": 9}]})
         self.assertEqual(self.c.post(f"/market/listing/{lid}/status", headers=h, json={"status": "pending"}).status_code, 200)
         self.assertEqual(self.c.post(f"/market/admin/approve/{lid}", headers=h, json=n).status_code, 200)
 

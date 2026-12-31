@@ -13,7 +13,8 @@ A PILOT: no money moves through the site, and the winner and the seller finish t
      pressing at the same moment are put in order by the server, never by their phones.
   4. When the leader changes, the one who lost the lead gets an e-mail (mailer.py, when a mail account is set); the
      page says "Peyiniz geçildi" either way. At closing the winner and ADMIN_MAIL are told.
-  5. The admin sees who won, with name, phone and e-mail, and marks the lot sold or unsold.
+  5. Nobody decides the sale: with a pey the work is sold to the highest one; without, it is unsold and its listing goes back to
+     its seller, its sale details cleared. The admin sees who won, with name, phone and e-mail.
 
 Reading is cheap on purpose: what everyone sees of a lot is kept as a file in the bucket (kept.py), worked out again
 only after a pey or every 30 seconds, and each instance remembers it for 2 seconds. A page that asks every few
@@ -43,7 +44,7 @@ import os, re, secrets, time
 from flask import jsonify, request
 
 import auction_rules as rules
-import mailer
+import mailer, market
 from kept import Kept
 from market import Bad, Gone, _money, _txt, needs_word, phone_tr, profile_of
 from tech_names import full as full_tech
@@ -171,7 +172,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         if not snap.exists:
             return None
         d = snap.to_dict()
-        if d.get("status") == "live" and time.time() >= d["ends"]:
+        if over(d):
             d = close(lid)
         return public(lid, d)
 
@@ -183,7 +184,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             if lid not in kept:
                 kept[lid] = Kept(bucket, f"state/auction/{lid}.json", lambda: build(lid), ttl=30)
             v = kept[lid].read()
-            if v and v["status"] == "live" and time.time() >= v["ends"]:   # closing time has come: worked out again, which closes it
+            if v and over(v):   # closing time has come: worked out again, which closes it
                 kept[lid].old()
                 v = kept[lid].read()
             mem[lid] = (time.time(), v)
@@ -217,22 +218,41 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         a = d.get("art") or {}
         return " · ".join(x for x in (a.get("artist"), a.get("title")) if x) or "Eser"
 
+    def over(d):
+        return d.get("status") == "ended" or d.get("status") == "live" and time.time() >= d["ends"]
+
+    def settle():
+        """Every lot whose time has passed is closed now, whoever is looking."""
+        for st in ("live", "ended"):
+            for s in lots().where("status", "==", st).stream():
+                if over(s.to_dict()):
+                    close(s.id)
+                    changed(s.id)
+
     def close(lid):
-        """Closing time has passed: the lot ends, once. The winner and the admins are told."""
+        """Closing time has passed: the lot ends, once, and its work with it. With a pey it is sold to the highest one; without, it goes
+        back to its seller as a draft with no price, and "unsold" says when. The winner, the seller and the admins are told.
+        ("ended" is a lot closed before the service decided this itself.)"""
         ref = ref_of(lid)
 
         def run(tx):
             d = ref.get(transaction=tx).to_dict()
-            if d.get("status") != "live" or time.time() < d["ends"]:
+            if not over(d):
                 return d, False
-            ch = {"status": "ended", "closed": int(d["ends"])}
+            lref = listings().document(d.get("listing") or "-")
+            l, now = lref.get(transaction=tx).to_dict(), int(time.time())
+            ch = {"status": "sold" if d.get("leader") else "unsold", "closed": int(d["ends"])}
             tx.update(ref, ch)
+            if l and l.get("status") == "auction":
+                tx.update(lref, {"status": "sold", "updated": now} if d.get("leader") else
+                          {"status": "draft", "unsold": int(d["ends"]), "ask_price": None, "offer": None, "deal": False, "note": "", "updated": now})
             d.update(ch)
             return d, True
 
         d, did = transactional(run)(db().transaction())
         if did:
             LIST.old()
+            market.list_old()
             link, what = f"{SITE}/l/?{lid}", name_of(d)
             if d.get("leader"):
                 pay = (f"Alıcı komisyonu ve %{rules.KDV} KDV ayrıca eklenir. " if d.get("commission")
@@ -241,6 +261,12 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
                 mailer.send(w.get("email"), f"Müzayedeyi kazandınız: {what}", "Müzayedeyi kazandınız",
                             f"{what} (Lot {d.get('no')}) için en yüksek pey sizin: {rules.tl(d['cur'])}. {pay}"
                             "Ödeme ve teslimat için sizinle iletişime geçeceğiz.", "Eser sayfasını aç", link)
+            s = db().collection("market_sellers").document(d.get("owner") or "-").get().to_dict() or {}
+            mailer.send(s.get("email"), f"{'Eseriniz satıldı' if d.get('leader') else 'Eseriniz satılmadı'}: {what}",
+                        "Eseriniz satıldı" if d.get("leader") else "Eseriniz satılmadı",
+                        f"{what}: " + (f"açık artırma {rules.tl(d['cur'])} ile kapandı. Ödeme ve teslimat için sizinle iletişime geçeceğiz."
+                                       if d.get("leader") else "pey gelmedi. Eser koleksiyonunuza döndü; dilediğinizde yeniden satışa gönderebilirsiniz."),
+                        "Satışlarımı aç", f"{SITE}/#satislarim")
             mailer.send((os.environ.get("ADMIN_MAIL") or "").strip(), f"Lot {d.get('no')} kapandı: {what}", "Lot kapandı",
                         f"{what}: " + (f"{rules.tl(d['cur'])}, {d.get('n')} pey." if d.get("leader") else "pey gelmedi."),
                         "Yönetimi aç", f"{SITE}/l/?yonetim")
@@ -349,6 +375,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
     @app.get("/auction/mine")
     def auction_mine():
         uid = member(None)
+        settle()
         top = {}
         for s in bids().where("uid", "==", uid).stream():
             b = s.to_dict()
@@ -359,8 +386,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             if not snap.exists:
                 continue
             d = snap.to_dict()
-            if d.get("status") == "live" and time.time() >= d["ends"]:
-                d = close(lid)
+            work = listings().document(d.get("listing") or "-").get().to_dict() or {}
             lead, st = d.get("leader") == uid, d.get("status")
             if st == "live":
                 state_ = "lead" if lead else "passed"
@@ -370,7 +396,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
                 state_ = "off"
             a = d.get("art") or {}
             rows.append({"id": lid, "listing": d.get("listing") or "", "no": d.get("no"), "artist": a.get("artist", ""),
-                         "title": a.get("title", ""), "photo": ((d.get("photos") or [{}])[0] or {}).get("id", ""),
+                         "title": a.get("title", ""), "photo": ((d.get("photos") or [{}])[0] or {}).get("id", "") if work.get("status") in market.SHOWN else "",
                          "status": st, "ends": d.get("ends"), "cur": d.get("cur"), "mine": amt, "state": state_,
                          "max": d.get("leader_max") if lead else None})   # their own upper limit, told to them alone
         rows.sort(key=lambda r: (r["status"] != "live", r["ends"] if r["status"] == "live" else -(r["ends"] or 0)))
@@ -426,11 +452,10 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
     @app.get("/auction/admin")
     def auction_admin():
         member("admin")
+        settle()
         rows, listing_ig = [], {}
         for s in lots().stream():
             d = s.to_dict()
-            if d.get("status") == "live" and time.time() >= d["ends"]:
-                d = close(s.id)
             row = dict(public(s.id, d), bidders=len(d.get("paddles") or {}))
             # Earlier Satış shares saved the permalink on market_listings only; surface it on the lot for Bağlantı ekle.
             if not _ig_link(row.get("ig_post"), row.get("ig_url")):
@@ -580,8 +605,8 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             transactional(run)(db().transaction())
             changed(lid)
 
-    global open_from_listing, sync_from_listing, withdraw_listing
-    open_from_listing, sync_from_listing, withdraw_listing = open_sale, sync, withdraw
+    global open_from_listing, sync_from_listing, withdraw_listing, settle_lots
+    open_from_listing, sync_from_listing, withdraw_listing, settle_lots = open_sale, sync, withdraw, settle
 
     @app.post("/auction/admin/lot")
     def auction_admin_save():
@@ -610,7 +635,7 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             if not snap.exists:
                 raise Gone
             cur = snap.to_dict()
-            if cur.get("status") != "live":
+            if cur.get("status") != "live" or over(cur):
                 raise Bad("Kapanmış bir lot değiştirilemez.")
             if cur.get("n") and any(k in upd and upd[k] != cur.get(k) for k in ("start_price", "starts", "commission")):
                 raise Bad("Pey geldikten sonra açılış fiyatı, başlangıç ve komisyon değiştirilemez.")
@@ -645,32 +670,26 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         if not snap.exists:
             raise Gone
         d = snap.to_dict()
-        if d.get("status") == "live" and time.time() >= d["ends"]:
+        if over(d):
             d = close(lid)
         now = int(time.time())
         if want == "cancelled" and d.get("status") == "live":
             upd, back = {"status": "cancelled", "closed": now}, d.get("listing_was") or "withdrawn"
-        elif want == "sold" and d.get("status") in ("ended", "unsold") and d.get("leader"):
-            upd, back = {"status": "sold"}, "sold"
-        elif want == "unsold" and d.get("status") in ("ended", "sold"):
-            upd, back = {"status": "unsold"}, "withdrawn"
-        else:
+        else:   # sold or unsold is decided by the peys alone, at the closing time (close)
             raise Bad("Bu lot için bu işlem yapılamaz.")
-        if want == "cancelled":
-            def run(tx):   # decided together with the peys: one that arrives at the same moment keeps the lot open
-                x = ref.get(transaction=tx).to_dict()
-                if x.get("status") != "live":
-                    raise Bad("Bu lot için bu işlem yapılamaz.")
-                if x.get("n") or x.get("leader"):
-                    raise Bad("Bu esere pey verildi; açık artırma iptal edilemez.")
-                tx.update(ref, dict(upd, updated=now))
 
-            transactional(run)(db().transaction())
-        else:
-            ref.update(dict(upd, updated=now))
+        def run(tx):   # decided together with the peys: one that arrives at the same moment keeps the lot open
+            x = ref.get(transaction=tx).to_dict()
+            if x.get("status") != "live":
+                raise Bad("Bu lot için bu işlem yapılamaz.")
+            if x.get("n") or x.get("leader"):
+                raise Bad("Bu esere pey verildi; açık artırma iptal edilemez.")
+            tx.update(ref, dict(upd, updated=now))
+
+        transactional(run)(db().transaction())
         lref = listings().document(d.get("listing") or "-")
         l = lref.get().to_dict()
-        if l and l.get("status") in ("auction", "sold", "withdrawn"):
+        if l and l.get("status") == "auction":
             lref.update({"status": back, "updated": now})
         changed(lid)
         return jsonify(lot=public(lid, dict(d, **upd)))

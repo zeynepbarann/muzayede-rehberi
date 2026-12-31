@@ -9,7 +9,7 @@ No money moves through the site. The flow:
      with a note (status "draft" again). While it waits, its seller cannot change it. In auction they cannot
      either; they can take it off sale or delete it only until the first pey. An admin can change any work at any time, and
      take any off sale before its first pey. An open lot follows a change (sync_lot).
-  3. The lot closes; an admin marks it sold or unsold (auction.py).
+  3. The lot closes (auction.close): with a pey the work is sold and nobody changes it any more; without, it is a draft again.
 
   Statuses: draft, pending, auction, sold, withdrawn. "active" and "reserved" are from the time works were also sold at
   a fixed price or for offers; they are no longer public and can be sent for approval. The offers made then are still in
@@ -38,6 +38,7 @@ offers (account deletion).
   POST   /market/listing/<lid>/withdraw  off sale and a draft again, before the first pey (its seller, or an admin)
   DELETE /market/listing/<lid>           its seller or an admin; in auction only before the first pey
   GET    /market/admin                   sellers (admins)
+  GET    /market/admin/members           everyone with an account (admins)
   GET    /market/admin/listings          every work of every seller, drafts included, and who has applied to sell (admins)
   POST   /market/admin/approve/<lid>     {start_price, ends}: approve a waiting work (admins). The seller wrote the opening
                                          price they want (ask_price): at that price or above the lot opens at once; below it
@@ -66,13 +67,14 @@ TEXT = {"artist": 120, "title": 200, "year": 40, "technique": 160, "size": 120, 
         "condition": 300, "description": 4000, "city": 60, "seller_name": 120}
 PUBLIC = ("artist", "title", "year", "technique", "size", "signature", "edition", "condition", "description", "city", "catalog",
           "photos", "videos", "extra", "status", "seller_name", "published",
-          "ig_post", "ig_url", "deal")
+          "ig_post", "ig_url", "deal", "unsold")
 SELLER_STATES = ("pending", "verified", "rejected", "suspended")
 # Wired from main.py / auction_local.py after auction.register.
 # open_lot(): auction.open_sale; lots(): the auction's own list, for the current pey; sync_lot(): the open lot takes the work's changes;
 # (needs_word below: whether a price needs the seller's word first)
 # withdraw(): closes the open lot of a work without a pey
-_hooks = {"open_lot": None, "lots": None, "sync_lot": None, "withdraw": None}
+_hooks = {"open_lot": None, "lots": None, "sync_lot": None, "withdraw": None, "settle": None}
+list_old = lambda: None   # set in register(): the list everyone reads is worked out again (auction.py calls it when a lot closes)
 SHOWN = ("auction", "sold")                        # what everyone sees
 LOT_PRICES = ("cur", "start_price", "n", "bids")   # for signed-in members only
 
@@ -186,6 +188,11 @@ def register(app, member, db, bucket):
         """The listing, if this member may change it now: an admin any work, a seller their own until it is sent for approval."""
         adm = _is_admin()
         ref, d = listing(lid) if adm else own_listing(uid, lid)
+        if d.get("status") == "auction" and time.time() >= ((lot_of(lid) or {}).get("ends") or 9e12):
+            _hooks["settle"]()
+            _, d = listing(lid)
+        if d.get("status") == "sold":
+            raise Bad("Açık artırma kapandı ve eser satıldı; artık değiştirilemez.")
         if not adm:
             can_sell(uid)
             if d.get("status") == "pending":
@@ -268,6 +275,10 @@ def register(app, member, db, bucket):
     def market_list():
         ok, now = signed_in(), {}
         rows = ON_SALE.read()
+        if any(r["status"] == "auction" and time.time() >= ((r.get("auction") or {}).get("ends") or 9e12) for r in rows):
+            _hooks["settle"]()   # a closing time has passed: decided before anyone sees it
+            ON_SALE.old()
+            rows = ON_SALE.read()
         if any((r.get("auction") or {}).get("status") == "live" for r in rows) and _hooks.get("lots"):
             try:   # the pey and closing time move while this list is kept
                 now = {x["id"]: x for x in _hooks["lots"]()}
@@ -289,7 +300,9 @@ def register(app, member, db, bucket):
 
     # v4: only works in auction and sold ones. A new path forces a rebuild on deploy, and the version of the service
     # before it keeps reading its own file.
-    ON_SALE = Kept(bucket, "state/market.v4.json", on_sale, ttl=3600)
+    ON_SALE = Kept(bucket, "state/market.v5.json", on_sale, ttl=3600)
+    global list_old
+    list_old = ON_SALE.old
 
     @app.after_request
     def market_changed(resp):
@@ -307,6 +320,9 @@ def register(app, member, db, bucket):
     @app.get("/market/l/<lid>")
     def market_one(lid):
         _, d = listing(lid)
+        if d.get("status") == "auction" and time.time() >= ((lot_of(lid) or {}).get("ends") or 9e12):
+            _hooks["settle"]()
+            _, d = listing(lid)
         if d.get("status") not in SHOWN:
             uid, adm = who()
             if d.get("uid") != uid and not adm:
@@ -334,9 +350,25 @@ def register(app, member, db, bucket):
         return r
 
     # ---------- the member's own page
+    met_on = {}   # uid -> the day already noted here
+
+    def met(uid):
+        """Notes that this member was here, once a day: with the forms they filled in, it is what the admins' member list is made of."""
+        now = int(time.time())
+        if met_on.get(uid) == now // 86400:
+            return
+        since = request.args.get("since", "")      # when the account was opened, as their sign-in says
+        d = {"email": request.environ.get("member_email", ""), "admin": _is_admin(), "last": now}
+        if since.isdigit() and 1_600_000_000 < int(since) <= now + 300:
+            d["first"] = int(since)
+        db().collection("market_seen").document(uid).set(d, merge=True)
+        met_on[uid] = now // 86400
+
     @app.get("/market/me")
     def market_me():
         uid = member(None)
+        met(uid)
+        _hooks["settle"]()
         s = seller_of(uid)
         mine_l = []
         for x in listings().where("uid", "==", uid).stream():
@@ -650,6 +682,8 @@ def register(app, member, db, bucket):
                 raise Bad("Bu eser satılmış.")
             if not cur.get("photos"):
                 raise Bad("Onaya göndermeden önce en az bir fotoğraf ekleyin.")
+            if not cur.get("videos"):
+                raise Bad("Eserin ve imzanın yakın çekim videosunu ekleyin.")
             if not cur.get("artist") and not cur.get("title"):
                 raise Bad("Sanatçıyı ya da eserin adını yazın.")
             if not cur.get("ask_price") and not _is_admin():
@@ -659,7 +693,7 @@ def register(app, member, db, bucket):
                        if x.id != lid and x.to_dict().get("status") in ("pending", "auction"))
             if busy >= limit and not _is_admin():
                 raise Bad(f"Aynı anda en fazla {limit} eseriniz onayda ya da açık artırmada olabilir.")
-            upd = {"status": "pending", "asked": now, "note": "", "offer": None, "updated": now}
+            upd = {"status": "pending", "asked": now, "note": "", "offer": None, "unsold": None, "updated": now}
         elif want == "draft":
             if cur.get("status") != "pending":
                 raise Bad("Bu eser onay beklemiyor.")
@@ -737,10 +771,27 @@ def register(app, member, db, bucket):
         rows.sort(key=lambda r: (r.get("status") != "pending", -(r.get("applied") or 0)))
         return jsonify(sellers=rows, plans=PLANS)
 
+    @app.get("/market/admin/members")
+    def market_admin_members():
+        """Everyone with an account, newest first: what they filled in, whether they sell, and when they were here. An account that has
+        not been back since market_seen began is known by its favourites or its forms alone, and may have no e-mail here."""
+        member("admin")
+        rows = {}
+        for name in ("users", "auction_bidders", "market_sellers", "market_members", "market_seen"):   # the later one's word counts
+            for x in db().collection(name).stream():
+                d, r = x.to_dict(), rows.setdefault(x.id, {"uid": x.id, "last": 0})
+                r.update({k: d[k] for k in ("name", "email", "phone", "city", "address", "first", "admin") if d.get(k)})
+                r["last"] = max(r["last"], int(d.get("last") or 0), int((d.get("at") or 0) / 1000) if name == "users" else 0)
+                if name == "market_sellers":
+                    r["seller"] = d.get("status") or ""
+        out = sorted(rows.values(), key=lambda r: (r.get("first") or 0, r["last"]), reverse=True)
+        return jsonify(members=out)
+
     @app.get("/market/admin/listings")
     def market_admin_listings():
         """Every seller's works, newest change first, each with the lot it is or was last in."""
         member("admin")
+        _hooks["settle"]()
         cur = {}
         for x in db().collection("auction_lots").stream():
             d = x.to_dict()
@@ -891,5 +942,7 @@ def register(app, member, db, bucket):
             for x in questions().where(field, "==", uid).stream():
                 x.reference.delete()
         sellers().document(uid).delete()
-        db().collection("market_members").document(uid).delete()
+        for name in ("market_members", "market_seen"):
+            db().collection(name).document(uid).delete()
+        met_on.pop(uid, None)
         return jsonify(ok=True)

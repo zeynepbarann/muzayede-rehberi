@@ -1,14 +1,25 @@
-"""The book list as a PDF (POST /pdf/list, books.py): every book's cover, two in a row and four on a page, A-Z by artist.
+"""The book list as a PDF (POST /pdf/list, books.py): every book's cover, three in a row, A-Z by artist.
 
-An artist's books follow one another by year. The artist's name stands over the first of them, with a line across all of
-their books in that row, and again, lighter, wherever they go on in a new row; so a row shared by two artists still shows whose is whose."""
+A row holds one artist's books only: the next artist begins a new row, even after a single book. Their books follow one another by
+year under the artist's name, which is repeated, lighter, over every further row."""
 import datetime, io, itertools
 
 from collection import MONTHS, _abc, _fonts
 
+ACROSS, DOWN = 3, 3
+
 
 def order(b):
     return (not b["artist"], _abc(b["artist"]), str(b.get("year") or "9999"), _abc(b["title"]))
+
+
+def rows_of(books):
+    """[(books of one artist, at most three; whether it goes on from the row before)]"""
+    out = []
+    for _, group in itertools.groupby(sorted(books, key=order), key=lambda b: _abc(b["artist"])):
+        group = list(group)
+        out += [(group[i:i + ACROSS], i > 0) for i in range(0, len(group), ACROSS)]
+    return out
 
 
 def build(books, cover):
@@ -25,11 +36,11 @@ def build(books, cover):
     _fonts()
     rl_config.useA85 = 0      # pictures go in as they are, not as text: a quarter smaller and much quicker
     W, H = A4
-    M, GAP = 20 * mm, 12 * mm
-    CW, RH = (W - 2 * M - GAP) / 2, (H - 2 * M - 8 * mm) / 2      # one book's column and one row
-    PIC = RH - 11 * mm - 19 * mm                                   # what the name above and the lines below leave for the cover
+    M, TOP, GAP = 18 * mm, 18 * mm, 9 * mm
+    CW, RH = (W - 2 * M - (ACROSS - 1) * GAP) / ACROSS, (H - TOP - 15 * mm) / DOWN      # one book's column and one row
+    PIC = RH - 10.5 * mm - 15 * mm                                  # what the name above and the lines below leave for the cover
     ink, muted, line = HexColor("#1c1a17"), HexColor("#7a7269"), HexColor("#cdc4b7")
-    books = sorted(books, key=order)
+    rows = rows_of(books)
     today = datetime.date.today()
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=A4)
@@ -55,41 +66,34 @@ def build(books, cover):
         c.setFillColor(colour)
         c.drawString(x, y, s)
 
-    pages, seen = max(1, -(-len(books) // 4)), None
+    pages = max(1, -(-len(rows) // DOWN))
     for p in range(pages):
-        text(M, H - M / 2 - 1.2 * mm, "16/22 art · Kitaplar", "Sans", 7.5, muted)
-        c.drawRightString(W - M, H - M / 2 - 1.2 * mm, f"{len(books)} kitap · {MONTHS[today.month - 1]} {today.year}")
-        c.drawCentredString(W / 2, M / 2 - 1.2 * mm, f"{p + 1} / {pages}")
-        for r in range(2):
-            top, col = H - M - r * (RH + 8 * mm), 0
-            row = books[p * 4 + r * 2:p * 4 + r * 2 + 2]
-            for name, group in itertools.groupby(row, key=lambda b: _abc(b["artist"])):
-                group = list(group)
-                x, w = M + col * (CW + GAP), len(group) * CW + (len(group) - 1) * GAP
-                text(x, top - 5 * mm, fit(group[0]["artist"] or "Sanatçı belirtilmemiş", "Serif", 17, w), "Serif", 17,
-                     muted if name == seen else ink)
-                c.setStrokeColor(line)
-                c.setLineWidth(.5)
-                c.line(x, top - 7.5 * mm, x + w, top - 7.5 * mm)
-                seen = name
-                for b in group:
-                    x, y = M + col * (CW + GAP), top - 11 * mm
-                    raw = cover(b["cover"])
-                    if raw:
-                        im = Image.open(io.BytesIO(raw))
-                        k = min(CW / im.width, PIC / im.height)
-                        w1, h1 = im.width * k, im.height * k
-                        c.drawImage(ImageReader(io.BytesIO(raw)), x, y - PIC, w1, h1)
-                        c.rect(x, y - PIC, w1, h1, stroke=1, fill=0)
-                    else:
-                        c.rect(x, y - PIC, PIC * .72, PIC, stroke=1, fill=0)
-                    y -= PIC + 6.5 * mm
-                    for ln in two(b["title"] or "Adsız", "SerifIt", 13, CW):
-                        text(x, y, ln, "SerifIt", 13, ink)
-                        y -= 5 * mm
-                    if b.get("year"):
-                        text(x, y, str(b["year"]), "Sans", 8, muted)
-                    col += 1
+        text(M, H - 9 * mm, "16/22 art · Kitaplar", "Sans", 7.5, muted)
+        c.drawRightString(W - M, H - 9 * mm, f"{len(books)} kitap · {MONTHS[today.month - 1]} {today.year}")
+        c.drawCentredString(W / 2, 7 * mm, f"{p + 1} / {pages}")
+        for r, (row, more) in enumerate(rows[p * DOWN:p * DOWN + DOWN]):
+            top = H - TOP - r * RH
+            text(M, top - 4.5 * mm, fit(row[0]["artist"] or "Sanatçı belirtilmemiş", "Serif", 16, W - 2 * M), "Serif", 16, muted if more else ink)
+            c.setStrokeColor(line)
+            c.setLineWidth(.5)
+            c.line(M, top - 7 * mm, W - M, top - 7 * mm)
+            for col, b in enumerate(row):
+                x, y = M + col * (CW + GAP), top - 10.5 * mm - PIC
+                raw = cover(b["cover"])
+                if raw:
+                    im = Image.open(io.BytesIO(raw))
+                    k = min(CW / im.width, PIC / im.height)
+                    w1, h1 = im.width * k, im.height * k
+                    c.drawImage(ImageReader(io.BytesIO(raw)), x, y, w1, h1)      # covers of one row stand on one line
+                    c.rect(x, y, w1, h1, stroke=1, fill=0)
+                else:
+                    c.rect(x, y, PIC * .72, PIC, stroke=1, fill=0)
+                y -= 4.5 * mm
+                for ln in two(b["title"] or "Adsız", "SerifIt", 11, CW):
+                    text(x, y, ln, "SerifIt", 11, ink)
+                    y -= 4 * mm
+                if b.get("year"):
+                    text(x, y, str(b["year"]), "Sans", 7, muted)
         c.showPage()
     c.save()
     return buf.getvalue()
