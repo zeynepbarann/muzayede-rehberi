@@ -1,5 +1,5 @@
 {
- "run": "2026-12-31 21:20",
+ "run": "2027-01-01 00:16",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -1134,7 +1134,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 17,
+   "current_auctions": 15,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/dunun-dunyasi-369"
    ],
