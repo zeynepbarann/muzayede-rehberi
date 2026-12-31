@@ -295,6 +295,12 @@
 "k": "all",
 "src": "ktır. 79.Online Pop Art Obje Müzayedesi komisyon oranı % 10 ve %20 KDV olarak uygulanacaktır. Ödeme süresi müzayede bitiminden sonra 5 (Beş"
 },
+"muzayedeapp: Hepsi Antik|80. Online Klasik ve Çağdaş Resim Müzayedesi ": {
+"at": "2026-12-31",
+"c": 10.0,
+"k": "all",
+"src": "nline Klasik ve Çağdaş Resim Müzayedesi komisyon oranı % 10 ve %20 KDV olarak uygulanacaktır. Ödeme süresi müzayede bitiminden sonra 5 (Beş"
+},
 "muzayedeapp: Hermes Müzayede|ÇAĞDAŞ & KLASİK ESERLER MÜZAYEDESİ": {
 "at": "2026-12-13",
 "c": 10.0,
@@ -547,6 +553,12 @@
 "k": "fee",
 "src": "eserlerin satışından sorumludur. Alıcı komisyon oranımız %10 + KDV 'dir. Ödemelerin 7 iş günü içerisinde tamamlanması gerekir. Açık artırma"
 },
+"muzayedeapp: UX Müzayede|54. Online Yeni Yıl Müzayedesi": {
+"at": "2026-12-31",
+"c": 10.0,
+"k": "fee",
+"src": "eserlerin satışından sorumludur. Alıcı komisyon oranımız %10 + KDV 'dir. Ödemelerin 7 iş günü içerisinde tamamlanması gerekir. Açık artırma"
+},
 "muzayedeapp: Yeniköy Sanat Galerisi|YENİKÖY SANAT GALERİSİ & (YIL SONU MÜZAYEDESİ 2026 )": {
 "at": "2026-11-29",
 "c": 10.0,
@@ -639,6 +651,12 @@
 },
 "uxmuzayede.com|53. Online Yıl Sonu Müzayedesi": {
 "at": "2026-12-06",
+"c": 10.0,
+"k": "fee",
+"src": "eserlerin satışından sorumludur. Alıcı komisyon oranımız %10 + KDV 'dir. Ödemelerin 7 iş günü içerisinde tamamlanması gerekir. Açık artırma"
+},
+"uxmuzayede.com|54. Online Yeni Yıl Müzayedesi": {
+"at": "2026-12-31",
 "c": 10.0,
 "k": "fee",
 "src": "eserlerin satışından sorumludur. Alıcı komisyon oranımız %10 + KDV 'dir. Ödemelerin 7 iş günü içerisinde tamamlanması gerekir. Açık artırma"
@@ -887,10 +905,10 @@
 "src": "Raporu ile bildirilir. Güncel fiyatlara %10 komisyon eklenecektir. Online Resim Müzayedesi için, 4 Aralık 'a kadar pey verebilirsini"
 },
 "muzayedeapp: Hepsi Antik": {
-"at": "2026-12-15",
+"at": "2026-12-31",
 "c": 10.0,
 "k": "all",
-"src": "ktır. 79.Online Pop Art Obje Müzayedesi komisyon oranı % 10 ve %20 KDV olarak uygulanacaktır. Ödeme süresi müzayede bitiminden sonra 5 (Beş"
+"src": "nline Klasik ve Çağdaş Resim Müzayedesi komisyon oranı % 10 ve %20 KDV olarak uygulanacaktır. Ödeme süresi müzayede bitiminden sonra 5 (Beş"
 },
 "muzayedeapp: Hermes Müzayede": {
 "at": "2026-12-13",
@@ -1037,7 +1055,7 @@
 "src": "p onaylanmıştır. Müzayedemizde eserlere % 10 komisyon eklenmektedir. Canlı müzayede esnasında her lot'un ekranda kalma süresi 30 sani"
 },
 "muzayedeapp: UX Müzayede": {
-"at": "2026-12-06",
+"at": "2026-12-31",
 "c": 10.0,
 "k": "fee",
 "src": "eserlerin satışından sorumludur. Alıcı komisyon oranımız %10 + KDV 'dir. Ödemelerin 7 iş günü içerisinde tamamlanması gerekir. Açık artırma"
@@ -1109,7 +1127,7 @@
 "src": "p onaylanmıştır. Müzayedemizde eserlere % 10 komisyon eklenmektedir. Canlı müzayede esnasında her lot'un ekranda kalma süresi 30 sani"
 },
 "uxmuzayede.com": {
-"at": "2026-12-06",
+"at": "2026-12-31",
 "c": 10.0,
 "k": "fee",
 "src": "eserlerin satışından sorumludur. Alıcı komisyon oranımız %10 + KDV 'dir. Ödemelerin 7 iş günü içerisinde tamamlanması gerekir. Açık artırma"
