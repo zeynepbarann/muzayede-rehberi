@@ -8,7 +8,7 @@ No money moves through the site. The flow:
   2. An admin approves it with an opening price and a closing time, which opens the lot (auction.py), or sends it back
      with a note (status "draft" again). While it waits, its seller cannot change it. In auction they cannot
      either; they can take it off sale or delete it only until the first pey. An admin can change any work at any time, and
-     take any off sale before its first pey. An open lot follows a change (sync_lot).
+     take any off sale before its first pey. In auction nobody edits a work.
   3. The lot closes (auction.close): with a pey the work is sold and nobody changes it any more; without, it is a draft again.
 
   Statuses: draft, pending, auction, sold, withdrawn. "active" and "reserved" are from the time works were also sold at
@@ -185,7 +185,8 @@ def register(app, member, db, bucket):
         return ref, d
 
     def editable(uid, lid):
-        """The listing, if this member may change it now: an admin any work, a seller their own until it is sent for approval."""
+        """The listing, if this member may change it now: an admin any work, a seller their own until it is sent for approval. In auction and
+        after it nobody does, admins neither."""
         adm = _is_admin()
         ref, d = listing(lid) if adm else own_listing(uid, lid)
         if d.get("status") == "auction" and time.time() >= ((lot_of(lid) or {}).get("ends") or 9e12):
@@ -193,12 +194,12 @@ def register(app, member, db, bucket):
             _, d = listing(lid)
         if d.get("status") == "sold":
             raise Bad("Açık artırma kapandı ve eser satıldı; artık değiştirilemez.")
+        if d.get("status") == "auction":
+            raise Bad("Bu eser açık artırmada; bilgileri, fotoğrafları ve videoları değiştirilemez.")
         if not adm:
             can_sell(uid)
             if d.get("status") == "pending":
                 raise Bad("Eser onay bekliyor. Değiştirmek için önce isteği geri çekin.")
-            if d.get("status") in SHOWN:   # in auction, with peys or without, and sold
-                raise Bad("Bu eser artık değiştirilemez. Düzeltme için 16/22 ekibine yazın.")
         return ref, d
 
     def changed(lid, d):

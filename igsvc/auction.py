@@ -637,10 +637,8 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             cur = snap.to_dict()
             if cur.get("status") != "live" or over(cur):
                 raise Bad("Kapanmış bir lot değiştirilemez.")
-            if cur.get("n") and any(k in upd and upd[k] != cur.get(k) for k in ("start_price", "starts", "commission")):
-                raise Bad("Pey geldikten sonra açılış fiyatı, başlangıç ve komisyon değiştirilemez.")
-            if (upd.get("start_price") or cur["start_price"]) < cur["start_price"] and cur.get("owner") != uid:
-                raise Bad("Açılış fiyatı satıcının onayladığı fiyatın altına indirilemez.")
+            if any(k in upd and upd[k] != cur.get(k) for k in ("no", "start_price", "starts", "commission", "books", "past")):
+                raise Bad("Açık artırmadaki eserde yalnızca kapanış zamanı değiştirilebilir.")
             new = dict(cur, **upd)
             check(new, now)
             if new["ends"] != cur.get("ends"):

@@ -280,8 +280,10 @@ class Service(unittest.TestCase):
                                                                  "ends": now + 600}).get_json()["lot"]
         self.assertEqual((lot["videos"][0]["id"], lot["extra"][0]["k"]), (vid, "Sergi"))
         self.assertEqual(self.c.get(f"/market/vid/{lid}/{vid}", headers={"Range": "bytes=0-"}).status_code, 206)   # public now
-        self.assertEqual(self.c.delete(f"/market/listing/{lid}/video/{vid}", headers=h).get_json()["item"]["videos"], [])   # an admin may
-        self.assertEqual(L.DB.collection("auction_lots").document(lot["id"]).get().to_dict()["videos"], [])
+        self.assertEqual(self.c.delete(f"/market/listing/{lid}/video/{vid}", headers=h).status_code, 400)   # in auction: nobody
+        self.assertTrue(L.BUCKET.blob(f"market/{lid}/{vid}.video").exists())
+        L.DB.collection("market_listings").document(lid).update({"status": "draft"})
+        self.assertEqual(self.c.delete(f"/market/listing/{lid}/video/{vid}", headers=h).get_json()["item"]["videos"], [])
         self.assertFalse(L.BUCKET.blob(f"market/{lid}/{vid}.video").exists())
 
     def test_account_deletion(self):
@@ -362,14 +364,15 @@ class Service(unittest.TestCase):
         self.assertEqual((r.status_code, r.get_json()["prices"]), (200, False))
 
     def test_seller_says_whether_the_work_is_in_a_catalogue(self):
-        uid = L.DB.collection("market_listings").document(L.LISTING).get().to_dict()["uid"]
-        L.DB.collection("market_sellers").document(uid).set({"status": "verified", "name": "1622 art"})
-        save = lambda v: self.c.post("/market/listing", headers=who(uid, True), json={"id": L.LISTING, "catalog": v})
+        h, lid = self.ask()
+        save = lambda v: self.c.post("/market/listing", headers=h, json={"id": lid, "catalog": v})
         for given, kept in (("yes", "yes"), ("no", "no"), ("<b>", ""), ("yes", "yes")):
             self.assertEqual(save(given).status_code, 200)
-            self.assertEqual(self.c.get(f"/market/l/{L.LISTING}").get_json()["item"]["catalog"], kept)
-            self.assertEqual(self.shown()[1][L.LISTING]["catalog"], kept)
-            self.assertEqual(L.DB.collection("auction_lots").document(self.lid).get().to_dict()["art"]["catalog"], kept)
+            self.assertEqual(L.DB.collection("market_listings").document(lid).get().to_dict()["catalog"], kept)
+        self.c.post(f"/market/listing/{lid}/status", headers=h, json={"status": "pending"})
+        lot = self.c.post(f"/market/admin/approve/{lid}", headers=who("boss", True), json={"start_price": 9000, "ends": int(time.time()) + 3600}).get_json()["lot"]
+        self.assertEqual(self.c.get(f"/market/l/{lid}").get_json()["item"]["catalog"], "yes")
+        self.assertEqual(L.DB.collection("auction_lots").document(lot).get().to_dict()["art"]["catalog"], "yes")
 
     def test_follow_and_my_peys(self):
         mine = lambda u: self.c.get("/auction/mine", headers=who(u)).get_json()
@@ -497,12 +500,12 @@ class Service(unittest.TestCase):
         self.assertEqual((lot["start_price"], lot["ends"], lot["status"], lot["owner"], lot["ig_media_id"]), (4000, ends, "live", "u1", "m1"))
         self.assertEqual(self.c.post(url, headers=who("boss", True), json=ok).status_code, 400)
         self.assertIn(lid, self.shown()[1])
-        # in auction the seller changes nothing, an admin still can; until the first pey the seller may take it off sale or delete it
+        # in auction nobody changes anything, admins neither; until the first pey the seller may take it off sale or delete it
         self.assertEqual(self.c.post("/market/listing", headers=h, json={"id": lid, "title": "Portre II"}).status_code, 400)
         self.assertEqual(self.c.delete(f"/market/listing/{lid}/photo/p2", headers=h).status_code, 400)
         self.assertEqual(self.c.post(f"/market/listing/{lid}/photo", headers=h, data=b"x").get_json()["error"][:7], "Bu eser")
-        self.assertEqual(self.c.post("/market/listing", headers=who("boss", True), json={"id": lid, "title": "Portre II"}).status_code, 200)
-        self.assertEqual(self.c.get(f"/auction/l/{b['lot']}").get_json()["lot"]["art"]["title"], "Portre II")
+        self.assertEqual(self.c.post("/market/listing", headers=who("boss", True), json={"id": lid, "title": "Portre II"}).status_code, 400)
+        self.assertEqual(self.c.get(f"/auction/l/{b['lot']}").get_json()["lot"]["art"]["title"], "Portre")
         off = f"/market/listing/{lid}/withdraw"
         self.assertEqual(self.c.post(off, headers=who("u2")).status_code, 404)
         r = self.c.post(f"/auction/l/{b['lot']}/bid", headers=who("u3"), json=dict(FIRST, amount=4000, kind="single"))
@@ -765,21 +768,16 @@ class Service(unittest.TestCase):
         self.c.post("/market/listing", headers=h, json={"id": lid, "seller_name": "Galeri A"})
         self.assertEqual(doc(self.ask()[1])["seller_name"], "Galeri A")
 
-    def test_admin_corrects_a_work_in_auction_and_the_lot_follows(self):
-        h, url = who("boss", True), f"/market/listing/{L.LISTING}"
-        r = self.c.post("/market/listing", headers=h, json={"id": L.LISTING, "title": "Yeni ad", "extra": [{"k": "Sergi", "v": "1"}]})
-        self.assertEqual(r.status_code, 200, r.get_json())
-        lot = self.c.get(f"/auction/l/{self.lid}").get_json()["lot"]
-        self.assertEqual((lot["art"]["title"], lot["art"]["artist"], lot["extra"]), ("Yeni ad", "Ertuğrul Ateş", [{"k": "Sergi", "v": "1"}]))
-        self.assertEqual(self.status(L.LISTING), "auction")
-        self.assertEqual(self.c.delete(url + "/photo/p1", headers=h).status_code, 400)   # the only photo
-        self.assertEqual(self.c.post("/market/listing", headers=h, json={"id": L.LISTING, "title": "", "artist": ""}).status_code, 400)
-        jpg = L.BUCKET.blob(f"market/{L.LISTING}/p1.jpg").download_as_bytes()
-        self.assertEqual(self.c.post(url + "/photo", headers=h, data=jpg).status_code, 200)
-        self.assertEqual(self.c.delete(url + "/photo/p1", headers=h).status_code, 200)
-        photos = L.DB.collection("auction_lots").document(self.lid).get().to_dict()["photos"]
-        self.assertEqual((len(photos), photos[0]["id"] != "p1"), (1, True))
-        self.assertEqual(self.c.post("/market/listing", headers=who("u1"), json={"id": L.LISTING, "title": "X"}).status_code, 404)
+    def test_nobody_edits_a_work_in_auction(self):
+        h, url, doc = who("boss", True), f"/market/listing/{L.LISTING}", L.DB.collection("market_listings").document(L.LISTING)
+        was, jpg = doc.get().to_dict(), L.BUCKET.blob(f"market/{L.LISTING}/p1.jpg").download_as_bytes()
+        for r in (self.c.post("/market/listing", headers=h, json={"id": L.LISTING, "title": "Yeni ad"}), self.c.post(url + "/photo", headers=h, data=jpg),
+                  self.c.delete(url + "/photo/p1", headers=h), self.c.post(url + "/video?part=0&of=1", headers=h, data=b"x")):
+            self.assertEqual(r.status_code, 400)
+        self.assertEqual(doc.get().to_dict(), was)
+        lot = lambda **k: self.c.post("/auction/admin/lot", headers=h, json=dict(k, id=self.lid)).status_code
+        self.assertEqual((lot(start_price=900_000), lot(no="99"), lot(commission=5), lot(books=[{"id": "b", "t": "x"}])), (400,) * 4)
+        self.assertEqual(lot(ends=int(time.time()) + 7200), 200)                       # only the closing time moves, by an admin
 
     def test_offers_and_fixed_price_sales_are_gone(self):
         self.assertIn(self.c.post(f"/market/l/{L.LISTING}/offer", headers=who("u1"), json={"kind": "buy"}).status_code, (404, 405))
