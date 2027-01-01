@@ -672,7 +672,7 @@ def pull():
             elif "expired" in msg or "Session has" in msg or "OAuthException" in msg:
                 msg = "Meta erişim anahtarının süresi dolmuş; Yönetim → Instagram’dan yeni anahtar girin."
             if checked or seen:
-                stopped = msg
+                stopped, resume = msg, after   # "after" comes back with it: the next try goes on from here, not from the top
                 break
             note_pull(uid, name, msg)
             return jsonify(error=msg), 400
