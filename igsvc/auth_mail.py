@@ -13,10 +13,10 @@ hold them. New social memberships are held with market_seen.oauth_pending instea
   2. GET /auth/status reports pending for the gate UI (Firestore oauth_pending only).
   3. POST /auth/confirm with the code clears oauth_pending and sets oauth_confirmed.
 
-Existing social members are left alone. oauth_pending is set only for accounts with no prior
-market_seen membership markers, or resent when oauth_pending is already true. Prior hello /
-profile rows (first, last, email, unconfirmed:false) count as existing even without
-welcome_sent — the Google welcome for some accounts was sent outside /auth/welcome.
+Existing social members are left alone. oauth_pending is set for new accounts (or resent when
+already pending). Older market_seen rows (welcome_sent, oauth_confirmed, or first/unconfirmed
+older than a short grace window) count as existing even without welcome_sent. A concurrent
+/market/hello during signup is not enough to skip the hold.
 
 Hold state is read from Firestore on every check (no process-local cache): Cloud Run may run
 more than one instance, so a confirm on one instance must open the account on every instance.
@@ -145,12 +145,18 @@ def is_held(uid):
     return row.get("oauth_pending") is True
 
 
-def existing_oauth_member(row):
+# Hello can race ahead of /auth/oauth-verify and write first/unconfirmed during signup.
+# Markers newer than this are not enough to treat the account as already open.
+_EXISTING_GRACE = 300
+
+
+def existing_oauth_member(row, now=None):
     """True for a Google/Apple account that already existed before this hold flow.
 
     Includes people who got a welcome outside /auth/welcome (no welcome_sent) but already
-    have a market_seen row from hello / admin list — e.g. first/last/email with
-    unconfirmed:false (Zeynep's Google account). A brand-new empty doc is not existing.
+    have an older market_seen row (Zeynep: email/first/last/unconfirmed:false). A brand-new
+    empty doc is not existing. A hello/met row written only seconds ago (signup race) is also
+    not existing, so /auth/oauth-verify can still set oauth_pending and send the mail.
     """
     if not row:
         return False
@@ -158,11 +164,19 @@ def existing_oauth_member(row):
         return False   # currently held — may resend, not "already open"
     if row.get("oauth_confirmed") or row.get("welcome_sent"):
         return True
-    # Already treated as an open member (met/hello after a confirmed session)
+    now = time.time() if now is None else now
+    first, last = row.get("first"), row.get("last")
+    # Open-member marker from met/hello: only counts once older than the signup race window.
+    # Fresh first/last from a concurrent hello must not skip the hold.
     if row.get("unconfirmed") is False:
+        if isinstance(first, (int, float)):
+            return first <= now - _EXISTING_GRACE
+        # Legacy open rows sometimes lack first; those are existing, not a fresh signup hello
+        # (signup hello always passes ?since=creationTime and writes first).
         return True
-    # Hello recorded them earlier without this hold ever being set
-    if row.get("first") is not None:
+    if isinstance(first, (int, float)) and first <= now - _EXISTING_GRACE:
+        return True
+    if isinstance(last, (int, float)) and last <= now - _EXISTING_GRACE and row.get("email"):
         return True
     return False
 

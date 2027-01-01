@@ -824,9 +824,38 @@ class Service(unittest.TestCase):
             self.assertFalse(auth_mail.is_held("zeyg"))
             self.assertNotIn("oauth_pending", L.DB.collection("market_seen").document("zeyg").get().to_dict() or {})
             self.assertEqual(self.c.get("/auth/status", headers=z).get_json(), {"pending": False})
+            # Signup race: /market/hello lands before /auth/oauth-verify and would have written
+            # unconfirmed:false + first via met(). Hello must not do that for new Google accounts, and
+            # even a fresh met-shaped row must not skip the hold.
+            race = {"Authorization": "Bearer dev:raceg:google"}
+            auth_mail._LAST.clear()
+            self.sent.clear()
+            now = int(time.time())
+            r = self.c.post(f"/market/hello?since={now}", headers=race)
+            self.assertEqual(r.status_code, 200)
+            hello_row = L.DB.collection("market_seen").document("raceg").get().to_dict() or {}
+            self.assertEqual(hello_row.get("unconfirmed"), True)
+            self.assertNotEqual(hello_row.get("oauth_pending"), True)
+            r = self.c.post("/auth/oauth-verify", headers=race, json={"continueUrl": "https://1622art.com/"})
+            self.assertEqual((r.status_code, r.get_json().get("pending"), r.get_json().get("sent")), (200, True, True))
+            self.assertEqual(self.sent, [("raceg@example.com", "E-posta adresinizi doğrulayın")])
+            self.assertTrue(L.DB.collection("market_seen").document("raceg").get().to_dict().get("oauth_pending"))
+            # Same race if an older client/path already wrote met()-shaped markers seconds ago
+            auth_mail._LAST.clear()
+            self.sent.clear()
+            fresh = now
+            L.DB.collection("market_seen").document("race2").set({
+                "email": "race2@example.com", "first": fresh, "last": fresh, "unconfirmed": False, "admin": False,
+            })
+            r2 = {"Authorization": "Bearer dev:race2:google"}
+            self.assertFalse(auth_mail.existing_oauth_member(L.DB.collection("market_seen").document("race2").get().to_dict()))
+            r = self.c.post("/auth/oauth-verify", headers=r2, json={})
+            self.assertEqual((r.get_json().get("pending"), r.get_json().get("sent")), (True, True))
+            self.assertTrue(L.DB.collection("market_seen").document("race2").get().to_dict().get("oauth_pending"))
             # Apple path holds the same way; /auth/welcome still routes here for old clients
             a = {"Authorization": "Bearer dev:auser:apple"}
             auth_mail._LAST.clear()
+            self.sent.clear()
             r = self.c.post("/auth/welcome", headers=a, json={})
             self.assertEqual(r.get_json().get("pending"), True)
             self.assertEqual(self.sent, [("auser@example.com", "E-posta adresinizi doğrulayın")])
