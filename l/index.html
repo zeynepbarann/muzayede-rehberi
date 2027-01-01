@@ -186,14 +186,19 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clear
 let FBP=null;
 const fb=()=>FBP||(FBP=Promise.all(['app','auth'].map(m=>import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${m}.js`))).then(([a,u])=>{const auth=u.getAuth(a.initializeApp(FB_CFG));auth.languageCode='tr';return{u,auth}}).catch(e=>{FBP=null;throw e}));
 const devWho=()=>localStorage.getItem('dev_who')||'';
-const waiting=()=>!DEV&&!!USER&&USER.providerData.some(p=>p.providerId==='password')&&!USER.emailVerified;
+let OAUTH_HOLD=false;   /* Google membership held until branded confirm link (server: market_seen.oauth_pending) */
+const isOauth=u=>!!u&&(u.providerData||[]).some(p=>p.providerId==='google.com'||p.providerId==='apple.com');
+const isPass=u=>!!u&&(u.providerData||[]).some(p=>p.providerId==='password');
+const waiting=()=>!DEV&&!!USER&&((isPass(USER)&&!USER.emailVerified)||(isOauth(USER)&&OAUTH_HOLD));
+const contUrl=()=>location.href.split('#')[0];
 async function token(){if(DEV)return devWho()?'dev:'+devWho():'';return USER?USER.getIdToken():''}
 async function api(path,opt={}){const t=await token(),h={...(opt.body?{'Content-Type':opt.type||'application/json'}:{}),...(t?{Authorization:'Bearer '+t}:{})};
  let r;try{r=await fetch(API+path,{...opt,headers:h})}catch(e){throw new Error('Bağlantı kurulamadı. İnternetinizi kontrol edip yeniden deneyin.')}
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Bir sorun oluştu. Yeniden deneyin.');return d}
 const authErr=e=>({'auth/invalid-email':'Bu e-posta adresi geçerli görünmüyor.','auth/missing-password':'Şifrenizi yazın.','auth/invalid-credential':'E-posta ya da şifre yanlış.','auth/wrong-password':'E-posta ya da şifre yanlış.','auth/user-not-found':'Bu e-postayla bir hesap yok. “Hesap oluştur”a dokunun.','auth/email-already-in-use':'Bu e-postayla zaten bir hesap var. “Giriş yap”a dokunun.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/admin-restricted-operation':'Yeni üyelik şu an kapalı.','auth/operation-not-allowed':'Bu giriş yolu henüz açılmadı.','auth/too-many-requests':'Çok fazla deneme yapıldı. Biraz sonra yeniden deneyin.','auth/network-request-failed':'Bağlantı kurulamadı.','auth/popup-closed-by-user':'','auth/cancelled-popup-request':'','auth/popup-blocked':'Tarayıcı Google penceresini engelledi. E-posta ile giriş yapın.'}[(e&&e.code)||'']??'Giriş yapılamadı. Yeniden deneyin.');
+async function holdCheck(){if(!USER||!isOauth(USER)){OAUTH_HOLD=false;return false}try{const d=await api('/auth/status');OAUTH_HOLD=!!d.pending;return OAUTH_HOLD}catch(e){return OAUTH_HOLD}}
 async function boot(){if(DEV){devBar();USER=devWho()?{dev:true}:null;return who()}
- try{const{u,auth}=await fb();u.onAuthStateChanged(auth,x=>{USER=x||null;who()})}catch(e){meReady=true;paint()}}
+ try{const{u,auth}=await fb();u.onAuthStateChanged(auth,async x=>{USER=x||null;OAUTH_HOLD=false;if(USER&&isOauth(USER))await holdCheck();who()})}catch(e){meReady=true;paint()}}
 async function who(){
  if(ADMIN){ME=null;return admin()}
  const uid=curUid();
@@ -231,10 +236,10 @@ function signSheet(){if(DEV){toast('Üstteki listeden bir kişi seçin');return}
  <p style="margin:14px 0 0;text-align:center"><button class="link" id="sFg">Şifremi unuttum</button></p>
  ${IN_IG?'<p class="note" style="text-align:center">Instagram içinde Google ile giriş çalışmaz; e-posta ile giriş yapın.</p>':''}`);
  const em=()=>$('sEm').value.trim(),pw=()=>$('sPw').value,done=()=>{shut();const f=after;after=null;if(waiting())verifySheet();else if(f)setTimeout(f,350)};
- const run=(b,f)=>async()=>{say('');busy(b,1);try{const x=await fb();USER=(await f(x)).user;await who();done()}catch(e){say(authErr(e))}busy(b,0)};
+ const run=(b,f)=>async()=>{say('');busy(b,1);try{const x=await fb();USER=(await f(x)).user;if(USER&&isOauth(USER))await holdCheck();await who();done()}catch(e){say(authErr(e))}busy(b,0)};
  $('sIn').onclick=run($('sIn'),({u,auth})=>u.signInWithEmailAndPassword(auth,em(),pw()));
- $('sUp').onclick=async()=>{const b=$('sUp');say('');busy(b,1);try{const{u,auth}=await fb();const c=await u.createUserWithEmailAndPassword(auth,em(),pw());USER=c.user;let sent=true,mailErr='';try{await api('/auth/verify-email',{body:JSON.stringify({continueUrl:location.href.split('#')[0]})})}catch(mail){sent=false;mailErr=mail.message||'Doğrulama e-postası gönderilemedi.'}await who();shut();const f=after;after=null;if(waiting())verifySheet(sent,mailErr);else if(f)setTimeout(f,350)}catch(e){say(authErr(e))}busy(b,0)};
- if($('sG'))$('sG').onclick=run($('sG'),async({u,auth})=>{const cred=await u.signInWithPopup(auth,new u.GoogleAuthProvider());let neu=false;try{if(u.getAdditionalUserInfo){const i=u.getAdditionalUserInfo(cred);if(i)neu=!!i.isNewUser}}catch(e){}if(!neu){const t=cred.user&&cred.user.metadata&&Date.parse(cred.user.metadata.creationTime);neu=!!(t&&Date.now()-t>=0&&Date.now()-t<120000)}if(neu)api('/auth/welcome',{body:'{}'}).catch(()=>{});return cred});
+ $('sUp').onclick=async()=>{const b=$('sUp');say('');busy(b,1);try{const{u,auth}=await fb();const c=await u.createUserWithEmailAndPassword(auth,em(),pw());USER=c.user;let sent=true,mailErr='';try{await api('/auth/verify-email',{body:JSON.stringify({continueUrl:contUrl()})})}catch(mail){sent=false;mailErr=mail.message||'Doğrulama e-postası gönderilemedi.'}await who();shut();const f=after;after=null;if(waiting())verifySheet(sent,mailErr);else if(f)setTimeout(f,350)}catch(e){say(authErr(e))}busy(b,0)};
+ if($('sG'))$('sG').onclick=run($('sG'),async({u,auth})=>{const cred=await u.signInWithPopup(auth,new u.GoogleAuthProvider());let neu=false;try{if(u.getAdditionalUserInfo){const i=u.getAdditionalUserInfo(cred);if(i)neu=!!i.isNewUser}}catch(e){}if(!neu){const t=cred.user&&cred.user.metadata&&Date.parse(cred.user.metadata.creationTime);neu=!!(t&&Date.now()-t>=0&&Date.now()-t<120000)}USER=cred.user||auth.currentUser;if(neu){try{const d=await api('/auth/oauth-verify',{body:JSON.stringify({continueUrl:contUrl()})});OAUTH_HOLD=d.pending!==false&&!d.already}catch(mail){OAUTH_HOLD=true}}else await holdCheck();return cred});
  $('sFg').onclick=async()=>{if(!em())return say('Önce e-posta adresinizi yazın.');try{const{u,auth}=await fb();await u.sendPasswordResetEmail(auth,em(),{url:'https://1622art.com/'});say('Bu e-postayla bir hesap varsa, şifre yenileme bağlantısını gönderdik.',1)}catch(e){say(authErr(e))}}}
 let verT=0;
 function hello(){const cr=USER&&USER.metadata&&Date.parse(USER.metadata.creationTime);api('/market/hello'+(cr?'?since='+Math.floor(cr/1000):''),{method:'POST'}).catch(()=>{})}   /* the admins' member list */
@@ -242,9 +247,14 @@ function verifySheet(sent,mailErr){hello();const lead=sent===false?`${esc(USER.e
  sheet(`<h3>E-postanızı doğrulayın</h3><p>${lead}</p>
  <p class="msg" id="msg"></p><div class="stack"><button class="btn soft" id="vAgain">E-postayı yeniden gönder</button><button class="btn soft" id="vOut">Başka hesapla giriş yap</button></div>`);
  if(sent===false&&mailErr)say(mailErr);
- $('vAgain').onclick=async()=>{try{await api('/auth/verify-email',{body:JSON.stringify({continueUrl:location.href.split('#')[0]})});say('Yeniden gönderdik.',1)}catch(e){say(e.message||authErr(e))}};
- $('vOut').onclick=async()=>{const{u,auth}=await fb();await u.signOut(auth);shut();signSheet()};
- clearInterval(verT);verT=setInterval(async()=>{try{await USER.reload();if(USER.emailVerified){clearInterval(verT);await USER.getIdToken(true);hello();await who();shut();toast('E-posta adresiniz doğrulandı');setTimeout(bidSheet,350)}}catch(e){}},4000)}
+ const sendAgain=()=>api(isOauth(USER)?'/auth/oauth-verify':'/auth/verify-email',{body:JSON.stringify({continueUrl:contUrl()})});
+ $('vAgain').onclick=async()=>{try{const d=await sendAgain();if(isOauth(USER))OAUTH_HOLD=d.pending!==false&&!d.already;say('Yeniden gönderdik.',1)}catch(e){say(e.message||authErr(e))}};
+ $('vOut').onclick=async()=>{const{u,auth}=await fb();await u.signOut(auth);OAUTH_HOLD=false;shut();signSheet()};
+ clearInterval(verT);verT=setInterval(async()=>{try{if(isOauth(USER)){if(await holdCheck())return;clearInterval(verT);hello();await who();shut();toast('E-posta adresiniz doğrulandı');setTimeout(bidSheet,350);return}await USER.reload();if(USER.emailVerified){clearInterval(verT);await USER.getIdToken(true);hello();await who();shut();toast('E-posta adresiniz doğrulandı');setTimeout(bidSheet,350)}}catch(e){}},4000)}
+async function confirmAction(){const q=new URLSearchParams(location.search),mode=q.get('mode'),code=q.get('code')||q.get('oobCode');if(mode!=='confirmMember'||!code)return;
+ const keep=[...q.keys()].filter(k=>k!=='mode'&&k!=='code'&&k!=='oobCode').map(k=>{const v=q.get(k);return v?k+'='+encodeURIComponent(v):k}).join('&');
+ history.replaceState(history.state,'',location.pathname+(keep?'?'+keep:''));
+ try{const r=await fetch(API+'/auth/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Doğrulama başarısız.');OAUTH_HOLD=false;if(USER){hello();await who()}toast('E-posta adresiniz doğrulandı')}catch(e){toast(e.message||'Bağlantı geçersiz veya süresi dolmuş')}}
 
 /* ---------- pey */
 const BID={kind:'single',amt:0};
@@ -432,6 +442,7 @@ async function draw(l,kind){const W=1080,H=kind==='story'?1920:1350,c=document.c
  return c}
 async function card(l,kind){toast('Görsel hazırlanıyor');try{const c=await draw(l,kind),u=URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/png'))),x=document.createElement('a');x.href=u;x.download=`1622-lot-${l.no}-${kind}.png`;document.body.append(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(e){toast('Görsel hazırlanamadı')}}
 
+if(/[?&]mode=confirmMember/.test(location.search))confirmAction().catch(()=>{});
 if(ADMIN){boot()}else if(LID){load();boot();setTimeout(()=>{if(!meReady){meReady=true;paint()}},4000)}else{list();if(DEV)devBar()}
 </script>
 </body>

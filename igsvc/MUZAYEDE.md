@@ -9,7 +9,7 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
 | The service: lots, peys, who sees what | `igsvc/auction.py` |
 | The bidding rules, alone | `igsvc/auction_rules.py` |
 | Instagram auto publish (carousel, stories, pey comments) | `igsvc/ig_muzayede.py` |
-| E-mails (auction, seller approval, password verify, Google/Apple welcome) | `igsvc/mailer.py`, `igsvc/auth_mail.py` |
+| E-mails (auction, seller approval, password verify, Google/Apple confirm) | `igsvc/mailer.py`, `igsvc/auth_mail.py` |
 | Tests, and a stand-in service for this computer | `igsvc/test_auction.py`, `igsvc/test_ig_muzayede.py`, `igsvc/auction_local.py` |
 
 ## The rules as built
@@ -45,12 +45,15 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
    still succeeds; signup verification returns an error instead of claiming success). Set on the service: `SMTP_HOST`,
    `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` (any provider with SMTP on port 465; `SMTP_PORT` to change it), and `ADMIN_MAIL`
    for the "lot kapandı" note. Keep the password in Secret Manager. The same SMTP sends seller-approval mail and the
-   branded signup verification mail (`POST /auth/verify-email` → Identity Toolkit oob link + `mailer.verify_email`)
-   and a one-time Google/Apple approval mail (`POST /auth/welcome` when Firebase `isNewUser`, recorded as
-   `market_seen.welcome_sent`). The Cloud Run service account needs Identity Toolkit / Firebase Auth Admin on
-   `art1622-web` to mint verify links. Do not fall back to Firebase `sendEmailVerification`. Password reset still
-   uses Firebase's client mail. Followers of a work (the heart) also get one e-mail in the last hour via Cloud
-   Scheduler `POST /auction/remind` (not required for signup).
+   branded signup verification mail (`POST /auth/verify-email` → Identity Toolkit oob link + `mailer.verify_email`).
+   New Google/Apple memberships are held the same way: `POST /auth/oauth-verify` (Firebase `isNewUser`) sets
+   `market_seen.oauth_pending` and sends the same branded verification look with a service-signed
+   `mode=confirmMember` link; `POST /auth/confirm` clears the hold. Existing social members with
+   `welcome_sent` or `oauth_confirmed` are left open. `/auth/welcome` still routes to oauth-verify for
+   older clients. The Cloud Run service account needs Identity Toolkit / Firebase Auth Admin on
+   `art1622-web` to mint password verify links. Do not fall back to Firebase `sendEmailVerification`.
+   Password reset still uses Firebase's client mail. Followers of a work (the heart) also get one e-mail
+   in the last hour via Cloud Scheduler `POST /auction/remind` (not required for signup).
 5. **Legal.** The rules text on the page, the commission line, distance-selling/withdrawal rights, permits for running
    an auction online and the KVKK notice for name and phone have not been checked by a lawyer.
 

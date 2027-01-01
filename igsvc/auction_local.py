@@ -172,13 +172,16 @@ def member(role="ig", unconfirmed=False):
     uid, _, flag = h[11:].partition(":")
     if role and flag != "admin":
         raise Denied("Bu özellik hesabınız için açık değil.")
-    if flag == "new" and not unconfirmed:   # signed up, e-mail not confirmed yet
+    import auth_mail
+    oauth = flag in ("google", "apple")
+    held = oauth and auth_mail.is_held(uid)
+    if (flag == "new" or held) and not unconfirmed:   # password or OAuth still waiting for confirm
         raise Denied("Önce e-posta adresinizi doğrulayın.")
-    request.environ["member_unconfirmed"] = flag == "new"
+    request.environ["member_unconfirmed"] = flag == "new" or held
     request.environ["member_email"] = uid + "@example.com"
     request.environ["member_admin"] = flag == "admin"
-    # flag "google" / "apple" simulates a social sign-in for welcome-mail tests
-    request.environ["member_provider"] = "google.com" if flag == "google" else ("apple.com" if flag == "apple" else ("password" if flag == "new" else "password"))
+    # flag "google" / "apple" simulates a social sign-in
+    request.environ["member_provider"] = "google.com" if flag == "google" else ("apple.com" if flag == "apple" else "password")
     request.environ["member_name"] = uid.replace("-", " ").title()
     return uid
 

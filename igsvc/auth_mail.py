@@ -1,22 +1,26 @@
-"""Branded Firebase action e-mails sent by this service (not by Firebase's templates).
+"""Branded membership e-mails sent by this service (not by Firebase's templates).
 
-Firebase Auth templates on the free / CUSTOM_SMTP setup cannot be overwritten
-(EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED). Signup therefore asks this service to:
+Firebase Auth templates cannot be overwritten (EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED).
 
-  1. mint a VERIFY_EMAIL oob link via Identity Toolkit Admin (returnOobLink=true — no Firebase mail),
-  2. send auth/verify-email.html look-alike HTML through mailer.py / the service SMTP.
+Password signup: POST /auth/verify-email mints a VERIFY_EMAIL oob link (returnOobLink) and sends
+mailer.verify_email. Clicking it still uses Firebase applyActionCode on 1622art.com.
 
-Google/Apple memberships are already e-mail-verified by the provider. For those, the site calls
-POST /auth/welcome once when Firebase reports isNewUser; the service sends a branded approval/
-welcome mail and records welcome_sent on market_seen so returning sign-ins never get another.
+Google/Apple: the provider already marks the address verified, so Firebase emailVerified cannot
+hold them. New social memberships are held with market_seen.oauth_pending instead:
 
-Password-reset stays on Firebase's client send for now: an unauthenticated "send me a reset"
-endpoint is easy to abuse, and branding that mail is not required for signup.
+  1. POST /auth/oauth-verify (isNewUser on the client) sets oauth_pending and sends the same
+     branded verification look with a service-signed confirm link (not the old welcome mail).
+  2. GET /auth/status reports pending for the gate UI.
+  3. POST /auth/confirm with the code clears oauth_pending and sets oauth_confirmed.
 
-Requires Cloud Run's service account to call Identity Toolkit on project art1622-web
-(Firebase Authentication Admin / Identity Toolkit Admin). SMTP must already be set.
+Existing social members are left alone: oauth_pending is only set by /auth/oauth-verify for
+accounts that do not already have welcome_sent or oauth_confirmed (Zeynep's Google account
+already has welcome_sent from the previous welcome mail).
+
+Requires Identity Toolkit Admin on art1622-web for password oob links, STATE_KEY (or test
+fallback) for OAuth confirm codes, and SMTP on the service.
 """
-import json, time, urllib.error, urllib.request
+import base64, hashlib, hmac, json, os, time, urllib.error, urllib.request
 
 import google.auth
 from flask import jsonify, request
@@ -28,9 +32,9 @@ FIREBASE_PROJECT = "art1622-web"
 SITE = "https://1622art.com"
 IT_URL = f"https://identitytoolkit.googleapis.com/v1/projects/{FIREBASE_PROJECT}/accounts:sendOobCode"
 OAUTH = ("google.com", "apple.com")
-# In-memory throttle so a stuck resend button cannot mint links every click.
 _LAST = {}
 _COOLDOWN = 45
+_HOLD = {}  # uid -> bool cache for member()
 
 
 class AuthMailError(Exception):
@@ -49,6 +53,11 @@ def _access_token():
     if not c.valid:
         c.refresh(greq.Request())
     return c.token
+
+
+def _confirm_key():
+    k = (os.environ.get("STATE_KEY") or "").strip()
+    return (k if k and k != "unset" else "local-test-confirm-key").encode()
 
 
 def continue_url(raw):
@@ -92,16 +101,55 @@ def oob_link(request_type, email, cont):
     return link
 
 
+def sign_confirm(uid, email, hours=48):
+    body = base64.urlsafe_b64encode(json.dumps({
+        "u": uid, "em": email, "e": int(time.time()) + hours * 3600, "k": "mc",
+    }).encode()).decode().rstrip("=")
+    mac = base64.urlsafe_b64encode(hmac.new(_confirm_key(), body.encode(), hashlib.sha256).digest()).decode().rstrip("=")
+    return body + "." + mac
+
+
+def read_confirm(code):
+    try:
+        body, mac = (code or "").split(".", 1)
+        good = base64.urlsafe_b64encode(hmac.new(_confirm_key(), body.encode(), hashlib.sha256).digest()).decode().rstrip("=")
+        if not hmac.compare_digest(mac, good):
+            return None
+        d = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+        if d.get("k") != "mc" or d.get("e", 0) <= time.time() or not d.get("u") or not d.get("em"):
+            return None
+        return d
+    except Exception:
+        return None
+
+
+def _seen():
+    if _db is None:
+        from google.cloud import firestore
+        return firestore.Client(project=FIREBASE_PROJECT).collection("market_seen")
+    return _db().collection("market_seen")
+
+
+def is_held(uid):
+    """Whether this Google/Apple membership is still waiting for the branded confirm link."""
+    if not uid:
+        return False
+    if uid in _HOLD:
+        return _HOLD[uid]
+    row = _seen().document(uid).get().to_dict() or {}
+    held = row.get("oauth_pending") is True
+    _HOLD[uid] = held
+    return held
+
+
+def clear_hold(uid):
+    _HOLD.pop(uid, None)
+
+
 def register(app, member, db=None):
     global _db
     if db is not None:
         _db = db
-
-    def seen():
-        if _db is None:
-            from google.cloud import firestore
-            return firestore.Client(project=FIREBASE_PROJECT).collection("market_seen")
-        return _db().collection("market_seen")
 
     @app.errorhandler(AuthMailError)
     def auth_mail_bad(e):
@@ -130,24 +178,75 @@ def register(app, member, db=None):
         _LAST[email.lower()] = now
         return jsonify(ok=True, sent=True)
 
-    @app.post("/auth/welcome")
-    def auth_welcome():
-        """One branded approval/welcome mail for a newly created Google/Apple membership."""
-        uid = member(None)
+    @app.get("/auth/status")
+    def auth_status():
+        """Whether the signed-in Google/Apple membership is still held for branded confirmation."""
+        uid = member(None, unconfirmed=True)
+        provider = request.environ.get("member_provider") or ""
+        if provider not in OAUTH:
+            return jsonify(pending=False)
+        return jsonify(pending=is_held(uid))
+
+    @app.post("/auth/oauth-verify")
+    def auth_oauth_verify():
+        """Hold a new Google/Apple membership and send the branded verification email with a confirm link."""
+        uid = member(None, unconfirmed=True)
         email = (request.environ.get("member_email") or "").strip()
         provider = request.environ.get("member_provider") or ""
         if provider not in OAUTH:
-            return jsonify(ok=True, sent=False, skipped="not_oauth")
+            return jsonify(ok=True, sent=False, pending=False, skipped="not_oauth")
         if not email:
             raise AuthMailError("Hesabınızda bir e-posta adresi yok.")
-        ref = seen().document(uid)
+        ref = _seen().document(uid)
         row = ref.get().to_dict() or {}
-        if row.get("welcome_sent"):
-            return jsonify(ok=True, sent=False, already=True)
+        # Existing members (welcome already sent, or already confirmed) stay open — never lock them
+        if row.get("oauth_confirmed") or (row.get("welcome_sent") and not row.get("oauth_pending")):
+            clear_hold(uid)
+            return jsonify(ok=True, sent=False, pending=False, already=True)
         if not mailer.ready():
-            raise AuthMailError("Karşılama e-postası şu an gönderilemiyor.")
-        name = (request.environ.get("member_name") or "").strip()
-        if not mailer.welcome_member(email, name):
-            raise AuthMailError("Karşılama e-postası gönderilemedi.")
-        ref.set({"welcome_sent": int(time.time()), "email": email, "last": int(time.time())}, merge=True)
-        return jsonify(ok=True, sent=True)
+            raise AuthMailError("Doğrulama e-postası şu an gönderilemiyor.")
+        now = time.time()
+        last = _LAST.get(("oauth", email.lower()), 0)
+        if now - last < _COOLDOWN and row.get("oauth_pending"):
+            raise AuthMailError("Çok sık denendi. Birkaç dakika sonra yeniden deneyin.")
+        code = sign_confirm(uid, email)
+        # Prefer continueUrl path so lot-page sign-up can return people to the lot after confirm
+        d = request.get_json(silent=True) or {}
+        base = continue_url(d.get("continueUrl") or d.get("url") or (SITE + "/"))
+        sep = "&" if "?" in base else "?"
+        link = f"{base}{sep}mode=confirmMember&code={code}"
+        if not mailer.verify_email(email, link):
+            raise AuthMailError("Doğrulama e-postası gönderilemedi.")
+        ref.set({
+            "oauth_pending": True,
+            "email": email,
+            "last": int(now),
+            "provider": provider,
+        }, merge=True)
+        _HOLD[uid] = True
+        _LAST[("oauth", email.lower())] = now
+        return jsonify(ok=True, sent=True, pending=True)
+
+    @app.post("/auth/confirm")
+    def auth_confirm():
+        """Open a held Google/Apple membership after the branded e-mail link is used. Code is the proof."""
+        d = request.get_json(silent=True) or {}
+        payload = read_confirm(d.get("code") or request.args.get("code"))
+        if not payload:
+            raise AuthMailError("Bu bağlantının süresi dolmuş ya da geçersiz. Yeniden giriş yapıp e-postayı isteyin.")
+        uid, email = payload["u"], payload["em"]
+        ref = _seen().document(uid)
+        now = int(time.time())
+        ref.set({
+            "oauth_pending": False,
+            "oauth_confirmed": now,
+            "email": email,
+            "last": now,
+        }, merge=True)
+        _HOLD[uid] = False
+        return jsonify(ok=True, uid=uid)
+
+    # Back-compat: old clients that still POST /auth/welcome after isNewUser
+    @app.post("/auth/welcome")
+    def auth_welcome():
+        return auth_oauth_verify()
