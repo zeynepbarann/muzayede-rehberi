@@ -768,6 +768,34 @@ class Service(unittest.TestCase):
             mailer.ready, auth_mail.oob_link = ready_was, oob_was
             auth_mail._LAST.clear()
 
+    def test_oauth_welcome_mail_once_for_new_google_member(self):
+        import mailer
+        g = {"Authorization": "Bearer dev:guser:google"}
+        # password member: skipped (they get verify-email instead)
+        r = self.c.post("/auth/welcome", headers=who("u1"), json={})
+        self.assertEqual(r.get_json().get("skipped"), "not_oauth")
+        self.assertEqual(self.sent, [])
+        ready_was = mailer.ready
+        mailer.ready = lambda: True
+        self.sent.clear()
+        try:
+            r = self.c.post("/auth/welcome", headers=g, json={})
+            self.assertEqual((r.status_code, r.get_json()), (200, {"ok": True, "sent": True}))
+            self.assertEqual(self.sent, [("guser@example.com", "16/22 art’a hoş geldiniz")])
+            self.assertTrue(L.DB.collection("market_seen").document("guser").get().to_dict().get("welcome_sent"))
+            # returning Google sign-in / second call: no second mail
+            self.sent.clear()
+            r = self.c.post("/auth/welcome", headers=g, json={})
+            self.assertEqual(r.get_json(), {"ok": True, "sent": False, "already": True})
+            self.assertEqual(self.sent, [])
+            # Apple path also works once
+            a = {"Authorization": "Bearer dev:auser:apple"}
+            r = self.c.post("/auth/welcome", headers=a, json={})
+            self.assertEqual(r.get_json(), {"ok": True, "sent": True})
+            self.assertEqual(self.sent, [("auser@example.com", "16/22 art’a hoş geldiniz")])
+        finally:
+            mailer.ready = ready_was
+
     def test_admins_own_work_waits_too(self):
         h, lid = who("boss", True), L.LISTING2
         doc = L.DB.collection("market_listings").document(lid)

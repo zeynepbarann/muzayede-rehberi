@@ -76,6 +76,16 @@ def verify_email(to, link):
         note="Bu hesabı siz oluşturmadıysanız bu e-postayı yok sayabilirsiniz.", email=to)
 
 
+def welcome_member(to, name=""):
+    """Branded approval/welcome for a new Google/Apple membership (e-mail already verified by the provider)."""
+    who = (name or "").strip()
+    lead = ((f"Merhaba {who}, " if who else "") +
+            "16/22 art üyeliğiniz onaylandı. Favori sanatçılarınızı kaydedebilir, eserleri takip edebilir ve pey verebilirsiniz.")
+    return send(to, "16/22 art’a hoş geldiniz", "Üyeliğiniz onaylandı", lead,
+                "16/22 art’ı aç", f"{SITE}/",
+                note="Bu hesabı siz oluşturmadıysanız bu e-postayı yok sayabilirsiniz.", email=to)
+
+
 def seller_approved(to, name=""):
     """Tell an approved seller they may list works. Returns send()'s result; never raises."""
     who = (name or "").strip()

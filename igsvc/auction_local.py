@@ -177,6 +177,9 @@ def member(role="ig", unconfirmed=False):
     request.environ["member_unconfirmed"] = flag == "new"
     request.environ["member_email"] = uid + "@example.com"
     request.environ["member_admin"] = flag == "admin"
+    # flag "google" / "apple" simulates a social sign-in for welcome-mail tests
+    request.environ["member_provider"] = "google.com" if flag == "google" else ("apple.com" if flag == "apple" else ("password" if flag == "new" else "password"))
+    request.environ["member_name"] = uid.replace("-", " ").title()
     return uid
 
 
@@ -204,7 +207,7 @@ def make_app():
     market.set_hooks(settle=auction.settle_lots, open_lot=auction.open_from_listing, lots=auction.lot_list, sync_lot=auction.sync_from_listing)
     books.register(app, member, lambda: DB, lambda: BUCKET)
     import auth_mail
-    auth_mail.register(app, member)
+    auth_mail.register(app, member, lambda: DB)
     return app
 
 
