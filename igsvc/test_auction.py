@@ -685,11 +685,18 @@ class Service(unittest.TestCase):
         self.assertIn(me, [x["uid"] for x in self.c.get("/market/admin/listings", headers=boss).get_json()["applied"]])
         turn = lambda st, by=boss, **k: self.c.post(f"/market/admin/seller/{me}", headers=by, json=dict(k, status=st)).status_code
         self.assertEqual(turn("verified", h), 403)
+        self.sent.clear()
         self.assertEqual(turn("rejected", note="Eksik bilgi"), 200)
+        self.assertEqual(self.sent, [])   # reject does not e-mail
         self.assertEqual(work(), 400)
         self.assertEqual(ap(name="Galeri").status_code, 200)   # may ask again
+        self.sent.clear()
         self.assertEqual(turn("verified"), 200)
+        self.assertEqual(self.sent, [(f"{me}@example.com", "Satıcı başvurunuz onaylandı")])
         self.assertEqual(work(), 200)
+        self.sent.clear()
+        self.assertEqual(turn("verified", plan="pro"), 200)   # already verified: no second mail
+        self.assertEqual(self.sent, [])
         self.assertEqual(ap(name="Galeri").status_code, 400)
         # a work left waiting by someone who is no longer an approved seller cannot be approved
         lid = "00000000000000f9"
@@ -697,6 +704,30 @@ class Service(unittest.TestCase):
         r = self.c.post(f"/market/admin/approve/{lid}", headers=boss, json={"start_price": 1000, "ends": int(time.time()) + 3600})
         self.assertEqual(r.status_code, 400)
         L.DB.collection("market_listings").document(lid).delete()
+
+    def test_seller_approval_mail_failure_does_not_undo_approval(self):
+        import mailer
+        me, boss, h = "member000012", who("boss", True), who("member000012")
+        self.c.post("/market/profile", headers=h, json=self.ME)
+        self.c.post("/market/apply", headers=h, json={"name": "Atölye"})
+        was = mailer.seller_approved
+        mailer.seller_approved = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("smtp down"))
+        try:
+            r = self.c.post(f"/market/admin/seller/{me}", headers=boss, json={"status": "verified"})
+            self.assertEqual((r.status_code, r.get_json()["seller"]["status"]), (200, "verified"))
+        finally:
+            mailer.seller_approved = was
+        # SMTP unset: real send() returns False; approval still sticks and nothing is recorded
+        self.c.post(f"/market/admin/seller/{me}", headers=boss, json={"status": "pending"})
+        ready_was, send_was = mailer.ready, mailer.send
+        mailer.ready, mailer.send = (lambda: False), self._send
+        self.sent.clear()
+        try:
+            r = self.c.post(f"/market/admin/seller/{me}", headers=boss, json={"status": "verified"})
+            self.assertEqual((r.status_code, r.get_json()["seller"]["status"]), (200, "verified"))
+            self.assertEqual(self.sent, [])
+        finally:
+            mailer.ready, mailer.send = ready_was, send_was
 
     def test_admins_own_work_waits_too(self):
         h, lid = who("boss", True), L.LISTING2
