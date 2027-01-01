@@ -120,15 +120,22 @@ def member(role="ig", unconfirmed=False):
         raise Denied("Giriş doğrulanamadı.")
     if role and c.get(role) is not True and not (role == "ig" and c.get("admin") is True):   # admins may use Instagram too
         raise Denied("Bu özellik hesabınız için açık değil.")
-    waiting = c.get("firebase", {}).get("sign_in_provider") == "password" and not c.get("email_verified")
+    provider = (c.get("firebase") or {}).get("sign_in_provider") or ""
+    uid = c["user_id"]
+    password_waiting = provider == "password" and not c.get("email_verified")
+    oauth_waiting = False
+    if provider in ("google.com", "apple.com"):
+        import auth_mail
+        oauth_waiting = auth_mail.is_held(uid)
+    waiting = password_waiting or oauth_waiting
     if waiting and not unconfirmed:
         raise Denied("Önce e-posta adresinizi doğrulayın.")
     request.environ["member_email"] = c.get("email", "")
     request.environ["member_admin"] = c.get("admin") is True and not waiting
     request.environ["member_unconfirmed"] = waiting
-    request.environ["member_provider"] = (c.get("firebase") or {}).get("sign_in_provider") or ""
+    request.environ["member_provider"] = provider
     request.environ["member_name"] = (c.get("name") or "").strip()
-    return c["user_id"]
+    return uid
 
 
 SITE_CONN = "_site"

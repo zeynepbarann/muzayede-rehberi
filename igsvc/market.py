@@ -374,12 +374,28 @@ def register(app, member, db, bucket):
     def market_hello():
         """Someone signed up. Until their e-mail is confirmed this only puts them on the admins' member list, marked so; it opens nothing."""
         uid = member(None, unconfirmed=True)
+        provider = request.environ.get("member_provider") or ""
+        ref, now, since = db().collection("market_seen").document(uid), int(time.time()), request.args.get("since", "")
+        old = ref.get().to_dict() or {}
+        # Google/Apple: member() is not "unconfirmed" until oauth_pending exists. A concurrent wait-screen
+        # hello must not call met() (unconfirmed:false) before /auth/oauth-verify, or the verify call
+        # would see an "existing" row and skip the hold. Established social members still use met().
+        if provider in ("google.com", "apple.com") and not request.environ.get("member_unconfirmed"):
+            import auth_mail
+            if auth_mail.existing_oauth_member(old) or old.get("oauth_confirmed") or old.get("welcome_sent"):
+                met_on.pop(uid, None)
+                met(uid)
+                return jsonify(ok=True)
+            if (old.get("last") or 0) // 86400 != now // 86400:
+                d = {"email": request.environ.get("member_email", ""), "last": now, "unconfirmed": True}
+                if since.isdigit() and 1_600_000_000 < int(since) <= now + 300:
+                    d["first"] = int(since)
+                ref.set(d, merge=True)
+            return jsonify(ok=True)
         if not request.environ.get("member_unconfirmed"):
             met_on.pop(uid, None)   # just confirmed: noted now, not tomorrow
             met(uid)
             return jsonify(ok=True)
-        ref, now, since = db().collection("market_seen").document(uid), int(time.time()), request.args.get("since", "")
-        old = ref.get().to_dict() or {}
         if (old.get("last") or 0) // 86400 != now // 86400:   # once a day
             d = {"email": request.environ.get("member_email", ""), "last": now, "unconfirmed": True}
             if since.isdigit() and 1_600_000_000 < int(since) <= now + 300:
