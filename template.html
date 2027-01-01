@@ -1466,13 +1466,14 @@ body:not([data-at=home]) .ac-home,body:not([data-at=set]) #acctSetP,body:not([da
 .igs .sat-mdc{width:min(560px,100%)}.igs h2{margin:0;font:600 28px/1.1 var(--serif)}
 .igs-b{display:flex;gap:18px;align-items:flex-start;margin-top:6px}
 .igs-pv{position:relative;flex:none;width:150px}.igs-pv canvas{display:block;width:150px;height:auto;aspect-ratio:4/5;border-radius:10px;box-shadow:0 0 0 1px var(--line);background:#fff}
-.igs-ld{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;font-size:13px;color:#666}
+.igs-ld[hidden]{display:none!important}.igs-ld{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;font-size:13px;color:#666}
 .igs-o{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}.igs-o fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .igs-o legend{padding:0;margin-bottom:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .igs-o label{display:flex;align-items:center;gap:10px;min-height:42px;font-size:15px;cursor:pointer}.igs-o input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--ink)}
 .igs-pr{border-top:1px solid var(--line);padding-top:6px}.igs-pr:has(input:disabled){color:var(--muted);cursor:default}
 .igs-ln{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 10px 10px 14px;border:1px solid var(--line);border-radius:12px}.igs-ln span{flex:1;min-width:0;font-size:14px;word-break:break-all}.igs-ln small{display:block;font-size:12px;color:var(--muted)}.igs-ln .btn{flex:none;min-height:40px}
 .igs-a{display:flex;flex-direction:column;gap:10px;margin-top:10px}.igs-a .btn{min-height:50px;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.igs-tx{flex:1;min-width:0;margin:0;font-size:15px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere;user-select:text}
 .igs-m{margin:4px 0 0;font-size:14px;line-height:1.45}.igs-m:empty{display:none}.igs-m.err{color:var(--danger)}.igs-m.ok{color:var(--ok)}
 .sp-q{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;margin:16px 0 8px}.sp-q .acct-l{margin:0}.sp-q span:last-child{display:flex;gap:14px}.sp-q button{white-space:nowrap;padding:0;border:0;background:none;font:inherit;font-size:13.5px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}.sp-l{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.sp-i{display:flex;align-items:center;gap:12px;padding:9px 12px;border-top:1px solid var(--line);cursor:pointer}.sp-i:first-child{border-top:0}.sp-i input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--ink)}.sp-ph{flex:none;width:44px;height:44px;overflow:hidden;border-radius:6px;background:var(--line)}.sp-ph img{display:block;width:100%;height:100%;object-fit:cover}.sp-t{flex:1;min-width:0;display:flex;flex-direction:column}.sp-t b{font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sp-t small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sp-s{flex:none;font-style:normal;font-size:12px;color:var(--muted)}.sp-s.sd{color:var(--ink)}.sp-i:has(input:not(:checked)) .sp-t,.sp-i:has(input:not(:checked)) .sp-ph{opacity:.45}.sat-paid{margin:2px 0 10px;font-size:14px;color:var(--muted)}.sat-paid b{color:var(--ink);font-weight:500}.sat-cp small.paid{color:var(--ink)}
 .sl-h{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 12px}.sl-h p{margin:0;font-size:14.5px;color:var(--muted)}.sl-h .btn{flex:none;height:46px;padding:0 24px;font-size:15px}.sl-hb{display:flex;gap:8px;flex:none}@media(max-width:520px){.sl-h{flex-wrap:wrap}.sl-hb{width:100%}.sl-hb .btn{flex:1;padding:0 14px}}
@@ -4137,7 +4138,8 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-satbk]'))retur
    Feed images show “1622 art” + artist and title (never pey). ===== */
 const IGS_ICON='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 0 1 9 9"/><path d="M21 12a9 9 0 0 1-9 9M12 21a9 9 0 0 1-9-9M3 12a9 9 0 0 1 9-9" stroke-dasharray="2.2 3"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
 const SATSTK={sold:'Satıldı',auction:'Açık artırmada'};
-const satStoryBtn=x=>PDF.on&&SATPUB.includes(x.status)&&(x.photos||[]).length?`<button type="button" class="sat-igs" data-sat-story="${esc(x.id)}" aria-label="Instagram’da paylaş" title="Instagram’da paylaş">${IGS_ICON}</button>`:'';
+/* Admins get the 1622 account's sheet (satStory); everyone else shares to their own Instagram (satMyIg). */
+const satStoryBtn=x=>SATPUB.includes(x.status)&&(x.photos||[]).length?`<button type="button" class="sat-igs" data-sat-story="${esc(x.id)}" aria-label="Instagram’da paylaş" title="Instagram’da paylaş">${IGS_ICON}</button>`:'';
 /* 4:5 feed preview matching server to_post: uncropped work + “1622 art” and at most artist & title */
 async function satPostDraw(c,x,img){const W=1080,H=1350,g=c.getContext('2d');
  await Promise.all(['700 36px Inter','700 32px Inter','500 30px Inter'].map(f=>document.fonts.load(f).catch(()=>{})));
@@ -4164,9 +4166,9 @@ async function satStory(x){const ph=(x.photos||[])[0];if(!ph){toast('Önce esere
   <div class="igs-b"><div class="igs-pv"><canvas width="1080" height="1350" role="img" aria-label="Gönderi önizlemesi"></canvas><p class="igs-ld">Hazırlanıyor…</p></div>
   <div class="igs-o"><fieldset><legend>Tür</legend>${kinds.map(k=>`<label><input type="radio" name="igsK" value="${k}"${k===kind0?' checked':''}>${SATSTK[k]}</label>`).join('')}</fieldset></div></div>
   <div class="igs-ln"><span><small>Bağlantı</small><b data-igs-l></b></span><button type="button" class="btn" data-igs-cp>Kopyala</button></div>
-  <div class="igs-a"><button type="button" class="btn pri" data-igs-addlink><span>Bağlantı ekle</span></button><button type="button" class="btn" data-igs-up disabled><span>Gönderi yükle</span></button></div>
+  <div class="igs-a"><button type="button" class="btn pri" data-igs-up disabled><span>Gönderi yükle</span></button><button type="button" class="btn" data-igs-addlink><span>Bağlantı ekle</span></button></div>
   <p class="igs-m" role="status" aria-live="polite"></p>
-  <p class="sat-fine">Bağlantı ekle: site adresini kopyalar ve Instagram gönderisini açar (⋯ → Düzenle). Gönderi yükle: yalnızca feed gönderisi paylaşır.</p></div>`;
+  <p class="sat-fine">Gönderi yükle: eseri doğrudan 1622 hesabında gönderi olarak paylaşır. Bağlantı ekle: site adresini kopyalar ve var olan gönderiyi açar (⋯ → Düzenle).</p></div>`;
  const q=s=>v.querySelector(s),c=q('canvas'),up=q('[data-igs-up]'),add=q('[data-igs-addlink]'),msg=(t,k)=>{const m=q('.igs-m');m.textContent=t||'';m.className='igs-m'+(k?' '+k:'')};let photo=null,busy=false;
  const UP_LAB='Gönderi yükle';
  const validIg=p=>{const s=(p||'').trim();return/^https:\/\/(www\.)?instagram\.com\//i.test(s)?s:''};
@@ -4198,7 +4200,27 @@ async function satStory(x){const ph=(x.photos||[])[0];if(!ph){toast('Önce esere
  addEventListener('keydown',key,true);document.body.append(v);document.body.style.overflow='hidden';q('[data-igs-x]').focus();paint();
  try{const b=await colApi(`/market/img/${x.id}/${ph.id}`,{},true);photo=await createImageBitmap(b).catch(()=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Fotoğraf açılamadı.'));i.src=URL.createObjectURL(b)}));await paint()}
  catch(err){q('.igs-ld').textContent='Fotoğraf açılamadı.';msg(err.message,'err')}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-sat-story]');if(!b)return;e.preventDefault();e.stopPropagation();const id=b.dataset.satStory,x=((SATME&&SATME.listings)||[]).find(l=>l.id===id)||(SAT||[]).find(l=>l.id===id)||(SATCUR&&SATCUR.id===id?SATCUR:null);if(x)satStory(x)},true);
+/* Everyone but admins: the same picture, handed to the person's own Instagram. Instagram takes only the file from the
+   share menu, so the text is copied for pasting. A computer has no Instagram to share to: the picture is downloaded and
+   instagram.com opens. The picture is made ready first; iPhone opens the menu only straight from the tap. No prices. */
+function satMyIg(x){const ph=(x.photos||[])[0];if(!ph)return;const a=x.auction,open=x.status==='auction',link=a&&a.id?`https://1622art.com/l/?${a.id}`:`https://1622art.com/#satis=${x.id}`,
+  text=[[x.artist,x.title].filter(Boolean).join(' · '),open?'1622 art’ta açık artırmada':'1622 art’ta satıldı',link].filter(Boolean).join('\n');
+ const v=document.createElement('div');v.className='sat-md igs';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');v.setAttribute('aria-label','Instagram’da paylaş');
+ v.innerHTML=`<div class="sat-mdc"><div class="sat-mdh"><div><h2>Instagram’da paylaş</h2><p class="sat-fine">Kendi hesabınızda</p></div><button type="button" class="sat-x" data-igs-x aria-label="Kapat">×</button></div>
+  <div class="igs-b"><div class="igs-pv"><canvas width="1080" height="1350" role="img" aria-label="Gönderi önizlemesi"></canvas><p class="igs-ld">Hazırlanıyor…</p></div><p class="igs-tx">${esc(text)}</p></div>
+  <div class="igs-a"><button type="button" class="btn pri" data-igs-my disabled>Instagram’da paylaş</button></div><p class="igs-m" role="status" aria-live="polite"></p></div>`;
+ const q=s=>v.querySelector(s),c=q('canvas'),go=q('[data-igs-my]'),msg=(t,k)=>{const m=q('.igs-m');m.textContent=t;m.className='igs-m '+(k||'ok')};let file=null;
+ const copy=()=>{const t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.cssText='position:fixed;left:0;top:0;opacity:0';v.append(t);t.focus();t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();return ok};
+ const key=e=>{if(e.key==='Escape'){e.stopPropagation();close()}},close=()=>{v.remove();removeEventListener('keydown',key,true);if(!document.querySelector('.sat-md,.col-view'))document.body.style.overflow=''};
+ v.addEventListener('click',e=>{if(e.target===v||e.target.closest('[data-igs-x]'))return close();if(!e.target.closest('[data-igs-my]')||!file)return;
+  const ok=copy(),paste=ok?'Metin kopyalandı; gönderinize yapıştırabilirsiniz.':'Metni yukarıdan kopyalayabilirsiniz.';
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){msg('Açılan menüden Instagram’ı seçin. '+paste);navigator.share({files:[file]}).catch(err=>{if(err.name!=='AbortError')msg('Paylaşım menüsü açılamadı. Yeniden deneyin.','err')});return}
+  const u=URL.createObjectURL(file),l=document.createElement('a');l.href=u;l.download=file.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
+  window.open('https://www.instagram.com/','_blank','noopener');msg('Görsel indirildi, Instagram açıldı. '+paste)});
+ addEventListener('keydown',key,true);document.body.append(v);document.body.style.overflow='hidden';q('[data-igs-x]').focus();
+ (async()=>{try{const res=await fetch(satSrc(x.id,ph.id));if(!res.ok)throw 0;const img=await createImageBitmap(await res.blob());await satPostDraw(c,x,img);
+  const b=await new Promise(f=>c.toBlob(f,'image/jpeg',.92));if(!b)throw 0;file=new File([b],'1622art.jpg',{type:'image/jpeg'});q('.igs-ld').hidden=true;go.disabled=false}catch(e){q('.igs-ld').textContent='Fotoğraf açılamadı.';msg('Görsel hazırlanamadı. Kapatıp yeniden deneyin.','err')}})()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sat-story]');if(!b)return;e.preventDefault();e.stopPropagation();const id=b.dataset.satStory,x=((SATME&&SATME.listings)||[]).find(l=>l.id===id)||(SAT||[]).find(l=>l.id===id)||(SATCUR&&SATCUR.id===id?SATCUR:null);if(x)(PDF.on?satStory:satMyIg)(x)},true);
 /* a pey, given without leaving the page: the service decides, this window only asks (the same rules as /l/).
    PEYST is the smallest raise at each price, the same table as igsvc/auction_rules.py, used to offer amounts */
 const PEYST=[[10000,500],[50000,1000],[100000,2500],[250000,5000],[500000,10000],[null,25000]],peyStep=p=>PEYST.find(([l])=>l===null||p<l)[1];let PEY=null;
