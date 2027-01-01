@@ -6,6 +6,10 @@ Firebase Auth templates on the free / CUSTOM_SMTP setup cannot be overwritten
   1. mint a VERIFY_EMAIL oob link via Identity Toolkit Admin (returnOobLink=true — no Firebase mail),
   2. send auth/verify-email.html look-alike HTML through mailer.py / the service SMTP.
 
+Google/Apple memberships are already e-mail-verified by the provider. For those, the site calls
+POST /auth/welcome once when Firebase reports isNewUser; the service sends a branded approval/
+welcome mail and records welcome_sent on market_seen so returning sign-ins never get another.
+
 Password-reset stays on Firebase's client send for now: an unauthenticated "send me a reset"
 endpoint is easy to abuse, and branding that mail is not required for signup.
 
@@ -23,6 +27,7 @@ import mailer
 FIREBASE_PROJECT = "art1622-web"
 SITE = "https://1622art.com"
 IT_URL = f"https://identitytoolkit.googleapis.com/v1/projects/{FIREBASE_PROJECT}/accounts:sendOobCode"
+OAUTH = ("google.com", "apple.com")
 # In-memory throttle so a stuck resend button cannot mint links every click.
 _LAST = {}
 _COOLDOWN = 45
@@ -33,6 +38,7 @@ class AuthMailError(Exception):
 
 
 _creds = {"c": None}
+_db = None
 
 
 def _access_token():
@@ -86,7 +92,17 @@ def oob_link(request_type, email, cont):
     return link
 
 
-def register(app, member):
+def register(app, member, db=None):
+    global _db
+    if db is not None:
+        _db = db
+
+    def seen():
+        if _db is None:
+            from google.cloud import firestore
+            return firestore.Client(project=FIREBASE_PROJECT).collection("market_seen")
+        return _db().collection("market_seen")
+
     @app.errorhandler(AuthMailError)
     def auth_mail_bad(e):
         return jsonify(error=str(e)), 400
@@ -112,4 +128,26 @@ def register(app, member):
         if not mailer.verify_email(email, link):
             raise AuthMailError("Doğrulama e-postası gönderilemedi.")
         _LAST[email.lower()] = now
+        return jsonify(ok=True, sent=True)
+
+    @app.post("/auth/welcome")
+    def auth_welcome():
+        """One branded approval/welcome mail for a newly created Google/Apple membership."""
+        uid = member(None)
+        email = (request.environ.get("member_email") or "").strip()
+        provider = request.environ.get("member_provider") or ""
+        if provider not in OAUTH:
+            return jsonify(ok=True, sent=False, skipped="not_oauth")
+        if not email:
+            raise AuthMailError("Hesabınızda bir e-posta adresi yok.")
+        ref = seen().document(uid)
+        row = ref.get().to_dict() or {}
+        if row.get("welcome_sent"):
+            return jsonify(ok=True, sent=False, already=True)
+        if not mailer.ready():
+            raise AuthMailError("Karşılama e-postası şu an gönderilemiyor.")
+        name = (request.environ.get("member_name") or "").strip()
+        if not mailer.welcome_member(email, name):
+            raise AuthMailError("Karşılama e-postası gönderilemedi.")
+        ref.set({"welcome_sent": int(time.time()), "email": email, "last": int(time.time())}, merge=True)
         return jsonify(ok=True, sent=True)

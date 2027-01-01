@@ -126,6 +126,8 @@ def member(role="ig", unconfirmed=False):
     request.environ["member_email"] = c.get("email", "")
     request.environ["member_admin"] = c.get("admin") is True and not waiting
     request.environ["member_unconfirmed"] = waiting
+    request.environ["member_provider"] = (c.get("firebase") or {}).get("sign_in_provider") or ""
+    request.environ["member_name"] = (c.get("name") or "").strip()
     return c["user_id"]
 
 
@@ -1087,7 +1089,7 @@ def lot_carousel(lid):
 
 import books  # catalogue PDFs uploaded by admins
 import auth_mail
-auth_mail.register(app, member)
+auth_mail.register(app, member, db)
 
 books.register(app, member, db, bucket)
 
