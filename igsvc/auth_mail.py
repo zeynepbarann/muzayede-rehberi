@@ -10,12 +10,16 @@ hold them. New social memberships are held with market_seen.oauth_pending instea
 
   1. POST /auth/oauth-verify (isNewUser on the client) sets oauth_pending and sends the same
      branded verification look with a service-signed confirm link (not the old welcome mail).
-  2. GET /auth/status reports pending for the gate UI.
+  2. GET /auth/status reports pending for the gate UI (Firestore oauth_pending only).
   3. POST /auth/confirm with the code clears oauth_pending and sets oauth_confirmed.
 
-Existing social members are left alone: oauth_pending is only set by /auth/oauth-verify for
-accounts that do not already have welcome_sent or oauth_confirmed (Zeynep's Google account
-already has welcome_sent from the previous welcome mail).
+Existing social members are left alone. oauth_pending is set only for accounts with no prior
+market_seen membership markers, or resent when oauth_pending is already true. Prior hello /
+profile rows (first, last, email, unconfirmed:false) count as existing even without
+welcome_sent — the Google welcome for some accounts was sent outside /auth/welcome.
+
+Hold state is read from Firestore on every check (no process-local cache): Cloud Run may run
+more than one instance, so a confirm on one instance must open the account on every instance.
 
 Requires Identity Toolkit Admin on art1622-web for password oob links, STATE_KEY (or test
 fallback) for OAuth confirm codes, and SMTP on the service.
@@ -34,7 +38,6 @@ IT_URL = f"https://identitytoolkit.googleapis.com/v1/projects/{FIREBASE_PROJECT}
 OAUTH = ("google.com", "apple.com")
 _LAST = {}
 _COOLDOWN = 45
-_HOLD = {}  # uid -> bool cache for member()
 
 
 class AuthMailError(Exception):
@@ -131,19 +134,37 @@ def _seen():
 
 
 def is_held(uid):
-    """Whether this Google/Apple membership is still waiting for the branded confirm link."""
+    """Whether this Google/Apple membership is still waiting for the branded confirm link.
+
+    Always reads Firestore. Do not cache in process memory: ig-1622 can run several Cloud Run
+    instances, and a confirm handled by one must open the account on the others.
+    """
     if not uid:
         return False
-    if uid in _HOLD:
-        return _HOLD[uid]
     row = _seen().document(uid).get().to_dict() or {}
-    held = row.get("oauth_pending") is True
-    _HOLD[uid] = held
-    return held
+    return row.get("oauth_pending") is True
 
 
-def clear_hold(uid):
-    _HOLD.pop(uid, None)
+def existing_oauth_member(row):
+    """True for a Google/Apple account that already existed before this hold flow.
+
+    Includes people who got a welcome outside /auth/welcome (no welcome_sent) but already
+    have a market_seen row from hello / admin list — e.g. first/last/email with
+    unconfirmed:false (Zeynep's Google account). A brand-new empty doc is not existing.
+    """
+    if not row:
+        return False
+    if row.get("oauth_pending") is True:
+        return False   # currently held — may resend, not "already open"
+    if row.get("oauth_confirmed") or row.get("welcome_sent"):
+        return True
+    # Already treated as an open member (met/hello after a confirmed session)
+    if row.get("unconfirmed") is False:
+        return True
+    # Hello recorded them earlier without this hold ever being set
+    if row.get("first") is not None:
+        return True
+    return False
 
 
 def register(app, member, db=None):
@@ -187,9 +208,38 @@ def register(app, member, db=None):
             return jsonify(pending=False)
         return jsonify(pending=is_held(uid))
 
+    def _send_oauth_confirm(uid, email, provider, row, ref):
+        if not mailer.ready():
+            raise AuthMailError("Doğrulama e-postası şu an gönderilemiyor.")
+        now = time.time()
+        last = _LAST.get(("oauth", email.lower()), 0)
+        if now - last < _COOLDOWN and row.get("oauth_pending"):
+            raise AuthMailError("Çok sık denendi. Birkaç dakika sonra yeniden deneyin.")
+        # Write the hold before sending mail so every Cloud Run instance (and a concurrent
+        # hello/met) sees oauth_pending immediately; leave it set if mail fails so resend works.
+        ref.set({
+            "oauth_pending": True,
+            "email": email,
+            "last": int(now),
+            "provider": provider,
+        }, merge=True)
+        code = sign_confirm(uid, email)
+        d = request.get_json(silent=True) or {}
+        base = continue_url(d.get("continueUrl") or d.get("url") or (SITE + "/"))
+        sep = "&" if "?" in base else "?"
+        link = f"{base}{sep}mode=confirmMember&code={code}"
+        if not mailer.verify_email(email, link):
+            raise AuthMailError("Doğrulama e-postası gönderilemedi.")
+        _LAST[("oauth", email.lower())] = now
+        return jsonify(ok=True, sent=True, pending=True)
+
     @app.post("/auth/oauth-verify")
     def auth_oauth_verify():
-        """Hold a new Google/Apple membership and send the branded verification email with a confirm link."""
+        """Hold a new Google/Apple membership and send the branded verification email with a confirm link.
+
+        Resend is allowed only when oauth_pending is already set. Existing members (prior market_seen
+        markers, welcome_sent, or oauth_confirmed) are never locked or emailed by this path.
+        """
         uid = member(None, unconfirmed=True)
         email = (request.environ.get("member_email") or "").strip()
         provider = request.environ.get("member_provider") or ""
@@ -199,33 +249,14 @@ def register(app, member, db=None):
             raise AuthMailError("Hesabınızda bir e-posta adresi yok.")
         ref = _seen().document(uid)
         row = ref.get().to_dict() or {}
-        # Existing members (welcome already sent, or already confirmed) stay open — never lock them
-        if row.get("oauth_confirmed") or (row.get("welcome_sent") and not row.get("oauth_pending")):
-            clear_hold(uid)
+        # Resend for an account already held by this flow
+        if row.get("oauth_pending") is True:
+            return _send_oauth_confirm(uid, email, provider, row, ref)
+        # Existing open members — including those without welcome_sent — stay open
+        if existing_oauth_member(row):
             return jsonify(ok=True, sent=False, pending=False, already=True)
-        if not mailer.ready():
-            raise AuthMailError("Doğrulama e-postası şu an gönderilemiyor.")
-        now = time.time()
-        last = _LAST.get(("oauth", email.lower()), 0)
-        if now - last < _COOLDOWN and row.get("oauth_pending"):
-            raise AuthMailError("Çok sık denendi. Birkaç dakika sonra yeniden deneyin.")
-        code = sign_confirm(uid, email)
-        # Prefer continueUrl path so lot-page sign-up can return people to the lot after confirm
-        d = request.get_json(silent=True) or {}
-        base = continue_url(d.get("continueUrl") or d.get("url") or (SITE + "/"))
-        sep = "&" if "?" in base else "?"
-        link = f"{base}{sep}mode=confirmMember&code={code}"
-        if not mailer.verify_email(email, link):
-            raise AuthMailError("Doğrulama e-postası gönderilemedi.")
-        ref.set({
-            "oauth_pending": True,
-            "email": email,
-            "last": int(now),
-            "provider": provider,
-        }, merge=True)
-        _HOLD[uid] = True
-        _LAST[("oauth", email.lower())] = now
-        return jsonify(ok=True, sent=True, pending=True)
+        # Brand-new social membership: no prior market_seen markers
+        return _send_oauth_confirm(uid, email, provider, row, ref)
 
     @app.post("/auth/confirm")
     def auth_confirm():
@@ -243,7 +274,6 @@ def register(app, member, db=None):
             "email": email,
             "last": now,
         }, merge=True)
-        _HOLD[uid] = False
         return jsonify(ok=True, uid=uid)
 
     # Back-compat: old clients that still POST /auth/welcome after isNewUser

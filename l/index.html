@@ -186,19 +186,19 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clear
 let FBP=null;
 const fb=()=>FBP||(FBP=Promise.all(['app','auth'].map(m=>import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${m}.js`))).then(([a,u])=>{const auth=u.getAuth(a.initializeApp(FB_CFG));auth.languageCode='tr';return{u,auth}}).catch(e=>{FBP=null;throw e}));
 const devWho=()=>localStorage.getItem('dev_who')||'';
-let OAUTH_HOLD=false;   /* Google membership held until branded confirm link (server: market_seen.oauth_pending) */
+let OAUTH_HOLD=false,OAUTH_VERIFYING=false;   /* held until branded confirm; VERIFYING = oauth-verify in flight */
 const isOauth=u=>!!u&&(u.providerData||[]).some(p=>p.providerId==='google.com'||p.providerId==='apple.com');
 const isPass=u=>!!u&&(u.providerData||[]).some(p=>p.providerId==='password');
-const waiting=()=>!DEV&&!!USER&&((isPass(USER)&&!USER.emailVerified)||(isOauth(USER)&&OAUTH_HOLD));
+const waiting=()=>!DEV&&!!USER&&((isPass(USER)&&!USER.emailVerified)||(isOauth(USER)&&(OAUTH_HOLD||OAUTH_VERIFYING)));
 const contUrl=()=>location.href.split('#')[0];
 async function token(){if(DEV)return devWho()?'dev:'+devWho():'';return USER?USER.getIdToken():''}
 async function api(path,opt={}){const t=await token(),h={...(opt.body?{'Content-Type':opt.type||'application/json'}:{}),...(t?{Authorization:'Bearer '+t}:{})};
  let r;try{r=await fetch(API+path,{...opt,headers:h})}catch(e){throw new Error('Bağlantı kurulamadı. İnternetinizi kontrol edip yeniden deneyin.')}
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Bir sorun oluştu. Yeniden deneyin.');return d}
 const authErr=e=>({'auth/invalid-email':'Bu e-posta adresi geçerli görünmüyor.','auth/missing-password':'Şifrenizi yazın.','auth/invalid-credential':'E-posta ya da şifre yanlış.','auth/wrong-password':'E-posta ya da şifre yanlış.','auth/user-not-found':'Bu e-postayla bir hesap yok. “Hesap oluştur”a dokunun.','auth/email-already-in-use':'Bu e-postayla zaten bir hesap var. “Giriş yap”a dokunun.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/admin-restricted-operation':'Yeni üyelik şu an kapalı.','auth/operation-not-allowed':'Bu giriş yolu henüz açılmadı.','auth/too-many-requests':'Çok fazla deneme yapıldı. Biraz sonra yeniden deneyin.','auth/network-request-failed':'Bağlantı kurulamadı.','auth/popup-closed-by-user':'','auth/cancelled-popup-request':'','auth/popup-blocked':'Tarayıcı Google penceresini engelledi. E-posta ile giriş yapın.'}[(e&&e.code)||'']??'Giriş yapılamadı. Yeniden deneyin.');
-async function holdCheck(){if(!USER||!isOauth(USER)){OAUTH_HOLD=false;return false}try{const d=await api('/auth/status');OAUTH_HOLD=!!d.pending;return OAUTH_HOLD}catch(e){return OAUTH_HOLD}}
+async function holdCheck(){if(!USER||!isOauth(USER)){OAUTH_HOLD=false;return false}try{const d=await api('/auth/status');if(d.pending){OAUTH_HOLD=true;return true}if(OAUTH_VERIFYING){OAUTH_HOLD=true;return true}OAUTH_HOLD=false;return false}catch(e){return OAUTH_HOLD||OAUTH_VERIFYING}}
 async function boot(){if(DEV){devBar();USER=devWho()?{dev:true}:null;return who()}
- try{const{u,auth}=await fb();u.onAuthStateChanged(auth,async x=>{USER=x||null;OAUTH_HOLD=false;if(USER&&isOauth(USER))await holdCheck();who()})}catch(e){meReady=true;paint()}}
+ try{const{u,auth}=await fb();u.onAuthStateChanged(auth,async x=>{USER=x||null;if(!USER)OAUTH_HOLD=OAUTH_VERIFYING=false;else if(isOauth(USER))await holdCheck();else OAUTH_HOLD=false;who()})}catch(e){meReady=true;paint()}}
 async function who(){
  if(ADMIN){ME=null;return admin()}
  const uid=curUid();
@@ -239,7 +239,7 @@ function signSheet(){if(DEV){toast('Üstteki listeden bir kişi seçin');return}
  const run=(b,f)=>async()=>{say('');busy(b,1);try{const x=await fb();USER=(await f(x)).user;if(USER&&isOauth(USER))await holdCheck();await who();done()}catch(e){say(authErr(e))}busy(b,0)};
  $('sIn').onclick=run($('sIn'),({u,auth})=>u.signInWithEmailAndPassword(auth,em(),pw()));
  $('sUp').onclick=async()=>{const b=$('sUp');say('');busy(b,1);try{const{u,auth}=await fb();const c=await u.createUserWithEmailAndPassword(auth,em(),pw());USER=c.user;let sent=true,mailErr='';try{await api('/auth/verify-email',{body:JSON.stringify({continueUrl:contUrl()})})}catch(mail){sent=false;mailErr=mail.message||'Doğrulama e-postası gönderilemedi.'}await who();shut();const f=after;after=null;if(waiting())verifySheet(sent,mailErr);else if(f)setTimeout(f,350)}catch(e){say(authErr(e))}busy(b,0)};
- if($('sG'))$('sG').onclick=run($('sG'),async({u,auth})=>{const cred=await u.signInWithPopup(auth,new u.GoogleAuthProvider());let neu=false;try{if(u.getAdditionalUserInfo){const i=u.getAdditionalUserInfo(cred);if(i)neu=!!i.isNewUser}}catch(e){}if(!neu){const t=cred.user&&cred.user.metadata&&Date.parse(cred.user.metadata.creationTime);neu=!!(t&&Date.now()-t>=0&&Date.now()-t<120000)}USER=cred.user||auth.currentUser;if(neu){try{const d=await api('/auth/oauth-verify',{body:JSON.stringify({continueUrl:contUrl()})});OAUTH_HOLD=d.pending!==false&&!d.already}catch(mail){OAUTH_HOLD=true}}else await holdCheck();return cred});
+ if($('sG'))$('sG').onclick=run($('sG'),async({u,auth})=>{const cred=await u.signInWithPopup(auth,new u.GoogleAuthProvider());let neu=false;try{if(u.getAdditionalUserInfo){const i=u.getAdditionalUserInfo(cred);if(i)neu=!!i.isNewUser}}catch(e){}if(!neu){const t=cred.user&&cred.user.metadata&&Date.parse(cred.user.metadata.creationTime);neu=!!(t&&Date.now()-t>=0&&Date.now()-t<120000)}USER=cred.user||auth.currentUser;if(neu){OAUTH_VERIFYING=OAUTH_HOLD=true;try{const d=await api('/auth/oauth-verify',{body:JSON.stringify({continueUrl:contUrl()})});OAUTH_HOLD=d.pending!==false&&!d.already}catch(mail){OAUTH_HOLD=true}finally{OAUTH_VERIFYING=false}}else await holdCheck();return cred});
  $('sFg').onclick=async()=>{if(!em())return say('Önce e-posta adresinizi yazın.');try{const{u,auth}=await fb();await u.sendPasswordResetEmail(auth,em(),{url:'https://1622art.com/'});say('Bu e-postayla bir hesap varsa, şifre yenileme bağlantısını gönderdik.',1)}catch(e){say(authErr(e))}}}
 let verT=0;
 function hello(){const cr=USER&&USER.metadata&&Date.parse(USER.metadata.creationTime);api('/market/hello'+(cr?'?since='+Math.floor(cr/1000):''),{method:'POST'}).catch(()=>{})}   /* the admins' member list */

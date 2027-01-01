@@ -769,7 +769,7 @@ class Service(unittest.TestCase):
             auth_mail._LAST.clear()
 
     def test_oauth_held_for_branded_confirm_not_welcome(self):
-        """New Google/Apple memberships are held until the branded confirm link; existing welcome_sent stay open."""
+        """New Google/Apple memberships are held until the branded confirm link; existing members stay open."""
         import auth_mail, mailer
         g = {"Authorization": "Bearer dev:guser:google"}
         # password member: skipped (they get verify-email instead)
@@ -779,7 +779,6 @@ class Service(unittest.TestCase):
         ready_was = mailer.ready
         mailer.ready = lambda: True
         auth_mail._LAST.clear()
-        auth_mail._HOLD.clear()
         self.sent.clear()
         try:
             r = self.c.post("/auth/oauth-verify", headers=g, json={"continueUrl": "https://1622art.com/l/?abcdef"})
@@ -790,26 +789,41 @@ class Service(unittest.TestCase):
             row = L.DB.collection("market_seen").document("guser").get().to_dict()
             self.assertTrue(row.get("oauth_pending"))
             self.assertFalse(row.get("welcome_sent"))
-            # held: bidding-style calls without unconfirmed are denied; status reports pending
+            # held: bidding-style calls without unconfirmed are denied; status reports pending from Firestore
             self.assertEqual(self.c.get(f"/auction/l/{self.lid}/me", headers=g).status_code, 403)
             self.assertEqual(self.c.get("/auth/status", headers=g).get_json(), {"pending": True})
-            # confirm link opens the membership (signed code from the mailer link path)
+            self.assertTrue(auth_mail.is_held("guser"))
+            # confirm link opens the membership; is_held follows Firestore (no process cache)
             code = auth_mail.sign_confirm("guser", "guser@example.com")
             r = self.c.post("/auth/confirm", json={"code": code})
             self.assertEqual((r.status_code, r.get_json().get("ok")), (200, True))
             row = L.DB.collection("market_seen").document("guser").get().to_dict()
             self.assertFalse(row.get("oauth_pending"))
             self.assertTrue(row.get("oauth_confirmed"))
+            self.assertFalse(auth_mail.is_held("guser"))
             self.assertEqual(self.c.get("/auth/status", headers=g).get_json(), {"pending": False})
-            # existing member who already received the old welcome mail: never locked, no new mail
+            # existing member with welcome_sent: never locked, no new mail
             L.DB.collection("market_seen").document("oldg").set({"welcome_sent": 1_700_000_000, "email": "oldg@example.com"})
-            auth_mail._HOLD.clear()
             self.sent.clear()
             old = {"Authorization": "Bearer dev:oldg:google"}
             r = self.c.post("/auth/oauth-verify", headers=old, json={})
             self.assertEqual(r.get_json(), {"ok": True, "sent": False, "pending": False, "already": True})
             self.assertEqual(self.sent, [])
             self.assertEqual(self.c.get("/auth/status", headers=old).get_json(), {"pending": False})
+            # existing Google member like zeynepbaraninfo: hello markers, no welcome_sent — still never locked
+            # (welcome was sent outside /auth/welcome). Resend / mistaken oauth-verify must not set pending.
+            L.DB.collection("market_seen").document("zeyg").set({
+                "email": "zeynepbaraninfo@gmail.com", "first": 1_700_000_100, "last": 1_700_000_200,
+                "unconfirmed": False, "admin": False,
+            })
+            self.sent.clear()
+            z = {"Authorization": "Bearer dev:zeyg:google"}
+            r = self.c.post("/auth/oauth-verify", headers=z, json={})
+            self.assertEqual(r.get_json(), {"ok": True, "sent": False, "pending": False, "already": True})
+            self.assertEqual(self.sent, [])
+            self.assertFalse(auth_mail.is_held("zeyg"))
+            self.assertNotIn("oauth_pending", L.DB.collection("market_seen").document("zeyg").get().to_dict() or {})
+            self.assertEqual(self.c.get("/auth/status", headers=z).get_json(), {"pending": False})
             # Apple path holds the same way; /auth/welcome still routes here for old clients
             a = {"Authorization": "Bearer dev:auser:apple"}
             auth_mail._LAST.clear()
@@ -817,10 +831,15 @@ class Service(unittest.TestCase):
             self.assertEqual(r.get_json().get("pending"), True)
             self.assertEqual(self.sent, [("auser@example.com", "E-posta adresinizi doğrulayın")])
             self.assertTrue(L.DB.collection("market_seen").document("auser").get().to_dict().get("oauth_pending"))
+            # resend while held is allowed after cooldown window is cleared
+            auth_mail._LAST.clear()
+            self.sent.clear()
+            r = self.c.post("/auth/oauth-verify", headers=a, json={})
+            self.assertEqual((r.status_code, r.get_json().get("pending"), r.get_json().get("sent")), (200, True, True))
+            self.assertEqual(self.sent, [("auser@example.com", "E-posta adresinizi doğrulayın")])
         finally:
             mailer.ready = ready_was
             auth_mail._LAST.clear()
-            auth_mail._HOLD.clear()
 
     def test_admins_own_work_waits_too(self):
         h, lid = who("boss", True), L.LISTING2

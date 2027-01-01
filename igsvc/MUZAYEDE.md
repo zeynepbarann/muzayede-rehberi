@@ -48,9 +48,11 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
    branded signup verification mail (`POST /auth/verify-email` → Identity Toolkit oob link + `mailer.verify_email`).
    New Google/Apple memberships are held the same way: `POST /auth/oauth-verify` (Firebase `isNewUser`) sets
    `market_seen.oauth_pending` and sends the same branded verification look with a service-signed
-   `mode=confirmMember` link; `POST /auth/confirm` clears the hold. Existing social members with
-   `welcome_sent` or `oauth_confirmed` are left open. `/auth/welcome` still routes to oauth-verify for
-   older clients. The Cloud Run service account needs Identity Toolkit / Firebase Auth Admin on
+   `mode=confirmMember` link; `POST /auth/confirm` clears the hold. Hold checks always read Firestore
+   (no per-instance memory cache). Existing social members stay open: prior `market_seen` markers
+   (`first`/`last`/`email`/`unconfirmed:false`), `welcome_sent`, or `oauth_confirmed` — resend only
+   works when `oauth_pending` is already true. `/auth/welcome` still routes to oauth-verify for older
+   clients. The Cloud Run service account needs Identity Toolkit / Firebase Auth Admin on
    `art1622-web` to mint password verify links. Do not fall back to Firebase `sendEmailVerification`.
    Password reset still uses Firebase's client mail. Followers of a work (the heart) also get one e-mail
    in the last hour via Cloud Scheduler `POST /auction/remind` (not required for signup).
