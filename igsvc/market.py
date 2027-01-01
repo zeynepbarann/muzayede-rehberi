@@ -26,6 +26,7 @@ offers (account deletion).
   POST   /market/pdf                     {ids?, title?, owner?, cover?, prices?} → application/pdf (own works; admins: any)
   GET    /market/profile                 the member's own name, phone, city and address (asked for at sign-up)
   POST   /market/profile                 {name, phone, city, address}
+  POST   /market/username                {username}: the name at the top of their page; no two members have the same one
   POST   /market/apply                   {name, about}: ask to become a seller
   POST   /market/listing                 {id?, artist, title, …, extra: [{k, v}]} → the listing (a draft at first)
   POST   /market/listing/<lid>/photo     body: a picture
@@ -62,6 +63,9 @@ MAX_PHOTOS, MAX_BYTES = 20, 25 * 1024 * 1024
 # videos come in pieces (a request to the service may carry 32 MB at most) and are joined in the bucket
 MAX_VIDEOS, VID_PART, VID_PARTS = 3, 8 * 1024 * 1024, 25
 VID = re.compile(r"^[0-9a-f]{16}$")
+# a username: small letters, digits, dot and underscore. Names that look like the site's own are for admins
+UNAME = re.compile(r"^(?=.*[a-z0-9])[a-z0-9._]{3,20}$")
+UNAME_OURS = re.compile(r"^(1622.*|admin.*|yonetici|yonetim|destek)$")
 MAX_EXTRA = 20   # the seller's own details: any heading with any text
 # plans: how many works a seller may have waiting or in auction at once. An admin sets the plan.
 PLANS = {"free": {"name": "Başlangıç", "listings": 3}, "pro": {"name": "Profesyonel", "listings": 50}}
@@ -310,7 +314,7 @@ def register(app, member, db, bucket):
     def market_changed(resp):
         """Anything a seller or admin changed: the list of works is worked out again for the next reader."""
         if request.method in ("POST", "DELETE") and resp.status_code == 200 and (
-                (request.path.startswith("/market/") and request.path not in ("/market/pdf", "/market/profile"))
+                (request.path.startswith("/market/") and request.path not in ("/market/pdf", "/market/profile", "/market/username"))
                 or request.path.startswith(("/ig/listing/", "/auction/admin/lot"))):   # opening or closing a lot moves the work
             ON_SALE.old()
         return resp
@@ -452,7 +456,7 @@ def register(app, member, db, bucket):
     # ---------- the member's own details, asked for once at sign-up
     def shown_profile(uid):
         p = profile_of(db, uid)
-        return {k: p.get(k, "") for k in ("name", "phone", "city", "address")} if p else None
+        return {k: p.get(k, "") for k in ("name", "phone", "city", "address", "username")} if p else None
 
     @app.get("/market/profile")
     def market_profile():
@@ -472,9 +476,31 @@ def register(app, member, db, bucket):
             raise Bad("Şehrinizi ve açık adresinizi yazın.")
         db().collection("market_members").document(uid).set({
             "name": name, "phone": phone, "city": city, "address": address, "at": int(time.time()),
-            "email": request.environ.get("member_email", "")})
+            "email": request.environ.get("member_email", "")}, merge=True)   # the username stays
         if seller_of(uid):   # a seller's record keeps the same contact details
             sellers().document(uid).update({"phone": phone, "city": city, "address": address})
+        return jsonify(profile=shown_profile(uid))
+
+    usernames = lambda: db().collection("market_usernames")   # username -> whose it is
+
+    @app.post("/market/username")
+    def market_username():
+        from google.api_core.exceptions import AlreadyExists
+        uid = member(None)
+        name = _txt((request.get_json(silent=True) or {}).get("username"), 60).lower()
+        if not UNAME.match(name):
+            raise Bad("Kullanıcı adı 3–20 karakter olmalı; harf, rakam, nokta ve alt çizgi kullanabilirsiniz.")
+        if UNAME_OURS.match(re.sub(r"[._]", "", name)) and not _is_admin():
+            raise Bad("Bu kullanıcı adı alınamaz. Başka bir ad deneyin.")
+        try:   # create() refuses a name that is there already, so two people can never get the same one
+            usernames().document(name).create({"uid": uid, "at": int(time.time())})
+        except AlreadyExists:
+            if (usernames().document(name).get().to_dict() or {}).get("uid") != uid:
+                raise Bad("Bu kullanıcı adı alınmış. Başka bir ad deneyin.")
+        db().collection("market_members").document(uid).set({"username": name}, merge=True)
+        for x in usernames().where("uid", "==", uid).stream():   # the one they had before is free again
+            if x.id != name:
+                x.reference.delete()
         return jsonify(profile=shown_profile(uid))
 
     # ---------- listings
@@ -789,7 +815,7 @@ def register(app, member, db, bucket):
         for name in ("users", "auction_bidders", "market_sellers", "market_members", "market_seen"):   # the later one's word counts
             for x in db().collection(name).stream():
                 d, r = x.to_dict(), rows.setdefault(x.id, {"uid": x.id, "last": 0})
-                r.update({k: d[k] for k in ("name", "email", "phone", "city", "address", "first", "admin") if d.get(k)})
+                r.update({k: d[k] for k in ("name", "username", "email", "phone", "city", "address", "first", "admin") if d.get(k)})
                 r["last"] = max(r["last"], int(d.get("last") or 0), int((d.get("at") or 0) / 1000) if name == "users" else 0)
                 if name == "market_seen":
                     r["unconfirmed"] = d.get("unconfirmed") is True
@@ -967,5 +993,7 @@ def register(app, member, db, bucket):
         sellers().document(uid).delete()
         for name in ("market_members", "market_seen"):
             db().collection(name).document(uid).delete()
+        for x in usernames().where("uid", "==", uid).stream():
+            x.reference.delete()
         met_on.pop(uid, None)
         return jsonify(ok=True)

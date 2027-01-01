@@ -9,7 +9,7 @@ A token is "dev:<uid>" or "dev:<uid>:admin". Nothing here can reach the real pro
 import copy, io, sys, threading, time
 
 from flask import Flask, jsonify, request
-from google.api_core.exceptions import PreconditionFailed
+from google.api_core.exceptions import AlreadyExists, PreconditionFailed
 
 import auction, books, market
 
@@ -35,6 +35,11 @@ class Ref:
 
     def set(self, d, merge=False):
         self.col.rows[self.id] = dict(self.col.rows.get(self.id) or {} if merge else {}, **copy.deepcopy(d))
+
+    def create(self, d):
+        if self.id in self.col.rows:
+            raise AlreadyExists("exists")
+        self.set(d)
 
     def update(self, d):
         row = self.col.rows[self.id]

@@ -879,6 +879,22 @@ class Service(unittest.TestCase):
     # ---------- the details asked for at sign-up
     ME = {"name": "Ayşe Yılmaz", "phone": "0532 111 22 33", "city": "İstanbul", "address": "Örnek Sokak 5, Kadıköy"}
 
+    def test_a_username_belongs_to_one_member(self):
+        url, h, h2 = "/market/username", who("u1"), who("u2")
+        post = lambda n, w: self.c.post(url, headers=w, json={"username": n})
+        for bad in ("", "ab", "a" * 21, "ayşe", "a b c", "...", "admin", "1622.art", "16_22"):
+            self.assertEqual(post(bad, h).status_code, 400, bad)
+        self.assertEqual(self.c.post(url, json={"username": "ayse"}).status_code, 403)
+        self.assertEqual(post("Ayse", h).get_json()["profile"]["username"], "ayse")
+        self.assertEqual((post("ayse", h).status_code, post("ayse", h2).status_code), (200, 400))
+        self.c.post("/market/profile", headers=h, json=self.ME)                # saving the details keeps it
+        self.assertEqual(self.c.get("/market/profile", headers=h).get_json()["profile"]["username"], "ayse")
+        self.assertEqual(post("ayse.y", h).status_code, 200)                   # changed: the old one is free
+        self.assertEqual(post("ayse", h2).status_code, 200)
+        self.assertEqual(self.c.delete("/market/me", headers=h2).status_code, 200)
+        self.assertEqual(post("ayse", h).status_code, 200)
+        self.assertEqual(post("1622art", who("boss", True)).status_code, 200)
+
     def test_profile_is_checked_private_and_deleted(self):
         url, h = "/market/profile", who("u1")
         self.assertIsNone(self.c.get(url, headers=h).get_json()["profile"])
@@ -886,7 +902,7 @@ class Service(unittest.TestCase):
         for bad in ({"name": "Ayşe"}, {"phone": "123"}, {"city": ""}, {"address": "kısa"}):
             self.assertEqual(self.c.post(url, headers=h, json=dict(self.ME, **bad)).status_code, 400, bad)
         self.assertEqual(self.c.post(url, headers=h, json=self.ME).status_code, 200)
-        self.assertEqual(self.c.get(url, headers=h).get_json()["profile"], dict(self.ME, phone="+905321112233"))
+        self.assertEqual(self.c.get(url, headers=h).get_json()["profile"], dict(self.ME, phone="+905321112233", username=""))
         self.assertIsNone(self.c.get(url, headers=who("u2")).get_json()["profile"])
         self.assertEqual(self.c.delete("/market/me", headers=h).status_code, 200)
         self.assertIsNone(self.c.get(url, headers=h).get_json()["profile"])
