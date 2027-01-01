@@ -233,14 +233,16 @@ function signSheet(){if(DEV){toast('Üstteki listeden bir kişi seçin');return}
  const em=()=>$('sEm').value.trim(),pw=()=>$('sPw').value,done=()=>{shut();const f=after;after=null;if(waiting())verifySheet();else if(f)setTimeout(f,350)};
  const run=(b,f)=>async()=>{say('');busy(b,1);try{const x=await fb();USER=(await f(x)).user;await who();done()}catch(e){say(authErr(e))}busy(b,0)};
  $('sIn').onclick=run($('sIn'),({u,auth})=>u.signInWithEmailAndPassword(auth,em(),pw()));
- $('sUp').onclick=run($('sUp'),async({u,auth})=>{const c=await u.createUserWithEmailAndPassword(auth,em(),pw());await u.sendEmailVerification(c.user,{url:location.href}).catch(()=>{});return c});
+ $('sUp').onclick=async()=>{const b=$('sUp');say('');busy(b,1);try{const{u,auth}=await fb();const c=await u.createUserWithEmailAndPassword(auth,em(),pw());USER=c.user;let sent=true,mailErr='';try{await api('/auth/verify-email',{body:JSON.stringify({continueUrl:location.href.split('#')[0]})})}catch(mail){sent=false;mailErr=mail.message||'Doğrulama e-postası gönderilemedi.'}await who();shut();const f=after;after=null;if(waiting())verifySheet(sent,mailErr);else if(f)setTimeout(f,350)}catch(e){say(authErr(e))}busy(b,0)};
  if($('sG'))$('sG').onclick=run($('sG'),({u,auth})=>u.signInWithPopup(auth,new u.GoogleAuthProvider()));
  $('sFg').onclick=async()=>{if(!em())return say('Önce e-posta adresinizi yazın.');try{const{u,auth}=await fb();await u.sendPasswordResetEmail(auth,em(),{url:'https://1622art.com/'});say('Bu e-postayla bir hesap varsa, şifre yenileme bağlantısını gönderdik.',1)}catch(e){say(authErr(e))}}}
 let verT=0;
 function hello(){const cr=USER&&USER.metadata&&Date.parse(USER.metadata.creationTime);api('/market/hello'+(cr?'?since='+Math.floor(cr/1000):''),{method:'POST'}).catch(()=>{})}   /* the admins' member list */
-function verifySheet(){hello();sheet(`<h3>E-postanızı doğrulayın</h3><p>${esc(USER.email)} adresine bir doğrulama e-postası gönderdik. E-postadaki düğmeye dokunun; bu sayfa kendiliğinden devam eder.</p>
+function verifySheet(sent,mailErr){hello();const lead=sent===false?`${esc(USER.email)} adresine doğrulama e-postası gönderilemedi. “E-postayı yeniden gönder”e dokunun.`:`${esc(USER.email)} adresine bir doğrulama e-postası gönderdik. E-postadaki düğmeye dokunun; bu sayfa kendiliğinden devam eder.`;
+ sheet(`<h3>E-postanızı doğrulayın</h3><p>${lead}</p>
  <p class="msg" id="msg"></p><div class="stack"><button class="btn soft" id="vAgain">E-postayı yeniden gönder</button><button class="btn soft" id="vOut">Başka hesapla giriş yap</button></div>`);
- $('vAgain').onclick=async()=>{try{const{u}=await fb();await u.sendEmailVerification(USER,{url:location.href});say('Yeniden gönderdik.',1)}catch(e){say(authErr(e))}};
+ if(sent===false&&mailErr)say(mailErr);
+ $('vAgain').onclick=async()=>{try{await api('/auth/verify-email',{body:JSON.stringify({continueUrl:location.href.split('#')[0]})});say('Yeniden gönderdik.',1)}catch(e){say(e.message||authErr(e))}};
  $('vOut').onclick=async()=>{const{u,auth}=await fb();await u.signOut(auth);shut();signSheet()};
  clearInterval(verT);verT=setInterval(async()=>{try{await USER.reload();if(USER.emailVerified){clearInterval(verT);await USER.getIdToken(true);hello();await who();shut();toast('E-posta adresiniz doğrulandı');setTimeout(bidSheet,350)}}catch(e){}},4000)}
 

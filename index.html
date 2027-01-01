@@ -3668,7 +3668,9 @@ function favOwner(uid){if(!FVB.uid||FVB.uid===uid)return;const was=FVB,a=[...fav
  FVB={uid:'',fav:[],art:[]};acctQuiet=true;try{fav.clear();a.forEach(x=>fav.add(x));favArt.clear();b.forEach(x=>favArt.add(x));saveFav();saveFavArt()}finally{acctQuiet=false}if(view==='fav')renderFav()}
 const acctPull=()=>acctSync(),acctPush=()=>acctSync().catch(()=>{});
 function acctDirty(){try{if(view==='acct')acctPaint();if(!ACCT||acctQuiet)return}catch(e){return}clearTimeout(acctT);acctT=setTimeout(acctPush,700)}
-const acctSend=async u=>{const{u:A}=await fbLoad();await A.sendEmailVerification(u,{url:'https://1622art.com/'})};
+/* Branded verification mail via ig-1622 (SMTP + Identity Toolkit oob link). Never call Firebase sendEmailVerification:
+   that would send the default English template through Firebase's CUSTOM_SMTP as well. */
+const acctSend=async u=>{if(!u)throw new Error('Giriş yapın.');await colApi('/auth/verify-email',{body:JSON.stringify({continueUrl:'https://1622art.com/'})})};
 /* the buttons in the verification and password emails come back here */
 async function acctAction(){const q=new URLSearchParams(location.search),mode=q.get('mode'),code=q.get('oobCode');if(!mode||!code)return;
  const clean=location.pathname+location.hash;history.replaceState(history.state,'',clean);const{u,auth}=await fbLoad();

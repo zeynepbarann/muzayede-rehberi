@@ -1,26 +1,21 @@
 #!/usr/bin/env python3
 """The sign-in settings and the emails people receive (Firebase project art1622-web).
 
-New members: index.html calls Firebase sendEmailVerification right after createUserWithEmailAndPassword. That is the
-only e-mail at signup — there is no separate welcome mail and no admin gate on membership. The branded HTML below is
-that verification / welcome message.
+New members: the site does NOT use Firebase sendEmailVerification (Firebase templates cannot be updated —
+EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED, and CUSTOM_SMTP would send the default English mail). Instead index.html /
+l/index.html call POST /auth/verify-email on ig-1622; the service mints an oob link (Identity Toolkit returnOobLink)
+and sends the branded HTML below through its own SMTP (mailer.verify_email). Clicking the link still lands on
+1622art.com with mode=verifyEmail&oobCode=… and applyActionCode verifies the account.
 
 Run:  python auth/emails.py
 It uses your gcloud sign-in (no key file), sets email sign-in to password only (no sign-in links) and the sites allowed
-to sign in, and writes the two emails to auth/verify-email.html and auth/reset-email.html.
-
-Firebase console (still required — this script does not upload templates on the free plan):
-  1. Open https://console.firebase.google.com/project/art1622-web/authentication/emails
-  2. Template "E-posta adresi doğrulama" / Email address verification:
-     - Action URL: https://1622art.com/
-     - Subject: E-posta adresinizi doğrulayın
-     - Paste the full HTML from auth/verify-email.html into the message body (code view). Keep %LINK% and %EMAIL%.
-  3. Template "Şifre sıfırlama" / Password reset: same Action URL; paste auth/reset-email.html the same way.
-  4. Save. Do not change Firebase from this agent or from Cloud Run — only paste in the console.
+to sign in, and writes the two emails to auth/verify-email.html and auth/reset-email.html (reference copies;
+live signup mail is sent by igsvc, not by pasting into the Firebase console).
 
 Logo: the live site header mark — outlined vertical rectangle beside "16/22 art" in Cormorant Garamond (art italic),
 dark green #17352A — built with tables/borders, never a remote image. Paper #FDFCFA. Body: Inter / Space Grotesk with
-Helvetica/Arial fallbacks. Tagline: Türkiye'nin sanat adresi. Firebase fills in %LINK% and %EMAIL%.
+Helvetica/Arial fallbacks. Tagline: Türkiye'nin sanat adresi. Placeholders %LINK% / %EMAIL% are for the reference
+HTML files; the service fills real values when sending.
 """
 import json, os, subprocess, urllib.request
 

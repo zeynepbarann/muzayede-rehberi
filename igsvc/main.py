@@ -1086,6 +1086,9 @@ def lot_carousel(lid):
 
 
 import books  # catalogue PDFs uploaded by admins
+import auth_mail
+auth_mail.register(app, member)
+
 books.register(app, member, db, bucket)
 
 import ai_image  # Görselle ara → "Yapay zekâyla tanı"
