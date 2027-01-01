@@ -1,5 +1,5 @@
 {
- "run": "2027-01-01 15:13",
+ "run": "2027-01-01 18:22",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -832,8 +832,10 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 0,
-   "house_pages": [],
+   "current_auctions": 1,
+   "house_pages": [
+    "https://www.muzayedeapp.com/muzayede-evi/art-room-491"
+   ],
    "note": "house page not found (no current auction on the portal?)"
   },
   "muzayedeapp: Afaist": {
