@@ -9,7 +9,7 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
 | The service: lots, peys, who sees what | `igsvc/auction.py` |
 | The bidding rules, alone | `igsvc/auction_rules.py` |
 | Instagram auto publish (carousel, stories, pey comments) | `igsvc/ig_muzayede.py` |
-| E-mails ("peyiniz geçildi", "kazandınız", "satıcı onaylandı") | `igsvc/mailer.py` |
+| E-mails ("peyiniz geçildi", "kazandınız", "satıcı onaylandı", branded signup verify) | `igsvc/mailer.py`, `igsvc/auth_mail.py` |
 | Tests, and a stand-in service for this computer | `igsvc/test_auction.py`, `igsvc/test_ig_muzayede.py`, `igsvc/auction_local.py` |
 
 ## The rules as built
@@ -42,13 +42,14 @@ lot, and give a pey there. Closing Instagram's built-in browser puts them back w
    people see "Yeni üyelik şu an kapalı". New members are not admins, so the site shows them Satış and their account
    only; `python auth/roles.py add <email> admin` opens the rest for someone.
 4. **E-mails.** Without a mail account nobody is e-mailed (the page still shows "Peyiniz geçildi", and seller approval
-   still succeeds). Set on the service: `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` (any provider with SMTP on
-   port 465; `SMTP_PORT` to change it), and `ADMIN_MAIL` for the "lot kapandı" note. Keep the password in Secret Manager,
-   as the other secrets are. The same SMTP sends the "satıcı olarak onaylandınız" mail when an admin verifies a seller.
-   New-member verification / welcome mail is Firebase's template (paste `auth/verify-email.html` in the console — see
-   `auth/emails.py`); it is not sent by this service. Followers of a work (the heart) also get one e-mail in the last
-   hour. That needs a timed job as well: Cloud Scheduler, every 5 minutes, `POST /auction/remind` (no sign-in; it only
-   sends what is due, once a lot). SMTP and the remind job are not set up on live `ig-1622` yet.
+   still succeeds; signup verification returns an error instead of claiming success). Set on the service: `SMTP_HOST`,
+   `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` (any provider with SMTP on port 465; `SMTP_PORT` to change it), and `ADMIN_MAIL`
+   for the "lot kapandı" note. Keep the password in Secret Manager. The same SMTP sends seller-approval mail and the
+   branded signup verification mail (`POST /auth/verify-email` → Identity Toolkit oob link + `mailer.verify_email`).
+   The Cloud Run service account needs Identity Toolkit / Firebase Auth Admin on project `art1622-web` to mint links.
+   Do not fall back to Firebase `sendEmailVerification` (that would send the default English template too). Password
+   reset still uses Firebase's client mail. Followers of a work (the heart) also get one e-mail in the last hour via
+   Cloud Scheduler `POST /auction/remind` (not required for signup).
 5. **Legal.** The rules text on the page, the commission line, distance-selling/withdrawal rights, permits for running
    an auction online and the KVKK notice for name and phone have not been checked by a lawyer.
 

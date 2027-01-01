@@ -120,7 +120,7 @@ class Service(unittest.TestCase):
         self.sent = []
         import mailer
         self._send = mailer.send
-        mailer.send = lambda to, subject, *a: self.sent.append((to, subject)) or True
+        mailer.send = lambda to, subject, *a, **k: self.sent.append((to, subject)) or True
         self.lid = L.sample_lot(self.app)
 
     def tearDown(self):
@@ -728,6 +728,45 @@ class Service(unittest.TestCase):
             self.assertEqual(self.sent, [])
         finally:
             mailer.ready, mailer.send = ready_was, send_was
+
+    def test_branded_verify_email_is_sent_by_the_service(self):
+        import auth_mail, mailer
+        new = {"Authorization": "Bearer dev:newbie:new"}   # unconfirmed password account
+        # already verified: no mail, honest response
+        r = self.c.post("/auth/verify-email", headers=who("u1"), json={})
+        self.assertEqual((r.status_code, r.get_json()), (200, {"ok": True, "sent": False, "already": True}))
+        # SMTP off: must not claim success
+        ready_was, oob_was = mailer.ready, auth_mail.oob_link
+        mailer.ready = lambda: False
+        try:
+            r = self.c.post("/auth/verify-email", headers=new, json={"continueUrl": "https://1622art.com/"})
+            self.assertEqual(r.status_code, 400)
+            self.assertIn("gönderilemiyor", r.get_json()["error"])
+        finally:
+            mailer.ready = ready_was
+        # SMTP on + minted link: branded verify mail goes out once
+        auth_mail._LAST.clear()
+        mailer.ready = lambda: True
+        auth_mail.oob_link = lambda *a, **k: "https://1622art.com/?mode=verifyEmail&oobCode=test"
+        self.sent.clear()
+        try:
+            r = self.c.post("/auth/verify-email", headers=new, json={"continueUrl": "https://evil.example/"})
+            self.assertEqual((r.status_code, r.get_json()), (200, {"ok": True, "sent": True}))
+            self.assertEqual(self.sent, [("newbie@example.com", "E-posta adresinizi doğrulayın")])
+            # continueUrl must stay on 1622art.com
+            got = []
+            auth_mail.oob_link = lambda kind, email, cont: got.append(cont) or "https://1622art.com/?mode=verifyEmail&oobCode=x"
+            auth_mail._LAST.clear()
+            self.c.post("/auth/verify-email", headers=new, json={"continueUrl": "https://evil.example/phish"})
+            self.assertEqual(got, ["https://1622art.com/"])
+            # throttle: immediate resend fails without a second mail
+            self.sent.clear()
+            r = self.c.post("/auth/verify-email", headers=new, json={})
+            self.assertEqual(r.status_code, 400)
+            self.assertEqual(self.sent, [])
+        finally:
+            mailer.ready, auth_mail.oob_link = ready_was, oob_was
+            auth_mail._LAST.clear()
 
     def test_admins_own_work_waits_too(self):
         h, lid = who("boss", True), L.LISTING2
