@@ -20,7 +20,7 @@ Safety
 Configuration (environment / Secret Manager): META_APP_ID, META_APP_SECRET, ANTHROPIC_API_KEY, TOKEN_KEY, STATE_KEY,
 SELF_URL (this service's address, for Meta's redirect). Until the Meta app exists, /ig/status reports configured=false.
 """
-import base64, concurrent.futures as cf, datetime, hashlib, hmac, io, json, os, re, time, urllib.parse, zoneinfo
+import collections, base64, concurrent.futures as cf, datetime, hashlib, hmac, io, json, os, re, time, urllib.parse, zoneinfo
 
 import anthropic
 import requests
@@ -401,6 +401,40 @@ def pages():
     return jsonify(pages=cur)
 
 
+_tally = {}   # {uid: (when, answer)}: the counts are asked again after two minutes
+
+
+def note_pull(uid, name, err=""):
+    """Remembers how the last "Çek" of an account went, so the list can say why an account has nothing."""
+    try:
+        db().collection("ig_conn").document(uid).set({"pulls": {name: {"at": int(time.time()), "err": err[:200]}}}, merge=True)
+        _tally.pop(uid, None)
+    except Exception as e:
+        print("ig pull note:", str(e)[:200], flush=True)   # the pull itself went well
+
+
+@app.get("/ig/pages/tally")
+def page_tally():
+    """{accounts: {username: {on, wait, unread, skip, at, err}}}: what each account has on the site, waiting and unread, and
+    how its last pull went. Counted by the database (one read a thousand records), never by reading every post."""
+    uid = cid(member())
+    got = _tally.get(uid)
+    if got and time.time() - got[0] < 120:
+        return jsonify(accounts=got[1])
+    c = conn(uid) or {}
+    P, pulls = c.get("pages", []), c.get("pulls") or {}
+    on = collections.Counter(p.get("src") for p in PUB.read().values() if p.get("by") == uid)
+    wait = collections.Counter(w.get("src") for w in waiting(uid).read().values())
+    q = db().collection("ig_items").where("owner", "==", uid)
+    jobs = [(p, st) for p in P for st in ("unread", "skipped")]
+    with cf.ThreadPoolExecutor(12) as ex:
+        n = dict(zip(jobs, ex.map(lambda j: how_many(q.where("src", "==", j[0]).where("status", "==", j[1])), jobs)))
+    out = {p: {"on": on[p], "wait": wait[p], "unread": n[p, "unread"], "skip": n[p, "skipped"],
+               "at": (pulls.get(p) or {}).get("at", 0), "err": (pulls.get(p) or {}).get("err", "")} for p in P}
+    _tally[uid] = (time.time(), out)
+    return jsonify(accounts=out)
+
+
 # ---------- recognising artworks ----------
 SYSTEM = (
     "You sort Instagram posts for a Turkish art archive. Decide whether the picture shows an artwork itself: a painting, "
@@ -631,6 +665,7 @@ def pull():
             if checked or seen:
                 stopped = msg
                 break
+            note_pull(uid, name, msg)
             return jsonify(error=msg), 400
         account = bd.get("username", name)
         if artist is None and hand:
@@ -687,6 +722,7 @@ def pull():
         after = nxt
         if time.time() - started > 200:
             more, resume, done = True, after, True
+    note_pull(uid, name, stopped)
     return jsonify(shown=bd.get("name", ""), bio=bd.get("biography", ""), checked=checked, artworks=art, skipped=skipped, seen=seen, account=account, artist=artist or "", failed=failed, held=held, stopped=stopped, more=more, after=resume)
 
 
