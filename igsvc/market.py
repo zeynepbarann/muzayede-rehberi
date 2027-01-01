@@ -44,7 +44,8 @@ offers (account deletion).
                                          the price goes to the seller as an offer, and the lot opens when they accept
   POST   /market/admin/return/<lid>      {note}: send it back to its seller (admins)
   POST   /market/admin/deal/<lid>        {on}: mark a work as "Fırsat eseri", a tag on its card (admins)
-  POST   /market/admin/seller/<uid>      {status?, plan?, note?} (admins)
+  POST   /market/admin/seller/<uid>      {status?, plan?, note?} (admins). Status "verified" also e-mails the seller
+                                         (mailer.seller_approved) when SMTP is set; a failed mail never undoes the approval.
   POST   /market/hello                   notes a new account for the admins' member list, also before its e-mail is confirmed
   DELETE /market/me
 """
@@ -52,6 +53,7 @@ import datetime, io, re, secrets, time
 
 from flask import Response, jsonify, request
 
+import mailer
 from kept import Kept
 
 ID = re.compile(r"^[0-9a-f]{16}$")
@@ -881,8 +883,10 @@ def register(app, member, db, bucket):
             raise Gone
         d = request.get_json(silent=True) or {}
         ref = sellers().document(uid)
-        if not ref.get().exists:
+        cur = ref.get()
+        if not cur.exists:
             raise Gone
+        was = cur.to_dict() or {}
         upd = {"decided": int(time.time()), "decided_by": request.environ.get("member_email", "")}
         if d.get("status") in SELLER_STATES:
             upd["status"] = d["status"]
@@ -895,6 +899,14 @@ def register(app, member, db, bucket):
             for x in listings().where("uid", "==", uid).stream():
                 if x.to_dict().get("status") in ("active", "reserved", "pending"):
                     x.reference.update({"status": "withdrawn", "updated": int(time.time())})
+        if upd.get("status") == "verified" and was.get("status") != "verified":
+            # best-effort: no SMTP / send failure must not undo the approval
+            try:
+                p = profile_of(db, uid)
+                to = (was.get("email") or p.get("email") or "").strip()
+                mailer.seller_approved(to, was.get("name") or p.get("name") or "")
+            except Exception as e:
+                print("seller approval mail not sent:", str(e)[:200], flush=True)
         return jsonify(seller=dict(ref.get().to_dict(), uid=uid))
 
     # ---------- questions to the seller
