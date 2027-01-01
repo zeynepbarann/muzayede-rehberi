@@ -34,7 +34,7 @@ seconds therefore costs no database reads.
   DELETE /market/me (account deletion) also removes the person's bidder record; refused while they lead an open lot.
 
 An auction that has started is binding: nobody edits, cancels or deletes it, admins neither, with a pey or without;
-an admin may only move its closing time.
+an admin may only move its closing time, or delete the work whole (market.py), which cancels the lot and keeps its peys on record.
 open_from_listing(listing_id, listing_dict, by_uid, start_price, ends) — used by market.py when an admin
 approves a work. No Instagram publish. sync_from_listing(listing_id, listing_dict): an open lot takes a change to its work.
 """
@@ -61,6 +61,7 @@ _hooks = {"on_lot_open": None, "on_pey": None, "on_sold": None}
 # Filled by register(): market.py calls this when a seller starts an auction.
 open_from_listing = None
 sync_from_listing = None
+cancel_lots = None
 lot_list = None   # filled by register(): the kept list of lots, for the current pey on the selling page (market.py)
 
 
@@ -589,8 +590,21 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
                                          "videos": l.get("videos") or [], "extra": l.get("extra") or []})
             changed(lid)
 
-    global open_from_listing, sync_from_listing, settle_lots
-    open_from_listing, sync_from_listing, settle_lots = open_sale, sync, settle
+    def cancel(listing_id, by_uid):
+        """An admin deletes a work that was in auction: every lot of it is cancelled. No more peys; the ones given stay on record."""
+        for s in list(lots().where("listing", "==", listing_id).stream()):
+            ref = ref_of(s.id)
+
+            def run(tx):
+                if ref.get(transaction=tx).to_dict().get("status") in ("live", "ended", "sold"):
+                    now = int(time.time())
+                    tx.update(ref, {"status": "cancelled", "closed": now, "cancelled_by": by_uid, "updated": now})
+
+            transactional(run)(db().transaction())
+            changed(s.id)
+
+    global open_from_listing, sync_from_listing, settle_lots, cancel_lots
+    open_from_listing, sync_from_listing, settle_lots, cancel_lots = open_sale, sync, settle, cancel
 
     @app.post("/auction/admin/lot")
     def auction_admin_save():

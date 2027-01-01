@@ -36,7 +36,7 @@ offers (account deletion).
   GET    /market/vid/<lid>/<vid>         a video, public like the photos; answers Range requests
   POST   /market/listing/<lid>/status    {status: pending | draft}: ask for approval, or take the request back
   POST   /market/listing/<lid>/offer     {accept, price}: the seller answers the opening price an admin offered (below)
-  DELETE /market/listing/<lid>           its seller or an admin; never once its auction has started
+  DELETE /market/listing/<lid>           its seller, never once its auction has started; an admin any time: its auction is cancelled first
   GET    /market/admin                   sellers (admins)
   GET    /market/admin/members           everyone with an account (admins)
   GET    /market/admin/listings          every work of every seller, drafts included, and who has applied to sell (admins)
@@ -78,7 +78,7 @@ SELLER_STATES = ("pending", "verified", "rejected", "suspended")
 # Wired from main.py / auction_local.py after auction.register.
 # open_lot(): auction.open_sale; lots(): the auction's own list, for the current pey; sync_lot(): the open lot takes the work's changes;
 # (needs_word below: whether a price needs the seller's word first)
-_hooks = {"open_lot": None, "lots": None, "sync_lot": None, "settle": None}
+_hooks = {"open_lot": None, "lots": None, "sync_lot": None, "settle": None, "cancel_lots": None}
 list_old = lambda: None   # set in register(): the list everyone reads is worked out again (auction.py calls it when a lot closes)
 SHOWN = ("auction", "sold")                        # what everyone sees
 LOT_PRICES = ("cur", "start_price", "n", "bids")   # for signed-in members only
@@ -277,6 +277,28 @@ def register(app, member, db, bucket):
                 item["auction"] = lot
         return item
 
+    def ended_unsold(lid, d):
+        """A work whose last auction closed without a pey, as everyone sees it among the finished ones: the lot's own copy of the work,
+        so what its seller changes afterwards stays private. None when it was not so, or the work is on sale again or sold."""
+        if not d or d.get("status") in SHOWN:
+            return None
+        rows = [(x.id, x.to_dict()) for x in db().collection("auction_lots").where("listing", "==", lid).stream()]
+        rows = [r for r in rows if r[1].get("status") != "cancelled"]
+        i, lot = max(rows, key=lambda r: r[1].get("ends") or 0) if rows else ("", {})
+        if lot.get("status") != "unsold":
+            return None
+        item = {k: v for k, v in (lot.get("art") or {}).items() if k in PUBLIC}
+        for k in ("photos", "videos", "extra"):   # a photo or video its seller has since deleted is gone here too
+            has = {x.get("id") for x in d.get(k) or []}
+            item[k] = [x for x in lot.get(k) or [] if k == "extra" or x.get("id") in has]
+        item.update(id=lid, status="unsold", unsold=lot.get("ends"), published=d.get("published") or 0, ig_post="", ig_url="",
+                    auction=dict({k: lot.get(k) for k in ("no", "starts", "ends", "status") + LOT_PRICES}, id=i, bids=[]))
+        return item
+
+    def open_file(lid, d, kind, fid):
+        """A photo or video everyone may see: its work is on sale, sold, or among the finished auctions."""
+        return d.get("status") in SHOWN or any(x.get("id") == fid for x in (ended_unsold(lid, d) or {}).get(kind, []))
+
     @app.get("/market")
     def market_list():
         ok, now = signed_in(), {}
@@ -301,12 +323,14 @@ def register(app, member, db, bucket):
     def on_sale():
         rows = [with_lot(s.id, s.to_dict(), public(s.id, s.to_dict()))
                 for st in SHOWN for s in listings().where("status", "==", st).stream()]
-        rows.sort(key=lambda r: (r["status"] != "sold", r.get("published", 0)), reverse=True)
+        past = {x.to_dict().get("listing") for x in db().collection("auction_lots").where("status", "==", "unsold").stream()}
+        rows += [r for r in (ended_unsold(i, listings().document(i).get().to_dict()) for i in past if i) if r]
+        rows.sort(key=lambda r: (r["status"] == "auction", r.get("published", 0)), reverse=True)
         return rows
 
-    # v4: only works in auction and sold ones. A new path forces a rebuild on deploy, and the version of the service
+    # v6: works in auction, sold ones, and those that closed without a pey. A new path forces a rebuild on deploy, and the version of the service
     # before it keeps reading its own file.
-    ON_SALE = Kept(bucket, "state/market.v5.json", on_sale, ttl=3600)
+    ON_SALE = Kept(bucket, "state/market.v6.json", on_sale, ttl=3600)
     global list_old
     list_old = ON_SALE.old
 
@@ -330,9 +354,16 @@ def register(app, member, db, bucket):
             _hooks["settle"]()
             _, d = listing(lid)
         if d.get("status") not in SHOWN:
-            uid, adm = who()
+            try:
+                uid, adm = who()
+            except Exception:   # a visitor
+                uid, adm = None, False
             if d.get("uid") != uid and not adm:
-                raise Gone
+                past = ended_unsold(lid, d)
+                if not past:
+                    raise Gone
+                ok = signed_in()
+                return jsonify(item=priced(past, ok), prices=ok)
         item = public(lid, d)
         if d.get("status") == "auction":
             item["lot"] = live_lot(lid)
@@ -344,7 +375,7 @@ def register(app, member, db, bucket):
         _, d = listing(lid)
         if not any(p["id"] == fid for p in d.get("photos", [])):
             raise Gone
-        open_ = d.get("status") in SHOWN
+        open_ = open_file(lid, d, "photos", fid)
         if not open_:
             uid, adm = who()
             if d.get("uid") != uid and not adm:
@@ -705,7 +736,7 @@ def register(app, member, db, bucket):
         v = next((v for v in d.get("videos", []) if v["id"] == vid), None)
         if not v:
             raise Gone
-        if d.get("status") not in SHOWN:
+        if not open_file(lid, d, "videos", vid):
             uid, adm = who()
             if d.get("uid") != uid and not adm:
                 raise Gone
@@ -793,9 +824,12 @@ def register(app, member, db, bucket):
         uid = member(None)
         adm = _is_admin()
         ref, cur = listing(lid) if adm else own_listing(uid, lid)
-        not_in_auction(cur)   # an auction that has started is binding: nobody closes or deletes it, admins neither
-        if cur.get("status") == "sold":
-            raise Bad("Açık artırmada satılan eser silinemez.")
+        if not adm:   # an auction that has started is binding: its seller neither closes nor deletes it
+            not_in_auction(cur)
+            if cur.get("status") == "sold":
+                raise Bad("Açık artırmada satılan eser silinemez.")
+        elif cur.get("status") in SHOWN:   # its auction goes first, so that no pey can reach a work that is gone; the peys stay on record
+            _hooks["cancel_lots"](lid, uid)
         drop_listing(lid, cur, ref)
         return jsonify(ok=True)
 

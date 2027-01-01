@@ -207,7 +207,8 @@ def make_app():
 
     market.register(app, member, lambda: DB, lambda: BUCKET)
     auction.register(app, member, lambda: DB, lambda: BUCKET, transactional)
-    market.set_hooks(settle=auction.settle_lots, open_lot=auction.open_from_listing, lots=auction.lot_list, sync_lot=auction.sync_from_listing)
+    market.set_hooks(settle=auction.settle_lots, open_lot=auction.open_from_listing, lots=auction.lot_list, sync_lot=auction.sync_from_listing,
+                     cancel_lots=auction.cancel_lots)
     books.register(app, member, lambda: DB, lambda: BUCKET)
     import auth_mail
     auth_mail.register(app, member, lambda: DB)
