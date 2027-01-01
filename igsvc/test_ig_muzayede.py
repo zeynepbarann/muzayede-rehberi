@@ -88,6 +88,7 @@ class IgMuzayede(unittest.TestCase):
         import auction
         auction._hooks["on_lot_open"] = igm.on_lot_open
         auction._hooks["on_pey"] = igm.on_pey
+        auction._hooks["on_sold"] = igm.on_sold
         igm.register(
             self.app, db=lambda: L.DB, bucket=lambda: L.BUCKET,
             site_conn=lambda: {"tok": "secret", "igId": "ig99", "igUser": "1622art.tr", "plain": "tok"},
@@ -104,6 +105,7 @@ class IgMuzayede(unittest.TestCase):
         import auction
         auction._hooks["on_lot_open"] = None
         auction._hooks["on_pey"] = None
+        auction._hooks["on_sold"] = None
 
     def open_lot(self, share=True, ig_url=""):
         now = int(time.time())
@@ -322,6 +324,66 @@ class IgMuzayede(unittest.TestCase):
         self.assertEqual(d["ig_post"], r["permalink"])
         caps = [c.get("caption", "") for c in self.fg.containers.values() if c.get("caption")]
         self.assertTrue(any("1622art.com/#satis=" in c and "120.000 TL" in c and "Satış" in c for c in caps), caps)
+
+    def _sell(self, lid):
+        """A pey, then the closing time passes and someone looks."""
+        self.pey(lid, "u1", 50000)
+        L.DB.collection("auction_lots").document(lid).update({"ends": int(time.time()) - 5})
+        import auction
+        auction.settle_lots()
+        self.assertEqual(L.DB.collection("market_listings").document(L.LISTING).get().to_dict()["status"], "sold")
+
+    def _marks(self):
+        return [w for w in igm.PLACES if (L.DB.collection("ig_sold").document(f"{L.LISTING}_{w}").get().to_dict() or {}).get("id")]
+
+    def test_sold_work_is_shared_again_where_it_was_ticked(self):
+        lid = self.open_lot(share=False)
+        r = igm.share(L.LISTING, to=["post", "story"], link=f"https://1622art.com/l/?{lid}", story=self._story_jpeg())
+        self.assertEqual((r["post"]["state"], r["story"]["state"]), ("done", "done"), r)
+        post = L.DB.collection("market_listings").document(L.LISTING).get().to_dict()["ig_post"]
+        n = len(self.fg.published)
+        self._sell(lid)
+        self.assertTrue(self.wait_until(lambda: len(self._marks()) == 2, timeout=8), self._marks())
+        self.assertEqual(len(self.fg.published), n + 2)
+        d = L.DB.collection("market_listings").document(L.LISTING).get().to_dict()
+        self.assertEqual(d["ig_post"], post)   # the auction's own post stays the one linked from the site
+        new = list(self.fg.containers.values())[-2:]
+        self.assertIn("Satıldı", new[0]["caption"])
+        self.assertNotIn("TL", new[0]["caption"])
+        self.assertEqual(new[1]["media_type"], "STORIES")
+        igm.run_sold(lid)   # asked again: nothing more goes out
+        self.assertEqual(len(self.fg.published), n + 2)
+        self.assertEqual(igm.share_state(L.LISTING)["sold"], {"post": True, "story": True})
+
+    def test_only_the_ticked_place_is_used_when_it_sells(self):
+        lid = self.open_lot(share=False)
+        igm.share(L.LISTING, to=["story"], link=f"https://1622art.com/l/?{lid}", story=self._story_jpeg())
+        self._sell(lid)
+        self.assertTrue(self.wait_until(lambda: self._marks() == ["story"], timeout=8))
+        self.assertEqual([c.get("media_type") for c in self.fg.containers.values()], ["STORIES", "STORIES"])
+
+    def test_unshared_work_stays_off_instagram_when_it_sells(self):
+        self._sell(self.open_lot(share=False))
+        time.sleep(.4)
+        self.assertEqual((len(self.fg.published), self._marks()), (0, []))
+
+    def test_a_failed_sold_share_can_be_tried_again(self):
+        lid = self.open_lot(share=False)
+        self._sell(lid)
+        link = f"https://1622art.com/l/?{lid}"
+        with mock.patch.object(igm, "publish_feed", side_effect=RuntimeError("Instagram yanıt vermedi")):
+            r = igm.share(L.LISTING, to=["post", "story"], link=link)
+        self.assertEqual((r["post"].get("error"), r["story"]["state"]), ("Instagram yanıt vermedi", "done"))
+        r = igm.share(L.LISTING, to=["post", "story"], link=link)
+        self.assertEqual((r["post"]["state"], r["story"]["state"]), ("done", "exists"))
+
+    def test_post_made_as_the_lot_opened_is_not_made_twice(self):
+        lid = self.open_lot(share=True)
+        self.assertTrue(self.wait_until(
+            lambda: (L.DB.collection("auction_lots").document(lid).get().to_dict() or {}).get("ig_post"), timeout=5))
+        n = len(self.fg.published)
+        r = igm.share(L.LISTING, to=["post"], link=f"https://1622art.com/l/?{lid}")
+        self.assertEqual((r["post"]["state"], len(self.fg.published)), ("exists", n))
 
     def test_listing_share_is_idempotent(self):
         r1 = igm.share_listing(L.LISTING, kind="sold", show_price=False,

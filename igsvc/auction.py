@@ -57,7 +57,7 @@ ART = ("artist", "title", "year", "technique", "size", "signature", "edition", "
 SHOWN = ("no", "starts", "ends", "start_price", "cur", "n", "ext", "commission", "ig_url", "books", "past", "art",
          "listing", "photos", "videos", "extra", "status", "closed", "ig_status", "ig_post")
 RULES = 2   # the version of the rules a bidder accepted; 2: %20 KDV is added to the winning pey. Bidders accept a new version with their next pey
-_hooks = {"on_lot_open": None, "on_pey": None}
+_hooks = {"on_lot_open": None, "on_pey": None, "on_sold": None}
 # Filled by register(): market.py calls this when a seller starts an auction.
 open_from_listing = None
 sync_from_listing = None
@@ -251,6 +251,11 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
         if did:
             LIST.old()
             market.list_old()
+            if d.get("leader") and _hooks.get("on_sold"):
+                try:
+                    _hooks["on_sold"](lid)
+                except Exception as e:
+                    print("ig on_sold:", lid, str(e)[:200], flush=True)
             link, what = f"{SITE}/l/?{lid}", name_of(d)
             if d.get("leader"):
                 pay = (f"Alıcı komisyonu ve %{rules.KDV} KDV ayrıca eklenir. " if d.get("commission")

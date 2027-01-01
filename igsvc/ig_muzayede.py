@@ -64,6 +64,12 @@ def register(app, *, db, bucket, site_conn, graph, gpost, tok, img_door, self_ur
             return err
         return jsonify(run_pey_comment(lid))
 
+    @app.post("/ig/auto/sold/<lid>")
+    def auto_sold(lid):
+        if err := _check_auto(lid):
+            return err
+        return jsonify(run_sold(lid))
+
 
 def _check_auto(lid):
     if not LOT_RE.fullmatch(lid or ""):
@@ -96,11 +102,19 @@ def on_pey(lid):
     # no automatic pey story
 
 
+def on_sold(lid):
+    """Called from auction.py once, when a lot closes with a winner. Shares the work again, with SATILDI on it, where the
+    admin had ticked when sharing it (ig_to on the listing). A work nobody shared from the sheet stays off Instagram."""
+    _schedule(f"/ig/auto/sold/{lid}", lid, delay=0)
+
+
 def _run_auto_path(path, lid):
     if path.startswith("/ig/auto/lot/"):
         run_lot_open(lid)
     elif path.startswith("/ig/auto/pey-comment/"):
         run_pey_comment(lid)
+    elif path.startswith("/ig/auto/sold/"):
+        run_sold(lid)
     elif path.startswith("/ig/auto/pey-story/"):
         at = 0.0
         if "?at=" in path:
@@ -283,6 +297,39 @@ def draw_story(d, lid, *, pey=None, paddle=None):
     return out.getvalue()
 
 
+def draw_sold(data, art=None, *, story=False, dark=False, at=None):
+    """The work with a big SATILDI across it, for a feed post (1080×1350) or a story (1080×1920). The page draws the same
+    picture for its preview (satIgDraw in template.html); change both together. No price."""
+    W, H = 1080, 1920 if story else 1350
+    paper, ink, soft = ("#14261F", "#FFFFFF", "#B9C6BF") if dark and story else ("#FFFFFF", "#111111", "#666666")
+    page = Image.new("RGB", (W, H), paper)
+    g = ImageDraw.Draw(page)
+    tr = datetime.datetime.fromtimestamp(at or time.time(), zoneinfo.ZoneInfo("Europe/Istanbul"))
+    when, lines = f"{tr.day} {AYLAR[tr.month - 1]} {tr.year}", art_lines(art)
+    top, pad = (260, 80) if story else (36, 56)
+    bold, small = _font(38 if story else 32, True), _font(30 if story else 26)
+    g.text((pad, top + 30), "1622 art", font=bold, fill=ink, anchor="lm")
+    g.text((W - pad, top + 30), when, font=small, fill=soft, anchor="rm")
+    x0, y0, x1, y1 = (80, 350, 1000, 1230) if story else (40, 120, 1040, 1350 - 80 - 50 * max(len(lines), 1))
+    im = Image.open(io.BytesIO(data)).convert("RGB")
+    s = min((x1 - x0) / im.width, (y1 - y0) / im.height)
+    im = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))))
+    page.paste(im, ((x0 + x1 - im.width) // 2, (y0 + y1 - im.height) // 2))
+    mid = (y0 + y1) // 2
+    g.rectangle((0, mid - 125, W, mid + 125), fill="#FFFFFF" if dark and story else "#1A3329")
+    g.text((W // 2, mid), "SATILDI", font=_font(184, True), fill="#1A3329" if dark and story else "#FFFFFF", anchor="mm")
+    y = y1 + (80 if story else 50)
+    for i, line in enumerate(lines):
+        font = _font((56 if story else 36) if i == 0 else (38 if story else 30), i == 0)
+        g.text((pad, y), _fit(g, line, font, W - 2 * pad), font=font, fill=ink if i == 0 else soft, anchor="lm")
+        y += 66 if story else 46
+    if story:
+        g.text((pad, 1540), "1622art.com", font=_font(34, True), fill=ink, anchor="lm")
+    out = io.BytesIO()
+    page.save(out, "JPEG", quality=92)
+    return out.getvalue()
+
+
 def publish_story_jpeg(data):
     """Upload a 9:16 JPEG and publish it as a story. Returns the published media id."""
     c = _conn()
@@ -364,9 +411,10 @@ def listing_caption(listing, kind, show_price, link, lot=None):
     return out[:2200]
 
 
-def publish_feed(photo_jpegs, caption, video_urls=None, art=None):
+def publish_feed(photo_jpegs, caption, video_urls=None, art=None, cover=None):
     """Publish a single image or carousel on the 16/22 account. photo_jpegs: list of JPEG bytes.
-    art: optional artwork fields drawn on each feed image (never pey). Returns {permalink, ig_media_id, …}."""
+    art: optional artwork fields drawn on each feed image (never pey). cover: a finished 1080×1350 JPEG that stands in for
+    the first photo (the sheet's picture with the time left, or the SATILDI one). Returns {permalink, ig_media_id, …}."""
     c = _conn()
     t, ig = _tok(c), c["igId"]
     keys, items, fresh, left, dropped = [], [], [], [], 0
@@ -381,9 +429,9 @@ def publish_feed(photo_jpegs, caption, video_urls=None, art=None):
                 pass
 
     try:
-        for raw in photo_jpegs[:CAROUSEL_MAX]:
+        for n, raw in enumerate(photo_jpegs[:CAROUSEL_MAX]):
             key = f"i/{os.urandom(8).hex()}.jpg"
-            _bucket().blob(key).upload_from_string(to_post(raw, art), content_type="image/jpeg")
+            _bucket().blob(key).upload_from_string(cover if cover and n == 0 else to_post(raw, art), content_type="image/jpeg")
             keys.append(key)
             fresh.append(key)
         for url in video_urls[:max(0, CAROUSEL_MAX - len(keys))]:
@@ -443,7 +491,7 @@ def publish_feed(photo_jpegs, caption, video_urls=None, art=None):
             "igUser": c.get("igUser", "")}
 
 
-def share_listing(lid, *, kind, show_price, link, story_jpeg=None, lot=None):
+def share_listing(lid, *, kind, show_price, link, story_jpeg=None, lot=None, cover=None):
     """Satış button: feed post of the work only (no story). If this listing already has an ig_post, return it and do
     not publish again. story_jpeg is ignored (kept in the signature for older clients)."""
     if not re.fullmatch(r"[0-9a-f]{16}", lid or ""):
@@ -478,7 +526,7 @@ def share_listing(lid, *, kind, show_price, link, story_jpeg=None, lot=None):
             if v.get("id")][:max(0, CAROUSEL_MAX - len(photos))]
     cap = listing_caption(listing, kind, bool(show_price), link, lot=lot)
     art = {k: listing.get(k) for k in ("artist", "title", "year", "technique", "size")}
-    feed = publish_feed(photos, cap, video_urls=vids, art=art)
+    feed = publish_feed(photos, cap, video_urls=vids, art=art, cover=cover)
     ref.update({"ig_post": feed["permalink"] or "-", "ig_media_id": feed.get("ig_media_id", ""),
                 "ig_share_kind": kind, "ig_shared_at": int(time.time())})
     # story_jpeg deliberately unused — no automatic / button-driven story publish
@@ -486,6 +534,124 @@ def share_listing(lid, *, kind, show_price, link, story_jpeg=None, lot=None):
     return {"state": "done", "permalink": feed["permalink"], "ig_media_id": feed.get("ig_media_id", ""),
             "igUser": feed.get("igUser", ""), "count": feed.get("count"), "dropped": feed.get("dropped"),
             "story": False, "story_id": ""}
+
+
+PLACES = ("post", "story")
+
+
+def _story(listing_ref, data):
+    sid = publish_story_jpeg(data)
+    listing_ref.update({"ig_story_at": int(time.time())})
+    return sid
+
+
+def _post_of_lot(lid, ref=None):
+    """A post made as the lot was opened is kept on the lot only. Found here, so the sheet does not post the work twice."""
+    link = _listing_ig(lid)[0]
+    if link:
+        return link
+    for s in _db().collection("auction_lots").where("listing", "==", lid).stream():
+        l = s.to_dict() or {}
+        if l.get("status") == "live" and str(l.get("ig_post") or "").startswith("https://"):
+            if ref:
+                ref.update({"ig_post": l["ig_post"], "ig_media_id": l.get("ig_media_id", "")})
+            return l["ig_post"]
+    return ""
+
+
+def share(lid, *, to, link, cover=None, story=None, dark=False, lot=None):
+    """The sheet on a work (admins): share it as a post, a story or both, with the pictures the page drew at the press.
+    While it is in auction the ticked places are kept (ig_to), for the SATILDI share when it sells. One place failing does
+    not undo the other: each answers for itself ({post: {...}, story: {...}})."""
+    ref = _db().collection("market_listings").document(lid)
+    snap = ref.get()
+    d = snap.to_dict() if snap.exists else None
+    if not d or d.get("status") not in ("auction", "sold"):
+        return {"error": "Yalnızca açık artırmadaki ya da satılmış bir eser paylaşılabilir.", "code": 400}
+    if d["status"] == "sold":
+        out = share_sold(lid, to, link, cover=cover, story=story, dark=dark)
+    else:
+        ref.update({"ig_to": list(to), "ig_dark": bool(dark)})
+        out = {}
+        if "post" in to:
+            try:
+                _post_of_lot(lid, ref)
+                out["post"] = share_listing(lid, kind="auction", show_price=False, link=link, lot=lot, cover=cover)
+            except RuntimeError as e:
+                out["post"] = {"error": str(e)}
+        if story and "story" in to:
+            try:
+                out["story"] = {"state": "done", "id": _story(ref, story)}
+            except RuntimeError as e:
+                out["story"] = {"error": str(e)}
+    return dict(out, igUser=(_site_conn() or {}).get("igUser", ""))
+
+
+def share_state(lid):
+    """What the sheet shows when it opens: where the work is already, and the places ticked last time."""
+    snap = _db().collection("market_listings").document(lid).get()
+    d = snap.to_dict() if snap.exists else None
+    if not d:
+        return None
+    sold = {w: _db().collection("ig_sold").document(f"{lid}_{w}").get() for w in PLACES}
+    return {"status": d.get("status"), "to": d.get("ig_to"), "dark": bool(d.get("ig_dark")), "post": _post_of_lot(lid),
+            "story_at": d.get("ig_story_at"),
+            "sold": {w: bool(s.exists and s.to_dict().get("id")) for w, s in sold.items()}}
+
+
+def share_sold(lid, to, link, *, cover=None, story=None, dark=False):
+    """SATILDI, once in each place: a mark (ig_sold/<listing>_<place>) is put down before sharing, so the closing of the lot
+    and an admin's press never share twice. A mark left by a share that failed is taken away again."""
+    from google.api_core.exceptions import AlreadyExists
+    snap = _db().collection("market_listings").document(lid).get()
+    d = snap.to_dict() if snap.exists else None
+    if not d or not d.get("photos"):
+        return {"error": "Eser bulunamadı.", "code": 404}
+    out, raw = {}, None
+    for where in [w for w in PLACES if w in to]:
+        mark = _db().collection("ig_sold").document(f"{lid}_{where}")
+        old = mark.get()
+        if old.exists and not old.to_dict().get("id") and time.time() - old.to_dict().get("at", 0) > 900:
+            mark.delete()   # the service stopped in the middle of an earlier try
+        try:
+            mark.create({"listing": lid, "where": where, "at": int(time.time())})
+        except AlreadyExists:
+            out[where] = {"state": "exists", "permalink": ((old.to_dict() or {}) if old.exists else {}).get("link", "")}
+            continue
+        try:
+            pic = cover if where == "post" else story
+            if not pic:
+                raw = raw or _bucket().blob(f"market/{lid}/{d['photos'][0]['id']}.jpg").download_as_bytes()
+                pic = draw_sold(raw, d, story=where == "story", dark=dark)
+            if where == "post":
+                r = publish_feed([pic], listing_caption(d, "sold", False, link), cover=pic)
+                mid, perma = r["ig_media_id"], r["permalink"]
+            else:
+                mid, perma = publish_story_jpeg(pic), ""
+            mark.update({"id": mid or "-", "link": perma})
+            out[where] = {"state": "done", "permalink": perma, "id": mid}
+        except Exception as e:
+            mark.delete()
+            print("ig sold:", lid, where, str(e)[:200], flush=True)
+            out[where] = {"error": str(e) if isinstance(e, RuntimeError) else "Paylaşılamadı. Yeniden deneyin."}
+    return out
+
+
+def run_sold(lid):
+    """A lot has closed with a winner: SATILDI goes where the work had been shared from the sheet."""
+    snap = _db().collection("auction_lots").document(lid).get()
+    d = snap.to_dict() if snap.exists else None
+    if not d or d.get("status") != "sold":
+        return {"skipped": True}
+    l = _db().collection("market_listings").document(d.get("listing") or "-").get()
+    l = l.to_dict() if l.exists else None
+    to = (l or {}).get("ig_to") or []
+    if not to or l.get("status") != "sold":
+        return {"skipped": True}
+    out = share_sold(d["listing"], to, f"{SITE}/l/?{lid}", dark=bool(l.get("ig_dark")))
+    bad = [r["error"] for r in out.values() if isinstance(r, dict) and r.get("error")]
+    _status(lid, "Instagram: satıldı paylaşımı yapılamadı. " + bad[0] if bad else "Instagram: satıldı paylaşımı yapıldı.")
+    return out
 
 
 def _listing_ig(listing_id):

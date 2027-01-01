@@ -1041,6 +1041,33 @@ def story():
     return jsonify(ok=True, id=done_id, igUser=c.get("igUser", ""))
 
 
+def _picture(b64, ratio):
+    """A picture the page drew, as a clean JPEG (saved again: no camera details go to Instagram). None when none was sent."""
+    if not b64:
+        return None
+    from PIL import Image
+    try:
+        raw = base64.b64decode(str(b64).split(",")[-1])
+        if len(raw) > 8 * 1024 * 1024:
+            raise ValueError
+        im = Image.open(io.BytesIO(raw)).convert("RGB")
+    except Exception:
+        raise ValueError("Görsel okunamadı.")
+    if abs(im.width / im.height - ratio) > 0.02 or im.width > 2160:
+        raise ValueError("Görselin ölçüsü Instagram’a uygun değil.")
+    out = io.BytesIO()
+    im.save(out, "JPEG", quality=92)
+    return out.getvalue()
+
+
+@app.get("/ig/listing/<lid>/share")
+def listing_share_state(lid):
+    member("admin")
+    import ig_muzayede as igm
+    r = igm.share_state(lid) if re.fullmatch(r"[0-9a-f]{16}", lid or "") else None
+    return jsonify(r) if r else (jsonify(error="Eser bulunamadı."), 404)
+
+
 @app.post("/ig/listing/<lid>/share")
 def listing_share(lid):
     """Satış “Gönderi yükle”: publish a feed post only (carousel or single image) on @1622art.tr. No story.
@@ -1061,6 +1088,16 @@ def listing_share(lid):
         except (KeyError, TypeError, ValueError):
             lot = None
     import ig_muzayede as igm
+    if "to" in d:   # the sheet: a post, a story or both, with the pictures drawn in the page
+        to = [w for w in igm.PLACES if w in (d["to"] if isinstance(d["to"], list) else [])]
+        if not to:
+            return jsonify(error="Gönderi ya da story seçin."), 400
+        try:
+            cover, pic = _picture(d.get("post"), 0.8), _picture(d.get("story"), 0.5625)
+        except ValueError as e:
+            return jsonify(error=str(e)), 400
+        r = igm.share(lid, to=to, link=link, cover=cover, story=pic, dark=bool(d.get("dark")), lot=lot)
+        return (jsonify(error=r["error"]), r.get("code") or 502) if r.get("error") else jsonify(r)
     try:
         r = igm.share_listing(lid, kind=kind, show_price=bool(d.get("price")), link=link, story_jpeg=None, lot=lot)
     except RuntimeError as e:
@@ -1110,7 +1147,7 @@ ig_muzayede.register(
 
 import auction  # Müzayede: lots the site puts up for bidding, reached from Instagram (l/index.html)
 auction.register(app, member, db, bucket, hooks={
-    "on_lot_open": ig_muzayede.on_lot_open, "on_pey": ig_muzayede.on_pey})
+    "on_lot_open": ig_muzayede.on_lot_open, "on_pey": ig_muzayede.on_pey, "on_sold": ig_muzayede.on_sold})
 market.set_hooks(settle=auction.settle_lots, open_lot=auction.open_from_listing, lots=auction.lot_list, sync_lot=auction.sync_from_listing)
 
 
