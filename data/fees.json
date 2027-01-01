@@ -175,6 +175,12 @@
 "k": "all",
 "src": "SANAT ESERLERİ MÜZAYEDESİ Müzayedemizde komisyon oranı %15, KDV oranı ise %20 'dir. Ödemeler müzayede bitiminden sonra 3 (üç) iş günü içer"
 },
+"muzayedeapp: Efes Müzayede|Modern ve Klasik Eserler Müzayedesi": {
+"at": "2027-01-01",
+"c": 20.0,
+"k": "all",
+"src": "üzayedesi Müzayedeevi, güncel fiyatlara % 20 komisyon ekleyecektir. Ödeme yöntemleri: Banka Havalesi / EFT % 20 K.D.V. güncel fiyata"
+},
 "muzayedeapp: Enmodern Müzayede|KÜN: İlk Pey, Tek Pey, Son Pey": {
 "at": "2026-11-25",
 "c": 0.0,
@@ -831,6 +837,12 @@
 "c": 15.0,
 "k": "all",
 "src": "SANAT ESERLERİ MÜZAYEDESİ Müzayedemizde komisyon oranı %15, KDV oranı ise %20 'dir. Ödemeler müzayede bitiminden sonra 3 (üç) iş günü içer"
+},
+"muzayedeapp: Efes Müzayede": {
+"at": "2027-01-01",
+"c": 20.0,
+"k": "all",
+"src": "üzayedesi Müzayedeevi, güncel fiyatlara % 20 komisyon ekleyecektir. Ödeme yöntemleri: Banka Havalesi / EFT % 20 K.D.V. güncel fiyata"
 },
 "muzayedeapp: Enmodern Müzayede": {
 "at": "2026-11-25",
