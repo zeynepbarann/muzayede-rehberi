@@ -1,5 +1,5 @@
 {
- "run": "2027-01-02 09:15",
+ "run": "2027-01-02 12:20",
  "since": "2000-01-01",
  "houses": {
   "nefsmuzayede.com": {
@@ -1760,7 +1760,7 @@
    "auctions_found": 0,
    "read": 0,
    "lots": 0,
-   "current_auctions": 1,
+   "current_auctions": 2,
    "house_pages": [
     "https://www.muzayedeapp.com/muzayede-evi/ulusoy-art-354"
    ],
