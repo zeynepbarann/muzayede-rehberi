@@ -56,7 +56,7 @@ def command(exe, src, out, sec, pq):
     rate = int(min(8_000_000, MAX_BITS / max(1, min(sec or MAX_SEC, MAX_SEC)) * .9 - 128_000))
     vf = "scale='if(gt(iw,ih),min(1920,iw),min(1080,iw))':-2:flags=fast_bilinear"
     vf += (",zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:desat=0,zscale=t=bt709:m=bt709:r=tv" if pq
-           else ":out_color_matrix=bt709:out_range=tv") + ",format=yuv420p"
+           else ":out_color_matrix=bt709:out_range=tv") + ",format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709"
     return [exe, "-y", "-v", "error", "-nostdin", "-threads", "2", "-t", str(MAX_SEC), "-i", src, "-map", "0:v:0", "-map", "0:a:0?",
             "-vf", vf, "-fpsmax", "30", "-c:v", "libx264", "-preset", "superfast", "-threads", "2", "-crf", "20",
             "-maxrate", str(rate), "-bufsize", str(rate), "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",

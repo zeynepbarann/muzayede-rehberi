@@ -52,6 +52,21 @@ class Videos(T.IgMuzayede):
             self.assertLess(raw.find(b"moov"), raw.find(b"mdat"))   # Instagram wants the index first
             self.assertFalse(V.busy(L.BUCKET, L.LISTING, VID))
 
+    def test_hdr_phone_video_is_labelled_as_ordinary(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "h.mp4")
+            subprocess.run([V._ffmpeg(), "-v", "error", "-f", "lavfi", "-i", "testsrc=size=640x480:rate=10:duration=1", "-vf",
+                            "format=yuv420p10le,setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc",
+                            "-c:v", "libx265", "-x265-params", "log-level=error", p], check=True)
+            with open(p, "rb") as f:
+                raw = f.read()
+        self.assertIn("arib-std-b67", info(raw))
+        self.put(raw)
+        self.assertEqual(self.make(), "ready")
+        e = info(L.BUCKET.blob(V.path(L.LISTING, VID)).download_as_bytes())
+        self.assertIn("bt709", e)
+        self.assertNotRegex(e, "arib|bt2020")
+
     def test_no_sound_and_bad_file(self):
         self.put(clip("640x480", sound=False))
         self.assertEqual(self.make(), "ready")
