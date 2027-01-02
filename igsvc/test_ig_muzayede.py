@@ -128,7 +128,7 @@ class IgMuzayede(unittest.TestCase):
     def test_lot_open_publishes_carousel_without_story(self):
         lid = self.open_lot(share=True)
         self.assertTrue(self.wait_until(
-            lambda: (L.DB.collection("auction_lots").document(lid).get().to_dict() or {}).get("ig_post"), timeout=5))
+            lambda: (L.DB.collection("auction_lots").document(lid).get().to_dict() or {}).get("ig_open_story"), timeout=5))
         d = L.DB.collection("auction_lots").document(lid).get().to_dict()
         self.assertTrue(d.get("ig_post", "").startswith("https://www.instagram.com/"))
         self.assertTrue(d.get("ig_media_id", "").startswith("m"))
