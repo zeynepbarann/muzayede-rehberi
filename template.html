@@ -2207,7 +2207,7 @@ function sharp(im){const o=im.dataset.o;if(!o||im.dataset.sh||im.getAttribute('s
 const bLink=n=>`<a class="alink" href="#katalog=${encodeURIComponent(n)}" data-book="${esc(n)}" title="${esc(n)} kataloğu">${esc(n)}</a>`;
 function imgTag(src,alt){return src?`<img loading="lazy" decoding="async" src="${esc(src)}" alt="${esc(alt||'')}" onload="this.classList.add('ld');this.parentNode.classList.remove('ph')" onerror="this.remove()">`:''}
 /* ===== Lebriz artist matching ===== */
-const akey=s=>norm((s||'').replace(/\(.*?\)/g,' ').replace(/[`'’ʼ]/g,'')).replace(/\d+/g,' ').replace(/\s+/g,' ').trim();
+const AKEY=new Map(),akey=s=>{s=s||'';let k=AKEY.get(s);if(k===undefined)AKEY.set(s,k=norm(s.replace(/\(.*?\)/g,' ').replace(/[`'’ʼ]/g,'')).replace(/\d+/g,' ').replace(/\s+/g,' ').trim());return k};
 let ARP=null;const artLoad=()=>AR?Promise.resolve(AR):ARP||(ARP=artFetch());   /* one request even when several callers ask at once */
 const artFetch=()=>fetch('data/artists.json'+V).then(r=>r.json()).then(d=>{AR=d;AR.byN={};(d.artists||[]).forEach(a=>[a.n,...(a.v||[])].forEach(v=>AR.byN[v]=a));return AR}).catch(()=>(AR={artists:[],byN:{}}));
 const LBM=new Map();
@@ -3015,8 +3015,11 @@ async function bkDel(id){const b=(await booksAll().catch(()=>[])).find(x=>x.id==
 const SM={p:null,L:[],V:[],G:[],n:0,open:new Map(),t:'a',h:'',H:{},pushed:false};   /* t: the tab (a: artists' own accounts, h: auction houses); h: the auction house open */
 const smItem=it=>{const a=it.art||{},im=IMG_BASE+'/i/'+it.img,k=tkFull(a.medium)||'';return{lebriz:1,ig:1,igId:it.id,key:'ig|'+it.permalink,images:[im],image:im,artist:a.artist||'',title:a.title||'',description:a.title||'',tech:k,size:a.size||'',year:a.year||'',house:'@'+(it.src||''),src:it.src||'',url:it.permalink||'',s:norm([a.artist,a.title,k,a.year,it.src].join(' '))}};
 /* one spelling per artist: within an account "A.başpınar" and "adem baspinar" become its most used full name, "Adem Başpınar" */
-function smNames(L){const by={};L.forEach(x=>{if(x.artist){const m=by[x.house]||(by[x.house]=new Map());m.set(x.artist,(m.get(x.artist)||0)+1)}});const W=n=>akey(n).split(' ');
- L.forEach(x=>{if(!x.artist)return;const w=W(x.artist),last=w[w.length-1];let best='',n=0;by[x.house].forEach((c,name)=>{const v=W(name);if(v.length<2||v[0].length<2||/^\p{L}+\.\p{L}/u.test(name)||v[v.length-1]!==last||!(v.join(' ')===w.join(' ')||(w.length===2&&w[0].length===1&&v[0][0]===w[0])))return;if(c>n){n=c;best=name}});if(best)x.artist=best});return L}
+function smNames(L){const by=new Map(),W=n=>akey(n).split(' ');L.forEach(x=>{if(x.artist){let m=by.get(x.house);if(!m)by.set(x.house,m=new Map());m.set(x.artist,(m.get(x.artist)||0)+1)}});
+ /* every name of an account is looked at once, beside those with the same surname: comparing each work with each name froze the page */
+ const to=new Map();by.forEach((m,h)=>{const sur=new Map(),R=new Map();m.forEach((c,name)=>{const v=W(name);if(v.length<2||v[0].length<2||/^\p{L}+\.\p{L}/u.test(name))return;const l=v[v.length-1];if(!sur.has(l))sur.set(l,[]);sur.get(l).push({name,c,k:v.join(' '),i:v[0][0]})});
+  m.forEach((_,a)=>{const w=W(a),k=w.join(' '),ini=w.length===2&&w[0].length===1;let best='',n=0;(sur.get(w[w.length-1])||[]).forEach(o=>{if(o.c>n&&(o.k===k||ini&&o.i===w[0])){n=o.c;best=o.name}});if(best)R.set(a,best)});to.set(h,R)});
+ L.forEach(x=>{const b=x.artist&&to.get(x.house).get(x.artist);if(b)x.artist=b});return L}
 const smLoad=()=>SM.p||(SM.p=fetch(IG_API+'/ig/public').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{SM.H=d.houses||{};return SM.L=smNames((d.items||[]).filter(x=>x.img).map(smItem))}).catch(e=>{SM.p=null;throw e}));
 const smTile=x=>`<button type="button" class="hs-t" data-smi="${SM.L.indexOf(x)}"><span class="frame pl ph">${pimg(x.image,x.artist)}${sib(x.artist)}</span>${x.igId?wkDots('g|'+x.igId):''}${hv(x.key,x)}<b>${esc(x.artist||'Eser')}</b>${x.title?`<i class="hs-tk">${esc(x.title)}</i>`:''}${x.tech?`<i class="hs-tk">${esc(x.tech)}</i>`:''}${x.size||x.year?`<i class="hs-sz">${esc([x.size,x.year].filter(Boolean).join(' · '))}</i>`:''}<i class="hs-tk hs-at">${esc(x.house)}</i></button>`;
 /* one row per artist, A to Z, as in Arşiv; "Tümünü gör" opens the row in place, 40 works at a time */
