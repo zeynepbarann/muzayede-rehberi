@@ -89,6 +89,7 @@ class IgMuzayede(unittest.TestCase):
         auction._hooks["on_lot_open"] = igm.on_lot_open
         auction._hooks["on_pey"] = igm.on_pey
         auction._hooks["on_sold"] = igm.on_sold
+        auction._hooks["on_last_day"] = igm.on_last_day
         igm.register(
             self.app, db=lambda: L.DB, bucket=lambda: L.BUCKET,
             site_conn=lambda: {"tok": "secret", "igId": "ig99", "igUser": "1622art.tr", "plain": "tok"},
@@ -106,6 +107,7 @@ class IgMuzayede(unittest.TestCase):
         auction._hooks["on_lot_open"] = None
         auction._hooks["on_pey"] = None
         auction._hooks["on_sold"] = None
+        auction._hooks["on_last_day"] = None
 
     def open_lot(self, share=True, ig_url=""):
         now = int(time.time())
@@ -384,6 +386,77 @@ class IgMuzayede(unittest.TestCase):
         n = len(self.fg.published)
         r = igm.share(L.LISTING, to=["post"], link=f"https://1622art.com/l/?{lid}")
         self.assertEqual((r["post"]["state"], len(self.fg.published)), ("exists", n))
+
+    def _three_days(self, left, to=("post", "story")):
+        """A three-day auction shared two days ago, with this many seconds left."""
+        lid, now = self.open_lot(share=False), int(time.time())
+        if to:
+            igm.share(L.LISTING, to=list(to), link=f"https://1622art.com/l/?{lid}", story=self._story_jpeg())
+        L.DB.collection("auction_lots").document(lid).update({"starts": now + left - 3 * 86400, "ends": now + left})
+        L.DB.collection("market_listings").document(L.LISTING).update(
+            {k: now - 2 * 86400 for k in ("ig_story_at", "ig_shared_at")})
+        return lid
+
+    def test_last_day_story_goes_up_once(self):
+        lid = self._three_days(80000)
+        n = len(self.fg.published)
+        self.assertEqual(igm.run_last_day(lid)["state"], "done")
+        self.assertEqual(len(self.fg.published), n + 1)
+        self.assertEqual(list(self.fg.containers.values())[-1]["media_type"], "STORIES")
+        self.assertTrue(igm.run_last_day(lid)["skipped"])
+        ref = L.DB.collection("auction_lots").document(lid)
+        ref.update({"ends": ref.get().to_dict()["ends"] + 300})   # a late pey moved the closing time: not again
+        L.DB.collection("market_listings").document(L.LISTING).update({"ig_story_at": 0})
+        self.assertTrue(igm.run_last_day(lid)["skipped"])
+        self.assertEqual(len(self.fg.published), n + 1)
+
+    def test_last_day_story_waits_for_its_time_and_needs_a_shared_work(self):
+        lid = self._three_days(90000)
+        self.assertIsNone(igm.last_day_due(lid))   # 25 hours left
+        L.seed()
+        self.assertIsNone(igm.last_day_due(self._three_days(80000, to=())))   # never shared
+
+    def test_last_day_story_is_left_out_when_shared_by_hand_or_in_a_short_auction(self):
+        lid = self._three_days(80000)
+        L.DB.collection("market_listings").document(L.LISTING).update({"ig_story_at": int(time.time())})
+        self.assertIsNone(igm.last_day_due(lid))
+        L.DB.collection("market_listings").document(L.LISTING).update({"ig_story_at": 0})
+        self.assertIsNotNone(igm.last_day_due(lid))
+        L.DB.collection("auction_lots").document(lid).update({"starts": int(time.time()) - 100})
+        self.assertIsNone(igm.last_day_due(lid))
+
+    def test_last_day_story_that_failed_is_tried_three_times(self):
+        lid = self._three_days(80000)
+        mark = L.DB.collection("ig_sold").document(f"{lid}_son24")
+        with mock.patch.object(igm, "publish_story_jpeg", side_effect=RuntimeError("yok")) as p:
+            for _ in range(5):
+                igm.run_last_day(lid)
+                mark.update({"at": 0})
+            self.assertEqual(p.call_count, 3)
+
+    def test_timed_job_sends_the_last_day_story(self):
+        lid = self._three_days(80000)
+        n = len(self.fg.published)
+        with mock.patch.object(igm, "_schedule") as s:
+            self.assertEqual(self.c.post("/auction/remind").status_code, 200)
+        self.assertEqual([c.args[0] for c in s.call_args_list], [f"/ig/auto/last-day/{lid}"])
+        self.assertEqual(self.c.post(f"/ig/auto/last-day/{lid}").status_code, 403)
+        r = self.c.post(f"/ig/auto/last-day/{lid}", headers={igm.AUTO_HDR: igm._sign(lid)})
+        self.assertEqual((r.status_code, len(self.fg.published)), (200, n + 1))
+
+    def test_post_can_be_shared_again_to_show_the_time_left(self):
+        lid = self._three_days(2 * 86400)
+        link = f"https://1622art.com/l/?{lid}"
+        first = L.DB.collection("market_listings").document(L.LISTING).get().to_dict()
+        n = len(self.fg.published)
+        r = igm.share(L.LISTING, to=["post"], link=link, cover=self._story_jpeg(), again=True)
+        self.assertEqual((r["post"]["state"], r["post"]["again"], len(self.fg.published)), ("done", True, n + 1))
+        d = L.DB.collection("market_listings").document(L.LISTING).get().to_dict()
+        self.assertEqual((d["ig_post"], d["ig_media_id"]), (first["ig_post"], first["ig_media_id"]))   # peys stay under the first
+        self.assertEqual(d["ig_to"], ["post", "story"])   # sharing one place again does not take the other off the closing share
+        cap = list(self.fg.containers.values())[-1]["caption"]
+        self.assertIn(link[8:], cap)
+        self.assertNotIn("yorumlarda", cap)
 
     def test_listing_share_is_idempotent(self):
         r1 = igm.share_listing(L.LISTING, kind="sold", show_price=False,

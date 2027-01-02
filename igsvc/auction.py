@@ -57,7 +57,7 @@ ART = ("artist", "title", "year", "technique", "size", "signature", "edition", "
 SHOWN = ("no", "starts", "ends", "start_price", "cur", "n", "ext", "commission", "ig_url", "books", "past", "art",
          "listing", "photos", "videos", "extra", "status", "closed", "ig_status", "ig_post")
 RULES = 2   # the version of the rules a bidder accepted; 2: %20 KDV is added to the winning pey. Bidders accept a new version with their next pey
-_hooks = {"on_lot_open": None, "on_pey": None, "on_sold": None}
+_hooks = {"on_lot_open": None, "on_pey": None, "on_sold": None, "on_last_day": None}
 # Filled by register(): market.py calls this when a seller starts an auction.
 open_from_listing = None
 sync_from_listing = None
@@ -431,6 +431,11 @@ def register(app, member, db, bucket, transactional=None, hooks=None):
             if r.get("status") == "live" and now >= r["ends"]:   # nobody was looking when it closed: the winner is told now
                 state(r["id"])
                 continue
+            if r.get("status") == "live" and r["ends"] - now <= 86400 and _hooks.get("on_last_day"):
+                try:
+                    _hooks["on_last_day"](r["id"])   # the last-24-hours story on Instagram
+                except Exception as e:
+                    print("ig on_last_day:", r["id"], str(e)[:200], flush=True)
             if r.get("status") != "live" or r["ends"] - now > REMIND or not mailer.ready():
                 continue
             ref = ref_of(r["id"])

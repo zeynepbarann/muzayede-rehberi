@@ -4197,9 +4197,9 @@ async function satIgSheet(x){const adm=PDF.on;if(!(x.photos||[]).length)return;
  if(!sold&&!live()){toast('Açık artırma bitti; sonucu birazdan belli olur.');return}
  const link=a&&a.id?`https://1622art.com/l/?${a.id}`:`https://1622art.com/#satis=${x.id}`,igp=[st.post,x.ig_post,x.ig_url].find(u=>/^https:\/\/(www\.)?instagram\.com\//i.test(u||''))||'';
  const text=[[x.artist,x.title].filter(Boolean).join(' · '),sold?'1622 art’ta satıldı':'1622 art’ta açık artırmada',link].filter(Boolean).join('\n'),u=IG.st&&IG.st.igUser;
- const gone=w=>adm&&(sold?!!(st.sold||{})[w]:w==='post'&&!!igp),on0=w=>!adm?w==='post':sold?!gone(w):(st.to||['post']).includes(w);
+ const gone=w=>adm&&(sold?!!(st.sold||{})[w]:w==='post'&&!!igp),on0=w=>!adm?w==='post':sold?!gone(w):gone('post')?w==='story':w==='post'||(st.to||[]).includes(w);
  const v=document.createElement('div');v.className='sat-md igs';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');v.setAttribute('aria-label','Instagram’da paylaş');
- const place=(w,t)=>`<label class="igs-p"><canvas data-c="${w}" role="img" aria-label="${t} önizlemesi"></canvas><span><input type="${adm?'checkbox':'radio'}" name="igsW" value="${w}"${on0(w)?' checked':''}${sold&&gone(w)?' disabled':''}><b>${t}</b></span>${gone(w)?`<small>${sold?'Satıldı paylaşımı yapıldı':'Zaten yayında'}</small>`:''}</label>`;
+ const place=(w,t)=>`<label class="igs-p"><canvas data-c="${w}" role="img" aria-label="${t} önizlemesi"></canvas><span><input type="${adm?'checkbox':'radio'}" name="igsW" value="${w}"${on0(w)?' checked':''}${sold&&gone(w)?' disabled':''}><b>${t}</b></span>${gone(w)?`<small>${sold?'Kapanış paylaşımı yapıldı':'Yayında. İşaretlerseniz yeni bir gönderi olur.'}</small>`:''}</label>`;
  v.innerHTML=`<div class="sat-mdc"><div class="sat-mdh"><div><h2>Instagram’da paylaş</h2><p class="sat-fine">${adm?(u?'@'+esc(u)+' hesabında':'16/22’nin hesabında'):'Kendi hesabınızda'}</p></div><button type="button" class="sat-x" data-igs-x aria-label="Kapat">×</button></div>
   <div class="igs-w" role="group" aria-label="Nerede paylaşılsın">${place('post','Gönderi')}${place('story','Story')}</div>
   <div class="sf-s igs-g" role="group" aria-label="Zemin"><button type="button" data-igs-d="" aria-pressed="${!st.dark}">Açık zemin</button><button type="button" data-igs-d="1" aria-pressed="${!!st.dark}">Koyu zemin</button></div>
@@ -4207,12 +4207,12 @@ async function satIgSheet(x){const adm=PDF.on;if(!(x.photos||[]).length)return;
    ${sold?'':'<label class="acct-l" for="igsT">Story yazısı</label><input class="fld" id="igsT" maxlength="60" placeholder="İsterseniz kısa bir not">'}</div>
   ${adm?`<div class="igs-ln"><span><small>Bağlantı</small><b>${esc(link.replace(/^https:\/\//,''))}</b></span><button type="button" class="btn" data-igs-cp>Kopyala</button></div>`:`<p class="igs-tx">${esc(text)}</p>`}
   <div class="igs-a"><button type="button" class="btn pri" data-igs-go disabled>Paylaş</button>${adm&&igp?'<button type="button" class="btn" data-igs-al>Gönderiye bağlantı ekle</button>':''}</div><p class="igs-m" role="status" aria-live="polite"></p>
-  ${adm&&!sold?'<p class="sat-fine">Eser satılınca, işaretlediğiniz yerlerde “Müzayede sona erdi” görseliyle kendiliğinden yeniden paylaşılır.</p>':''}</div>`;
+  ${adm&&!sold?'<p class="sat-fine">Kalan süreyi göstermek için istediğiniz zaman yeniden paylaşabilirsiniz. Son 24 saatte story, eser satılınca da “Müzayede sona erdi” görseli kendiliğinden paylaşılır.</p>':''}</div>`;
  const q=s=>v.querySelector(s),cv=w=>q(`[data-c=${w}]`),go=q('[data-igs-go]'),msg=(t,k)=>{const m=q('.igs-m');m.textContent=t||'';m.className='igs-m '+(k||'ok')};
- const picked=()=>[...v.querySelectorAll('[name=igsW]:checked')].map(i=>i.value),todo=()=>picked().filter(w=>!(w==='post'&&gone(w)));
+ const picked=()=>[...v.querySelectorAll('[name=igsW]:checked')].map(i=>i.value),todo=()=>picked().filter(w=>!(sold&&gone(w)));
  let imgs=[],fi=0,dark=!!st.dark,busy=false,ready=false,tick=0;
  const draw=now=>{if(!ready)return;const o={sold,starts:a&&a.starts,ends:a&&a.ends,now,dark,text:q('#igsT')?q('#igsT').value.trim():''};satIgDraw(cv('post'),x,imgs[0],o);satIgDraw(cv('story'),x,imgs[fi]||imgs[0],{...o,story:true})};
- const paint=()=>{const p=picked();v.querySelectorAll('.igs-p').forEach(l=>l.classList.toggle('off',!l.querySelector('input').checked));q('.igs-e').hidden=!p.includes('story');go.disabled=!ready||busy||!p.length;if(!busy)go.textContent=adm&&p.length&&!todo().length?'Seçimi kaydet':'Paylaş'};
+ const paint=()=>{const p=picked();v.querySelectorAll('.igs-p').forEach(l=>l.classList.toggle('off',!l.querySelector('input').checked));q('.igs-e').hidden=!p.includes('story');go.disabled=!ready||busy||!p.length;if(!busy)go.textContent='Paylaş'};
  const load=async i=>{if(imgs[i])return;const r=await fetch(satSrc(x.id,x.photos[i].id));if(!r.ok)throw new Error('Fotoğraf açılamadı.');imgs[i]=await createImageBitmap(await r.blob())};
  const copy=t=>{const e=document.createElement('textarea');e.value=t;e.setAttribute('readonly','');e.style.cssText='position:fixed;left:0;top:0;opacity:0';v.append(e);e.focus();e.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}e.remove();return ok};
  const close=()=>{clearInterval(tick);v.remove();removeEventListener('keydown',key,true);if(!document.querySelector('.sat-md,.col-view'))document.body.style.overflow=''},key=e=>{if(e.key==='Escape'&&!document.querySelector('.ask')){e.stopPropagation();close()}};
@@ -4224,11 +4224,11 @@ async function satIgSheet(x){const adm=PDF.on;if(!(x.photos||[]).length)return;
   const o=URL.createObjectURL(file),l=document.createElement('a');l.href=o;l.download=file.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(o),30000);
   window.open('https://www.instagram.com/','_blank','noopener');msg('Görsel indirildi, Instagram açıldı. '+paste)};
  const NAME={post:'Gönderi',story:'Story'};
- const ours=async()=>{const to=picked(),t=todo();if(t.length&&!await ask(`${t.map(w=>NAME[w]).join(' ve ')} ${u?'@'+u:'16/22'} hesabında paylaşılsın mı?\n\n${[x.artist,x.title].filter(Boolean).join(' · ')}`,{ok:'Paylaş'}))return;if(over())return;
+ const ours=async()=>{const to=picked(),t=todo();if(t.length&&!await ask(`${t.map(w=>NAME[w]).join(' ve ')} ${u?'@'+u:'16/22'} hesabında paylaşılsın mı?\n\n${[x.artist,x.title].filter(Boolean).join(' · ')}${!sold&&t.includes('post')&&gone('post')?'\n\nBu eserin gönderisi zaten yayında; bu, ikinci bir gönderi olur.':''}`,{ok:'Paylaş'}))return;if(over())return;
   busy=true;go.textContent=t.length?'Paylaşılıyor…':'Kaydediliyor…';paint();msg('');draw(Date.now());
-  try{const body={to,link,dark};t.forEach(w=>{body[w]=cv(w).toDataURL('image/jpeg',.92)});if(a&&!sold)body.lot={no:a.no,start_price:a.start_price,ends:a.ends};
+  try{const body={to,link,dark};if(!sold&&t.includes('post')&&gone('post'))body.again=true;t.forEach(w=>{body[w]=cv(w).toDataURL('image/jpeg',.92)});if(a&&!sold)body.lot={no:a.no,start_price:a.start_price,ends:a.ends};
    const d=await colApi(`/ig/listing/${x.id}/share`,{body:JSON.stringify(body)}),bad=t.filter(w=>d[w]&&d[w].error),ok=t.filter(w=>d[w]&&!d[w].error);
-   if(d.post&&d.post.permalink&&!sold)x.ig_post=d.post.permalink;
+   if(d.post&&d.post.permalink&&!d.post.again&&!sold)x.ig_post=d.post.permalink;
    if(!t.length)msg('Seçiminiz kaydedildi.');
    else msg([ok.length?ok.map(w=>NAME[w]).join(' ve ')+' yayında.':'',...bad.map(w=>`${NAME[w]} paylaşılamadı: ${d[w].error}`)].filter(Boolean).join('\n'),bad.length?'err':'ok');
    if(!bad.length){toast(t.length?'Instagram’da paylaşıldı':'Kaydedildi');v.querySelectorAll('input').forEach(i=>i.disabled=true);go.remove()}

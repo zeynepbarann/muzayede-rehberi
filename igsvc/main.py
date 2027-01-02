@@ -1103,7 +1103,8 @@ def listing_share(lid):
             cover, pic = _picture(d.get("post"), 0.8), _picture(d.get("story"), 0.5625)
         except ValueError as e:
             return jsonify(error=str(e)), 400
-        r = igm.share(lid, to=to, link=link, cover=cover, story=pic, dark=bool(d.get("dark")), lot=lot)
+        r = igm.share(lid, to=to, link=link, cover=cover, story=pic, dark=bool(d.get("dark")), lot=lot,
+                      again=d.get("again") is True)
         return (jsonify(error=r["error"]), r.get("code") or 502) if r.get("error") else jsonify(r)
     try:
         r = igm.share_listing(lid, kind=kind, show_price=bool(d.get("price")), link=link, story_jpeg=None, lot=lot)
@@ -1154,7 +1155,8 @@ ig_muzayede.register(
 
 import auction  # Müzayede: lots the site puts up for bidding, reached from Instagram (l/index.html)
 auction.register(app, member, db, bucket, hooks={
-    "on_lot_open": ig_muzayede.on_lot_open, "on_pey": ig_muzayede.on_pey, "on_sold": ig_muzayede.on_sold})
+    "on_lot_open": ig_muzayede.on_lot_open, "on_pey": ig_muzayede.on_pey, "on_sold": ig_muzayede.on_sold,
+    "on_last_day": ig_muzayede.on_last_day})
 market.set_hooks(settle=auction.settle_lots, open_lot=auction.open_from_listing, lots=auction.lot_list, sync_lot=auction.sync_from_listing,
                  cancel_lots=auction.cancel_lots)
 

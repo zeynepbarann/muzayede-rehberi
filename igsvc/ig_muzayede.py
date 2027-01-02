@@ -71,6 +71,13 @@ def register(app, *, db, bucket, site_conn, graph, gpost, tok, img_door, self_ur
         return jsonify(run_sold(lid))
 
 
+    @app.post("/ig/auto/last-day/<lid>")
+    def auto_last_day(lid):
+        if err := _check_auto(lid):
+            return err
+        return jsonify(run_last_day(lid))
+
+
 def _check_auto(lid):
     if not LOT_RE.fullmatch(lid or ""):
         return jsonify(error="Lot bulunamadı."), 404
@@ -108,6 +115,12 @@ def on_sold(lid):
     _schedule(f"/ig/auto/sold/{lid}", lid, delay=0)
 
 
+def on_last_day(lid):
+    """Called from auction.py's timed job for each lot in its last 24 hours. Shares the “SON 24 SAAT” story, once."""
+    if last_day_due(lid):
+        _schedule(f"/ig/auto/last-day/{lid}", lid, delay=0)
+
+
 def _run_auto_path(path, lid):
     if path.startswith("/ig/auto/lot/"):
         run_lot_open(lid)
@@ -115,6 +128,8 @@ def _run_auto_path(path, lid):
         run_pey_comment(lid)
     elif path.startswith("/ig/auto/sold/"):
         run_sold(lid)
+    elif path.startswith("/ig/auto/last-day/"):
+        run_last_day(lid)
     elif path.startswith("/ig/auto/pey-story/"):
         at = 0.0
         if "?at=" in path:
@@ -655,9 +670,22 @@ def _post_of_lot(lid, ref=None):
     return ""
 
 
-def share(lid, *, to, link, cover=None, story=None, dark=False, lot=None):
+def share_again(ref, d, link, cover):
+    """A new post of a work whose post is up already, to show how much time is left: the one picture. The live comment stays
+    under the first post, so this caption sends people to the site for the current pey."""
+    addr = (link or SITE).replace("https://", "")
+    head = [d.get("artist") or "", ", ".join(x for x in (d.get("title"), d.get("year")) if x),
+            " · ".join(x for x in (d.get("technique"), d.get("size")) if x)]
+    cap = "\n".join([x for x in head if x] + ["", "Açık artırma devam ediyor.", f"Güncel pey ve pey vermek için: {addr}"])
+    r = publish_feed([cover], cap[:2200], cover=cover)
+    ref.update({"ig_again_at": int(time.time())})
+    return {"state": "done", "permalink": r["permalink"], "again": True}
+
+
+def share(lid, *, to, link, cover=None, story=None, dark=False, lot=None, again=False):
     """The sheet on a work (admins): share it as a post, a story or both, with the pictures the page drew at the press.
-    While it is in auction the ticked places are kept (ig_to), for the SATILDI share when it sells. One place failing does
+    While it is in auction every place it was shared in is kept (ig_to), for the closing share when it sells. again: a post
+    is wanted though one is up already. One place failing does
     not undo the other: each answers for itself ({post: {...}, story: {...}})."""
     ref = _db().collection("market_listings").document(lid)
     snap = ref.get()
@@ -667,12 +695,12 @@ def share(lid, *, to, link, cover=None, story=None, dark=False, lot=None):
     if d["status"] == "sold":
         out = share_sold(lid, to, link, cover=cover, story=story, dark=dark)
     else:
-        ref.update({"ig_to": list(to), "ig_dark": bool(dark)})
+        ref.update({"ig_to": [w for w in PLACES if w in to or w in (d.get("ig_to") or [])], "ig_dark": bool(dark)})
         out = {}
         if "post" in to:
             try:
-                _post_of_lot(lid, ref)
-                out["post"] = share_listing(lid, kind="auction", show_price=False, link=link, lot=lot, cover=cover)
+                up = _post_of_lot(lid, ref)
+                out["post"] = share_again(ref, d, link, cover) if up and again and cover else share_listing(lid, kind="auction", show_price=False, link=link, lot=lot, cover=cover)
             except RuntimeError as e:
                 out["post"] = {"error": str(e)}
         if story and "story" in to:
@@ -731,6 +759,63 @@ def share_sold(lid, to, link, *, cover=None, story=None, dark=False):
             print("ig sold:", lid, where, str(e)[:200], flush=True)
             out[where] = {"error": str(e) if isinstance(e, RuntimeError) else "Paylaşılamadı. Yeniden deneyin."}
     return out
+
+
+LAST_DAY = 86400
+
+
+def last_day_due(lid, now=None):
+    """The lot and its listing when the “SON 24 SAAT” story should go up now, else None. Only a work that is on Instagram
+    already; not an auction of a day or less, and not when it was shared by hand within the last day."""
+    now = now or time.time()
+    snap = _db().collection("auction_lots").document(lid).get()
+    d = snap.to_dict() if snap.exists else None
+    if not d or d.get("status") != "live" or not 0 < d["ends"] - now <= LAST_DAY:
+        return None
+    if d.get("starts") and d["ends"] - d["starts"] <= LAST_DAY + 3600:
+        return None
+    l = _db().collection("market_listings").document(d.get("listing") or "-").get()
+    l = l.to_dict() if l.exists else None
+    if not l or l.get("status") != "auction" or not l.get("photos"):
+        return None
+    if not (l.get("ig_to") or _listing_ig(d["listing"])[0] or str(d.get("ig_post") or "").startswith("https://")):
+        return None
+    if max(l.get("ig_story_at") or 0, l.get("ig_shared_at") or 0, l.get("ig_again_at") or 0) >= d["ends"] - LAST_DAY:
+        return None
+    old = _db().collection("ig_sold").document(f"{lid}_son24").get()
+    o = old.to_dict() if old.exists else None
+    # shared for this closing time (a few minutes' extension is the same one), or tried three times, or being shared now
+    if o and d["ends"] - o.get("ends", 0) < LAST_DAY and (o.get("id") or o.get("tries", 0) >= 3 or now - o.get("at", 0) < 280):
+        return None
+    return d, l, (o or {}).get("tries", 0) if o and d["ends"] - o.get("ends", 0) < LAST_DAY else 0, bool(o)
+
+
+def run_last_day(lid):
+    """The story of a work in its last 24 hours, by itself and once: a mark (ig_sold/<lot>_son24) goes down before sharing."""
+    from google.api_core.exceptions import AlreadyExists
+    due = last_day_due(lid)
+    if not due:
+        return {"skipped": True}
+    d, l, tries, marked = due
+    mark = _db().collection("ig_sold").document(f"{lid}_son24")
+    if marked:
+        mark.delete()
+    try:
+        mark.create({"listing": d["listing"], "ends": d["ends"], "at": int(time.time()), "tries": tries + 1})
+    except AlreadyExists:
+        return {"skipped": True}
+    try:
+        raw = _bucket().blob(f"market/{d['listing']}/{l['photos'][0]['id']}.jpg").download_as_bytes()
+        pic = draw_card(raw, l, stage=ig_stage(d["ends"], starts=d.get("starts")), story=True, dark=bool(l.get("ig_dark")))
+        sid = publish_story_jpeg(pic)
+    except Exception as e:   # tried again at the next turn of the timed job, three times in all
+        print("ig last day:", lid, str(e)[:200], flush=True)
+        _status(lid, "Instagram: son 24 saat story’si paylaşılamadı.")
+        return {"error": "Paylaşılamadı."}
+    mark.update({"id": sid or "-"})
+    _db().collection("market_listings").document(d["listing"]).update({"ig_story_at": int(time.time())})
+    _status(lid, "Instagram: son 24 saat story’si paylaşıldı.")
+    return {"state": "done", "id": sid}
 
 
 def run_sold(lid):
