@@ -1466,7 +1466,7 @@ body:not([data-at=home]) .ac-home,body:not([data-at=set]) #acctSetP,body:not([da
 .igs .sat-mdc{width:min(560px,100%)}.igs h2{margin:0;font:600 28px/1.1 var(--serif)}
 .igs-w{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:end;margin-top:8px}.igs-p{display:block;cursor:pointer;min-width:0}.igs-p canvas{display:block;width:auto;max-width:100%;height:250px;margin:0 auto;border-radius:10px;box-shadow:0 0 0 1px var(--line);background:#fff;transition:opacity .2s}.igs-p [data-c=post]{aspect-ratio:4/5;height:auto;width:min(100%,200px)}.igs-p [data-c=story]{aspect-ratio:9/16;height:auto;width:min(100%,141px)}.igs-p.off canvas{opacity:.35}
 .igs-p span{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;font-size:15px}.igs-p b{font-weight:600}.igs-p input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--ink)}.igs-p small{display:block;text-align:center;font-size:13px;color:var(--muted)}
-.igs-e{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.igs-e[hidden]{display:none}.igs-e .sf-s{margin-top:12px}.igs-t{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px}.igs-t button{flex:none;width:56px;height:56px;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--surface-2);cursor:pointer;box-shadow:0 0 0 1px var(--line)}.igs-t button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}.igs-t img{width:100%;height:100%;object-fit:cover;display:block}
+.igs-e{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.igs-e[hidden]{display:none}.igs-g{margin-top:12px}.igs-t{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px}.igs-t button{flex:none;width:56px;height:56px;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--surface-2);cursor:pointer;box-shadow:0 0 0 1px var(--line)}.igs-t button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}.igs-t img{width:100%;height:100%;object-fit:cover;display:block}
 .igs-ln{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 10px 10px 14px;border:1px solid var(--line);border-radius:12px}.igs-ln span{flex:1;min-width:0;font-size:14px;word-break:break-all}.igs-ln small{display:block;font-size:12px;color:var(--muted)}.igs-ln .btn{flex:none;min-height:40px}
 .igs-a{display:flex;flex-direction:column;gap:10px;margin-top:10px}.igs-a .btn{min-height:50px;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:10px}
 .igs-tx{margin-top:14px!important;flex:1;min-width:0;margin:0;font-size:15px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere;user-select:text}
@@ -4156,30 +4156,40 @@ function satPage(x){const box=$('satBody'),ph=x.photos||[],nm=x.artist||'Sanatç
  </div></div><div class="sw-bar" id="satBar">${satBar(x)}</div>`;satPaintPics(box);satPpl(x);if(ACCT&&!acctWaiting()&&x.status==='sold'){const w=()=>{const p=satWonP(x),el=$('satWon');if(p&&el&&SATCUR===x)el.innerHTML=wonCard({...p,photo:''})};if(SATMY)w();else satMine().then(w).catch(()=>{})}}
 document.addEventListener('click',e=>{if(!e.target.closest('[data-satbk]'))return;const im=document.querySelector('#satBody .sat-main img');if(im&&im.src)bkFind(im.currentSrc||im.src,SATCUR.artist||'')});
 /* ===== Instagram sheet. Admins: a post, a story or both on the 1622 account, picked with ticks; when the work sells, the
-   service shares it again in the same places with SATILDI on it (ig_muzayede.run_sold). A seller: the same pictures for
-   their own Instagram, one at a time. A picture in auction carries the time left and the moment of the press. No prices. ===== */
+   service shares it again in the same places with its closing picture (ig_muzayede.run_sold). A seller: the same pictures for
+   their own Instagram, one at a time. A picture follows the auction: new, the time left, closed. No prices. ===== */
 const IGS_ICON='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 0 1 9 9"/><path d="M21 12a9 9 0 0 1-9 9M12 21a9 9 0 0 1-9-9M3 12a9 9 0 0 1 9-9" stroke-dasharray="2.2 3"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
 /* Admins share to the 1622 account; a seller shares their own works to their own Instagram; nobody else has the button. */
 const satStoryBtn=x=>SATPUB.includes(x.status)&&x.status!=='unsold'&&(PDF.on||satIsOwn(x))&&(x.photos||[]).length?`<button type="button" class="sat-igs" data-sat-story="${esc(x.id)}" aria-label="Instagram’da paylaş" title="Instagram’da paylaş">${IGS_ICON}</button>`:'';
-const igFonts=()=>Promise.all(['600 36px Inter','400 30px Inter','500 italic 46px "Cormorant Garamond"'].map(f=>document.fonts.load(f).catch(()=>{})));
-const igStamp=(t,time)=>{const d=new Date(t),z={timeZone:'Europe/Istanbul'};return d.toLocaleDateString('tr-TR',{...z,day:'numeric',month:'long',year:'numeric'})+(time?' · '+d.toLocaleTimeString('tr-TR',{...z,hour:'2-digit',minute:'2-digit'}).replace(':','.'):'')};
-/* 1080×1350 post or 1080×1920 story. o: {story, sold, ends, dark, text, now}. The service draws the same SATILDI picture (draw_sold). */
-function satIgDraw(c,x,img,o){const W=1080,H=o.story?1920:1350,st=!!o.story,dk=st&&o.dark,[paper,ink,soft]=dk?['#14261F','#FFFFFF','#B9C6BF']:['#FFFFFF','#111111','#666666'],now=o.now||Date.now();
- if(c.width!==W)c.width=W;if(c.height!==H)c.height=H;const g=c.getContext('2d');g.fillStyle=paper;g.fillRect(0,0,W,H);g.textBaseline='middle';
- const put=(s,X,Y,f,col,al)=>{g.font=f;g.fillStyle=col;g.textAlign=al||'left';g.fillText(s,X,Y)},fit=(t,f,max)=>{g.font=f;let s=t||'';while(g.measureText(s).width>max&&s.length>4)s=s.slice(0,-2).trimEnd()+'…';return s};
- const lines=[x.artist,x.title].map(s=>(s||'').trim()).filter(Boolean),top=st?260:36,pad=st?80:56,mid=top+30,brand=`600 ${st?38:32}px Inter`,small=`400 ${st?30:26}px Inter`;
- const pill=left=>{const t=satLeft(o.ends),f=`600 ${st?40:36}px Inter`;g.font=f;const w=g.measureText(t).width+48,X=left?pad:W-pad-w;g.fillStyle=dk?'#FFFFFF':'#E3EBE5';g.beginPath();g.roundRect(X,mid-34,w,68,34);g.fill();put(t,X+24,mid+2,f,'#1A3329')};
- if(o.sold){put('1622 art',pad,mid,brand,ink);put(igStamp(now),W-pad,mid,small,soft,'right')}
- else if(st){put('1622 art',pad,mid,brand,ink);pill(false)}
- else{pill(true);put(igStamp(now,1),W-pad,mid,small,soft,'right')}
- const [x0,y0,x1,y1]=st?[80,350,1000,1230]:[40,120,1040,1350-80-50*Math.max(lines.length,1)],s=Math.min((x1-x0)/img.width,(y1-y0)/img.height),w=img.width*s,h=img.height*s;
- g.drawImage(img,(x0+x1-w)/2,(y0+y1-h)/2,w,h);
- if(o.sold){const m=(y0+y1)/2;g.fillStyle=dk?'#FFFFFF':'#1A3329';g.fillRect(0,m-125,W,250);put('SATILDI',W/2,m+6,'600 184px Inter',dk?'#1A3329':'#FFFFFF','center')}
- let y=y1+(st?80:50);const bw=!st&&!o.sold?170:0;
- lines.forEach((l,i)=>{const f=i?`400 ${st?38:30}px Inter`:`600 ${st?56:36}px Inter`;put(fit(l,f,W-2*pad-(i?0:bw)),pad,y,f,i?soft:ink);y+=st?66:46});
- if(bw)put('1622 art',W-pad,y1+50,'600 28px Inter',ink,'right');
- if(st){if(o.text&&!o.sold){const f='italic 500 46px "Cormorant Garamond"';put(fit(o.text,f,W-2*pad),pad,y+4,f,ink)}
-  put('1622art.com',pad,1540,'600 34px Inter',ink);if(!o.sold)put(igStamp(now,1),W-pad,1540,small,soft,'right')}}
+/* the brand's typefaces, logo and dark ground, fetched when the sheet opens */
+const IGA={};const igFonts=async()=>{if(!IGA.css){IGA.css=1;const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Montserrat:wght@500;700&display=swap';await new Promise(r=>{l.onload=l.onerror=r;document.head.append(l)})}
+ await Promise.all([...['600 40px "Playfair Display"','500 30px Montserrat','700 30px Montserrat'].map(f=>document.fonts.load(f,'PEY VERğışİŞĞ24').catch(()=>{})),...['logo-light','logo-dark','koyu-gonderi','koyu-story'].map(async n=>{if(IGA[n])return;const i=new Image();i.src=`/brand/ig/${n}.webp`;await i.decode();IGA[n]=i})])};
+/* what a picture says, from where the auction is: [headline, badge 1, badge 2, call]. The service has the same (ig_stage). Seconds. */
+const igStage=(o,now)=>{if(o.sold)return['MÜZAYEDE SONA ERDİ','MÜZAYEDE','KAPANDI',''];const l=(o.ends||now+9e9)-now;
+ if(l<=86400)return['MÜZAYEDE DEVAM EDİYOR','SON',l<3600?Math.max(1,Math.ceil(l/60))+' DAKİKA':Math.ceil(l/3600)+' SAAT','PEY VER'];
+ if(o.starts&&now-o.starts>86400)return['MÜZAYEDE DEVAM EDİYOR','SON',Math.ceil(l/86400)+' GÜN','PEY VER'];return['YENİ MÜZAYEDE','PEY VERMEYE','AÇILDI','PEY VER']};
+/* 1080×1350 post or 1080×1920 story on 16/22's design. o: {story, sold, starts, ends, dark, text, now}. The service draws the
+   same picture with the same numbers (draw_card); change both together. No price. */
+function satIgDraw(c,x,img,o){const W=1080,st=!!o.story,dk=!!o.dark,H=st?1920:1350,GOLD='#C8962B',YEL='#DDB233',INK='#0B0B0B',ink=dk?'#FFFFFF':INK,[h0,b1,b2,call]=igStage(o,(o.now||Date.now())/1000);
+ if(c.width!==W)c.width=W;if(c.height!==H)c.height=H;const g=c.getContext('2d');g.textBaseline='alphabetic';
+ if(dk)g.drawImage(IGA[st?'koyu-story':'koyu-gonderi'],0,0,W,H);else{g.fillStyle='#F7F6F2';g.fillRect(0,0,W,H)}
+ const F={serif:p=>`600 ${p}px "Playfair Display"`,sans:p=>`500 ${p}px Montserrat`,bold:p=>`700 ${p}px Montserrat`},len=(t,f)=>{g.font=f;return g.measureText(t).width};
+ const size=(t,k,p,room)=>{while(p>18&&len(t,F[k](p))>room)p-=2;return F[k](p)},put=(t,X,Y,f,col,al)=>{g.font=f;g.fillStyle=col;g.textAlign=al||'center';g.fillText(t,X,Y)},line=(a,b,Y,col,w)=>{g.fillStyle=col;g.fillRect(a,Y,b-a,w)};
+ const wide=(t,Y,f,col,gap)=>{const ws=[...t].map(ch=>len(ch,f)),w=ws.reduce((a,b)=>a+b,0)+gap*(t.length-1);let X=(W-w)/2;[...t].forEach((ch,i)=>{put(ch,X,Y,f,col,'left');X+=ws[i]+gap});return w};
+ const arrow=(X,Y,s,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.lineJoin='round';g.beginPath();g.moveTo(X,Y);g.lineTo(X+s,Y);g.moveTo(X+s*.66,Y-s*.3);g.lineTo(X+s,Y);g.lineTo(X+s*.66,Y+s*.3);g.stroke()};
+ const head=dk?h0.replace('YENİ MÜZAYEDE','MÜZAYEDE BAŞLADI'):h0,name=(x.artist||x.title||'').trim(),[lw,ly,hy,hs]=dk?(st?[320,180,486,100]:[235,12,250,92]):(st?[290,180,480,104]:[215,18,262,96]),logo=IGA[dk?'logo-dark':'logo-light'];
+ g.imageSmoothingQuality='high';g.drawImage(logo,(W-lw)/2,ly,lw,logo.naturalHeight*lw/logo.naturalWidth);put(head,W/2,hy,size(head,'serif',hs,940),dk?YEL:ink);
+ if(dk){const w=wide(b1+' '+b2,hy+56,F.sans(32),'#FFFFFF',5);line(W/2-w/2-178,W/2-w/2-28,hy+43,YEL,3);line(W/2+w/2+28,W/2+w/2+178,hy+43,YEL,3)}else line(W/2-165,W/2+165,hy+30,GOLD,5);
+ const [y0,y1]=dk?(st?[580,1310]:[334,1116]):(st?[564,1300]:[330,1092]),s=Math.min(860/img.width,(y1-y0)/img.height),w=img.width*s,h=img.height*s,X=(W-w)/2,Y=(y0+y1-h)/2;
+ g.save();if(!dk){g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=28;g.shadowOffsetY=12}g.drawImage(img,X,Y,w,h);g.restore();
+ if(!dk){const R=132,cx=Math.min(X+w-20,W-26-R),cy=Y+88,num=/^\d/.test(b2),disc=(r,col)=>{g.fillStyle=col;g.beginPath();g.arc(cx,cy,r,0,7);g.fill()};disc(R,GOLD);disc(R-6,'#000000');
+  put(b1,cx,cy-14,size(b1,'serif',b1==='SON'?42:30,2*R-44),'#FFFFFF');put(b2,cx,cy+42,size(b2,num?'bold':'serif',num?40:48,2*R-44),'#FFFFFF');
+  const b=st?1346:1124,t=call||'İLGİNİZ İÇİN TEŞEKKÜRLER';line(60,W-60,b,INK,3);put(name,W/2,b+62,size(name,'serif',52,W-120),ink);
+  const f=size(t,'serif',46,W-200),v=len(t,f)+(call?70:0);put(t,(W-v)/2,b+128,f,GOLD,'left');if(call)arrow((W+v)/2-50,b+113,50,GOLD,4);line((W-v)/2-8,(W+v)/2+8,b+143,GOLD,4);wide('1622art.com',b+196,F.sans(34),ink,3)}
+ else{const b=st?1360:1156,t=call?'HEMEN PEY VER':'TEŞEKKÜRLER',f=F.bold(38);line(52,55,b,YEL,78);put(name,80,b+54,size(name,'serif',48,456),'#FFFFFF','left');line(566,1036,b,YEL,84);
+  const v=len(t,f)+(call?66:0);put(t,801-v/2,b+55,f,'#000000','left');if(call)arrow(801+v/2-46,b+42,46,'#000000',5);
+  const u=wide('1622art.com',b+142,F.sans(32),'#FFFFFF',4);line(52,W/2-u/2-32,b+130,YEL,3);line(W/2+u/2+32,W-52,b+130,YEL,3)}
+ if(st&&o.text&&!o.sold)put(o.text,W/2,1610,size(o.text,'sans',36,W-160),ink)}
 async function satIgSheet(x){const adm=PDF.on;if(!(x.photos||[]).length)return;
  /* the work as it is now: its auction, and whether it is on Instagram already */
  let st={to:null,sold:{}};try{const[f,s]=await Promise.all([colApi('/market/l/'+x.id),adm?colApi(`/ig/listing/${x.id}/share`):null]);if(f&&f.item)x={...x,...f.item};if(s)st=s}catch(e){toast(e.message);return}
@@ -4192,15 +4202,16 @@ async function satIgSheet(x){const adm=PDF.on;if(!(x.photos||[]).length)return;
  const place=(w,t)=>`<label class="igs-p"><canvas data-c="${w}" role="img" aria-label="${t} önizlemesi"></canvas><span><input type="${adm?'checkbox':'radio'}" name="igsW" value="${w}"${on0(w)?' checked':''}${sold&&gone(w)?' disabled':''}><b>${t}</b></span>${gone(w)?`<small>${sold?'Satıldı paylaşımı yapıldı':'Zaten yayında'}</small>`:''}</label>`;
  v.innerHTML=`<div class="sat-mdc"><div class="sat-mdh"><div><h2>Instagram’da paylaş</h2><p class="sat-fine">${adm?(u?'@'+esc(u)+' hesabında':'16/22’nin hesabında'):'Kendi hesabınızda'}</p></div><button type="button" class="sat-x" data-igs-x aria-label="Kapat">×</button></div>
   <div class="igs-w" role="group" aria-label="Nerede paylaşılsın">${place('post','Gönderi')}${place('story','Story')}</div>
+  <div class="sf-s igs-g" role="group" aria-label="Zemin"><button type="button" data-igs-d="" aria-pressed="${!st.dark}">Açık zemin</button><button type="button" data-igs-d="1" aria-pressed="${!!st.dark}">Koyu zemin</button></div>
   <div class="igs-e" hidden>${x.photos.length>1?`<div class="igs-t" role="group" aria-label="Story fotoğrafı">${x.photos.slice(0,10).map((p,i)=>`<button type="button" data-igs-f="${i}" aria-pressed="${!i}" aria-label="Fotoğraf ${i+1}">${satImg(x,p,1)}</button>`).join('')}</div>`:''}
-   ${sold?'':'<label class="acct-l" for="igsT">Story yazısı</label><input class="fld" id="igsT" maxlength="60" placeholder="İsterseniz kısa bir not">'}<div class="sf-s" role="group" aria-label="Story zemini"><button type="button" data-igs-d="" aria-pressed="${!st.dark}">Beyaz zemin</button><button type="button" data-igs-d="1" aria-pressed="${!!st.dark}">Koyu zemin</button></div></div>
+   ${sold?'':'<label class="acct-l" for="igsT">Story yazısı</label><input class="fld" id="igsT" maxlength="60" placeholder="İsterseniz kısa bir not">'}</div>
   ${adm?`<div class="igs-ln"><span><small>Bağlantı</small><b>${esc(link.replace(/^https:\/\//,''))}</b></span><button type="button" class="btn" data-igs-cp>Kopyala</button></div>`:`<p class="igs-tx">${esc(text)}</p>`}
   <div class="igs-a"><button type="button" class="btn pri" data-igs-go disabled>Paylaş</button>${adm&&igp?'<button type="button" class="btn" data-igs-al>Gönderiye bağlantı ekle</button>':''}</div><p class="igs-m" role="status" aria-live="polite"></p>
-  ${adm&&!sold?'<p class="sat-fine">Eser satılınca, işaretlediğiniz yerlerde büyük “SATILDI” yazısıyla kendiliğinden yeniden paylaşılır.</p>':''}</div>`;
+  ${adm&&!sold?'<p class="sat-fine">Eser satılınca, işaretlediğiniz yerlerde “Müzayede sona erdi” görseliyle kendiliğinden yeniden paylaşılır.</p>':''}</div>`;
  const q=s=>v.querySelector(s),cv=w=>q(`[data-c=${w}]`),go=q('[data-igs-go]'),msg=(t,k)=>{const m=q('.igs-m');m.textContent=t||'';m.className='igs-m '+(k||'ok')};
  const picked=()=>[...v.querySelectorAll('[name=igsW]:checked')].map(i=>i.value),todo=()=>picked().filter(w=>!(w==='post'&&gone(w)));
  let imgs=[],fi=0,dark=!!st.dark,busy=false,ready=false,tick=0;
- const draw=now=>{if(!ready)return;const o={sold,ends:a&&a.ends,now,dark,text:q('#igsT')?q('#igsT').value.trim():''};satIgDraw(cv('post'),x,imgs[0],o);satIgDraw(cv('story'),x,imgs[fi]||imgs[0],{...o,story:true})};
+ const draw=now=>{if(!ready)return;const o={sold,starts:a&&a.starts,ends:a&&a.ends,now,dark,text:q('#igsT')?q('#igsT').value.trim():''};satIgDraw(cv('post'),x,imgs[0],o);satIgDraw(cv('story'),x,imgs[fi]||imgs[0],{...o,story:true})};
  const paint=()=>{const p=picked();v.querySelectorAll('.igs-p').forEach(l=>l.classList.toggle('off',!l.querySelector('input').checked));q('.igs-e').hidden=!p.includes('story');go.disabled=!ready||busy||!p.length;if(!busy)go.textContent=adm&&p.length&&!todo().length?'Seçimi kaydet':'Paylaş'};
  const load=async i=>{if(imgs[i])return;const r=await fetch(satSrc(x.id,x.photos[i].id));if(!r.ok)throw new Error('Fotoğraf açılamadı.');imgs[i]=await createImageBitmap(await r.blob())};
  const copy=t=>{const e=document.createElement('textarea');e.value=t;e.setAttribute('readonly','');e.style.cssText='position:fixed;left:0;top:0;opacity:0';v.append(e);e.focus();e.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}e.remove();return ok};

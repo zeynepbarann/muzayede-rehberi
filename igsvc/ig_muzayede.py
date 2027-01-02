@@ -9,11 +9,11 @@ Cloud Run only gives CPU while a request is open, so long work is done inside /i
 service starts on itself (a short-lived thread only kicks the HTTP call).
 Apps share a daily publish limit (about 50); comments do not count as posts.
 """
-import datetime, hashlib, hmac, io, os, re, threading, time, zoneinfo
+import math, datetime, hashlib, hmac, io, os, re, threading, time, zoneinfo
 
 import requests
 from flask import jsonify, request
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 import auction_rules as rules
 
@@ -196,29 +196,22 @@ def art_lines(art):
 
 def to_post(data, art=None):
     """A photo as Instagram takes it in a carousel: 1080×1350 (4:5). The work stays whole (never cropped);
-    “1622 art” plus at most two short clues sit in a bottom band. No pey / bid amount on the image."""
+    the logo and at most two short clues sit in a bottom band. No pey / bid amount on the image."""
     im = Image.open(io.BytesIO(data)).convert("RGB")
-    page = Image.new("RGB", (1080, 1350), "white")
+    page = Image.new("RGB", (1080, 1350), PAPER)
     g = ImageDraw.Draw(page)
-    brand, bold36, reg30 = _font(32, True), _font(36, True), _font(30)
-    pad_x, gap = 56, 10
     lines = art_lines(art)
-    band_h = 52 + (0 if not lines else 14) + sum(
-        (40 if i == 0 else 34) + gap for i in range(len(lines))) + 32
-    band_h = max(band_h, 88)
-    band_top = 1350 - band_h
-    max_w, max_h = 1080 - 80, band_top - 60
-    im.thumbnail((max(1, max_w), max(1, max_h)))
-    page.paste(im, ((1080 - im.width) // 2, 30 + (max_h - im.height) // 2))
-    g.line((pad_x, band_top, 1080 - pad_x, band_top), fill="#E8E8E4", width=2)
-    y = band_top + 26
-    g.text((pad_x, y), "1622 art", font=brand, fill="#111111")
-    y += 42
+    im.thumbnail((1000, 1130))
+    page.paste(im, ((1080 - im.width) // 2, 30 + (1130 - im.height) // 2))
+    g.rectangle((60, 1190, 1020, 1192), fill=INK)
+    logo = _asset("logo-light").convert("RGBA")
+    logo = logo.resize((190, round(logo.height * 190 / logo.width)), Image.LANCZOS)
+    page.paste(logo, (1020 - 190, 1212), logo)
+    y = 1262 if len(lines) > 1 else 1284
     for i, line in enumerate(lines):
-        font = bold36 if i == 0 else reg30
-        fill = "#111111" if i == 0 else "#555555"
-        g.text((pad_x, y), _fit(g, line, font, 1080 - 2 * pad_x), font=font, fill=fill)
-        y += (40 if i == 0 else 34) + gap
+        font = _bfont(30, "sans") if i else _bfont(44)
+        g.text((60, y), _fit(g, line, font, 720), font=font, fill="#555555" if i else INK, anchor="ls")
+        y += 50
     out = io.BytesIO()
     page.save(out, "JPEG", quality=92)
     return out.getvalue()
@@ -297,37 +290,140 @@ def draw_story(d, lid, *, pey=None, paddle=None):
     return out.getvalue()
 
 
-def draw_sold(data, art=None, *, story=False, dark=False, at=None):
-    """The work with a big SATILDI across it, for a feed post (1080×1350) or a story (1080×1920). The page draws the same
-    picture for its preview (satIgDraw in template.html); change both together. No price."""
+GOLD, INK, PAPER = "#C8962B", "#0B0B0B", "#F7F6F2"   # the brand sheet: gold, black, off-white
+
+
+def ig_stage(ends=None, *, starts=None, sold=False, now=None):
+    """What a picture says, from where the auction is: (headline, badge line 1, badge line 2, call). The page has the same
+    (igStage in template.html)."""
+    if sold:
+        return "MÜZAYEDE SONA ERDİ", "MÜZAYEDE", "KAPANDI", ""
+    now = now or time.time()
+    left = (ends or now + 9e9) - now
+    if left <= 86400:
+        k = f"{max(1, math.ceil(left / 60))} DAKİKA" if left < 3600 else f"{math.ceil(left / 3600)} SAAT"
+        return "MÜZAYEDE DEVAM EDİYOR", "SON", k, "PEY VER"
+    if starts and now - starts > 86400:
+        return "MÜZAYEDE DEVAM EDİYOR", "SON", f"{math.ceil(left / 86400)} GÜN", "PEY VER"
+    return "YENİ MÜZAYEDE", "PEY VERMEYE", "AÇILDI", "PEY VER"
+
+
+def _asset(name):
+    for root in ("brand", "/app/brand", os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand")):
+        if os.path.isfile(f"{root}/{name}.webp"):
+            return Image.open(f"{root}/{name}.webp")
+    raise RuntimeError("Instagram görseli hazırlanamadı.")
+
+
+def _bfont(size, kind="serif"):
+    """The brand's typefaces: Playfair Display for headings, Montserrat for the rest."""
+    name = {"serif": "playfair-bold", "sans": "montserrat", "sans-bold": "montserrat-bold"}[kind]
+    for root in ("fonts", "/app/fonts"):
+        if os.path.isfile(f"{root}/{name}.ttf"):
+            return ImageFont.truetype(f"{root}/{name}.ttf", size)
+    return ImageFont.load_default(size)
+
+
+def draw_card(data, art=None, *, stage, story=False, dark=False):
+    """A work on 16/22's own design, for a post (1080×1350) or a story (1080×1920), light or dark. The page draws the same
+    picture (satIgDraw in template.html) with the same numbers; change both together. No price."""
+    head, b1, b2, call = stage
     W, H = 1080, 1920 if story else 1350
-    paper, ink, soft = ("#14261F", "#FFFFFF", "#B9C6BF") if dark and story else ("#FFFFFF", "#111111", "#666666")
-    page = Image.new("RGB", (W, H), paper)
+    ink = "#FFFFFF" if dark else INK
+    page = _asset("koyu-story" if story else "koyu-gonderi").convert("RGB") if dark else Image.new("RGB", (W, H), PAPER)
     g = ImageDraw.Draw(page)
-    tr = datetime.datetime.fromtimestamp(at or time.time(), zoneinfo.ZoneInfo("Europe/Istanbul"))
-    when, lines = f"{tr.day} {AYLAR[tr.month - 1]} {tr.year}", art_lines(art)
-    top, pad = (260, 80) if story else (36, 56)
-    bold, small = _font(38 if story else 32, True), _font(30 if story else 26)
-    g.text((pad, top + 30), "1622 art", font=bold, fill=ink, anchor="lm")
-    g.text((W - pad, top + 30), when, font=small, fill=soft, anchor="rm")
-    x0, y0, x1, y1 = (80, 350, 1000, 1230) if story else (40, 120, 1040, 1350 - 80 - 50 * max(len(lines), 1))
+
+    def size(t, kind, px, room):
+        while px > 18 and g.textlength(t, font=_bfont(px, kind)) > room:
+            px -= 2
+        return _bfont(px, kind)
+
+    def put(t, x, y, font, fill, anchor="ms"):
+        g.text((x, y), t, font=font, fill=fill, anchor=anchor)
+
+    def wide(t, y, font, fill, gap):   # letters set apart, centred; returns the width
+        ws = [g.textlength(ch, font=font) for ch in t]
+        w = sum(ws) + gap * (len(t) - 1)
+        x = (W - w) / 2
+        for ch, cw in zip(t, ws):
+            g.text((x, y), ch, font=font, fill=fill, anchor="ls")
+            x += cw + gap
+        return w
+
+    def arrow(x, y, s, fill, w):
+        g.line((x, y, x + s, y), fill=fill, width=w)
+        g.line((x + s * .66, y - s * .3, x + s, y, x + s * .66, y + s * .3), fill=fill, width=w, joint="curve")
+
+    def line(x0, x1, y, fill, w):
+        g.rectangle((x0, y, x1, y + w - 1), fill=fill)
+
+    name = ((art or {}).get("artist") or (art or {}).get("title") or "").strip()
+    lw, ly, hy, hs = ((320, 180, 486, 100) if story else (235, 12, 250, 92)) if dark else \
+                     ((290, 180, 480, 104) if story else (215, 18, 262, 96))
+    logo = _asset("logo-dark" if dark else "logo-light").convert("RGBA")
+    logo = logo.resize((lw, round(logo.height * lw / logo.width)), Image.LANCZOS)
+    page.paste(logo, ((W - lw) // 2, ly), logo)
+    put(head.replace("YENİ MÜZAYEDE", "MÜZAYEDE BAŞLADI") if dark else head, W // 2, hy,
+        size(head.replace("YENİ MÜZAYEDE", "MÜZAYEDE BAŞLADI") if dark else head, "serif", hs, 940), "#DDB233" if dark else ink)
+    if dark:
+        w = wide(f"{b1} {b2}", hy + 56, _bfont(32, "sans"), "#FFFFFF", 5)
+        for s in (-1, 1):
+            x = W / 2 + s * (w / 2 + 28)
+            line(min(x, x + s * 150), max(x, x + s * 150), hy + 43, "#DDB233", 3)
+    else:
+        line(W / 2 - 165, W / 2 + 165, hy + 30, GOLD, 5)
+    y0, y1 = ((580, 1310) if story else (334, 1116)) if dark else ((564, 1300) if story else (330, 1092))
     im = Image.open(io.BytesIO(data)).convert("RGB")
-    s = min((x1 - x0) / im.width, (y1 - y0) / im.height)
-    im = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))))
-    page.paste(im, ((x0 + x1 - im.width) // 2, (y0 + y1 - im.height) // 2))
-    mid = (y0 + y1) // 2
-    g.rectangle((0, mid - 125, W, mid + 125), fill="#FFFFFF" if dark and story else "#1A3329")
-    g.text((W // 2, mid), "SATILDI", font=_font(184, True), fill="#1A3329" if dark and story else "#FFFFFF", anchor="mm")
-    y = y1 + (80 if story else 50)
-    for i, line in enumerate(lines):
-        font = _font((56 if story else 36) if i == 0 else (38 if story else 30), i == 0)
-        g.text((pad, y), _fit(g, line, font, W - 2 * pad), font=font, fill=ink if i == 0 else soft, anchor="lm")
-        y += 66 if story else 46
-    if story:
-        g.text((pad, 1540), "1622art.com", font=_font(34, True), fill=ink, anchor="lm")
+    s = min(860 / im.width, (y1 - y0) / im.height)
+    im = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
+    x, y = (W - im.width) // 2, (y0 + y1 - im.height) // 2
+    if not dark:
+        sh = Image.new("L", (W, H), 0)
+        ImageDraw.Draw(sh).rectangle((x, y + 12, x + im.width, y + 12 + im.height), fill=64)
+        page.paste("#000000", (0, 0), sh.filter(ImageFilter.GaussianBlur(14)))
+    page.paste(im, (x, y))
+    if not dark:   # the round badge on the work's upper corner
+        R = 132
+        cx, cy = min(x + im.width - 20, W - 26 - R), y + 88
+        big = Image.new("L", (R * 8, R * 8), 0)
+        ImageDraw.Draw(big).ellipse((0, 0, R * 8 - 1, R * 8 - 1), fill=255)
+        page.paste(GOLD, (cx - R, cy - R), big.resize((R * 2, R * 2), Image.LANCZOS))
+        page.paste("#000000", (cx - R + 6, cy - R + 6), big.resize((R * 2 - 12, R * 2 - 12), Image.LANCZOS))
+        put(b1, cx, cy - 14, size(b1, "serif", 42 if b1 == "SON" else 30, 2 * R - 44), "#FFFFFF")
+        put(b2, cx, cy + 42, size(b2, "sans-bold" if b2[0].isdigit() else "serif", 40 if b2[0].isdigit() else 48, 2 * R - 44), "#FFFFFF")
+        b = 1346 if story else 1124
+        line(60, W - 60, b, INK, 3)
+        put(name, W // 2, b + 62, size(name, "serif", 52, W - 120), ink)
+        t = call or "İLGİNİZ İÇİN TEŞEKKÜRLER"
+        f = size(t, "serif", 46, W - 200)
+        w = g.textlength(t, font=f) + (70 if call else 0)
+        put(t, (W - w) / 2, b + 128, f, GOLD, "ls")
+        if call:
+            arrow((W + w) / 2 - 50, b + 113, 50, GOLD, 4)
+        line((W - w) / 2 - 8, (W + w) / 2 + 8, b + 143, GOLD, 4)
+        wide("1622art.com", b + 196, _bfont(34, "sans"), ink, 3)
+    else:
+        b = 1360 if story else 1156
+        line(52, 54, b, "#DDB233", 78)
+        put(name, 80, b + 54, size(name, "serif", 48, 456), "#FFFFFF", "ls")
+        g.rectangle((566, b, 1036, b + 83), fill="#DDB233")
+        t = "HEMEN PEY VER" if call else "TEŞEKKÜRLER"
+        f = _bfont(38, "sans-bold")
+        w = g.textlength(t, font=f) + (66 if call else 0)
+        put(t, 801 - w / 2, b + 55, f, "#000000", "ls")
+        if call:
+            arrow(801 + w / 2 - 46, b + 42, 46, "#000000", 5)
+        w = wide("1622art.com", b + 142, _bfont(32, "sans"), "#FFFFFF", 4)
+        line(52, W / 2 - w / 2 - 32, b + 130, "#DDB233", 3)
+        line(W / 2 + w / 2 + 32, W - 52, b + 130, "#DDB233", 3)
     out = io.BytesIO()
     page.save(out, "JPEG", quality=92)
     return out.getvalue()
+
+
+def draw_sold(data, art=None, *, story=False, dark=False):
+    """The closing picture, shared by itself when a work sells."""
+    return draw_card(data, art, stage=ig_stage(sold=True), story=story, dark=dark)
 
 
 def publish_story_jpeg(data):
@@ -741,7 +837,9 @@ def step_carousel(lid, cover=b""):
                 try:
                     raw = v if kind == "cover" else _bucket().blob(f"market/{d['listing']}/{v}.jpg").download_as_bytes()
                     key = f"i/{os.urandom(8).hex()}.jpg"
-                    _bucket().blob(key).upload_from_string(to_post(raw, art), content_type="image/jpeg")
+                    _bucket().blob(key).upload_from_string(
+                        to_post(raw, art) if keys_raw or kind == "cover" else
+                        draw_card(raw, art, stage=ig_stage(d.get("ends"), starts=d.get("starts"))), content_type="image/jpeg")
                     keys_raw.append(("img", key))
                     fresh.append(key)
                 except Exception:
