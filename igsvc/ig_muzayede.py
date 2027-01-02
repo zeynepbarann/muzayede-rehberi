@@ -16,6 +16,7 @@ from flask import jsonify, request
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 import auction_rules as rules
+import video_ig
 
 SITE = "https://1622art.com"
 GRAPH = "https://graph.facebook.com/v23.0"
@@ -71,6 +72,14 @@ def register(app, *, db, bucket, site_conn, graph, gpost, tok, img_door, self_ur
         return jsonify(run_sold(lid))
 
 
+    @app.post("/ig/auto/video/<lid>/<vid>")
+    def auto_video(lid, vid):
+        if not re.fullmatch(r"[0-9a-f]{16}", lid) or not re.fullmatch(r"[0-9a-f]{16}", vid):
+            return jsonify(error="Video bulunamadı."), 404
+        if not _auto_key or request.headers.get(AUTO_HDR) != _sign(f"{lid}/{vid}"):
+            return jsonify(error="Yetkisiz."), 403
+        return jsonify(state=video_ig.make(_bucket(), lid, vid))
+
     @app.post("/ig/auto/last-day/<lid>")
     def auto_last_day(lid):
         if err := _check_auto(lid):
@@ -119,6 +128,38 @@ def on_last_day(lid):
     """Called from auction.py's timed job for each lot in its last 24 hours. Shares the “SON 24 SAAT” story, once."""
     if last_day_due(lid):
         _schedule(f"/ig/auto/last-day/{lid}", lid, delay=0)
+
+
+def on_video(lid, vid):
+    """Called from market.py when a video is uploaded: its copy for Instagram is made in a request of its own."""
+    def run():
+        try:
+            if _kick and _self_url and _auto_key:
+                _http.post(f"{_self_url}/ig/auto/video/{lid}/{vid}", headers={AUTO_HDR: _sign(f"{lid}/{vid}")}, timeout=1750)
+            elif _kick:
+                video_ig.make(_bucket(), lid, vid)
+        except Exception as e:
+            print("ig video:", lid, vid, str(e)[:200], flush=True)
+
+    threading.Thread(target=run, daemon=True).start()
+
+
+def video_links(lid, videos, wait=0):
+    """Addresses Instagram can take the videos from. A copy that is missing is begun now and waited for up to wait seconds;
+    after that the original is offered."""
+    vids = [v["id"] for v in videos if v.get("id")]
+    try:
+        todo = [v for v in vids if not video_ig.ready(_bucket(), lid, v)]
+        for v in todo:
+            if not video_ig.busy(_bucket(), lid, v):
+                on_video(lid, v)
+        end = time.time() + (wait if _kick else 0)
+        while todo and time.time() < end:
+            time.sleep(3)
+            todo = [v for v in todo if not video_ig.ready(_bucket(), lid, v)]
+    except Exception as e:
+        print("ig video:", lid, str(e)[:200], flush=True)
+    return [f"{_self_url or SITE}/market/vid/{lid}/{v}?ig=1" for v in vids]
 
 
 def _run_auto_path(path, lid):
@@ -567,18 +608,22 @@ def publish_feed(photo_jpegs, caption, video_urls=None, art=None, cover=None):
                     kw["is_carousel_item"] = "true"
                 made = _gpost(f"/{ig}/media", **kw)
                 items.append({"id": made["id"], "kind": "img", "solo": solo})
-        for _ in range(40):   # videos need a while; photos are usually ready at once
-            left, dropped, ready = [], 0, True
-            for it in items:
-                st = _graph(f"/{it['id']}", fields="status_code", access_token=t).get("status_code")
-                if st in ("ERROR", "EXPIRED"):
-                    dropped += 1
+        ok, bad = set(), set()
+        for n in range(36):   # videos need a while; photos are usually ready at once. Only those not ready are asked about:
+            for it in items:  # every question counts towards Instagram's limit
+                if it["id"] in ok | bad:
                     continue
-                ready = ready and st == "FINISHED"
-                left.append(it)
-            if ready or not left:
+                r = _graph(f"/{it['id']}", fields="status_code,status", access_token=t)
+                if r.get("status_code") == "FINISHED":
+                    ok.add(it["id"])
+                elif r.get("status_code") in ("ERROR", "EXPIRED"):
+                    bad.add(it["id"])
+                    print("ig item refused:", it["kind"], str(r.get("status"))[:200], flush=True)
+            if len(ok | bad) == len(items):
                 break
-            time.sleep(1.5)
+            time.sleep(1.5 if n < 6 else 4)
+        left = [it for it in items if it["id"] in ok]   # what is not ready after two minutes is left out, the rest is shared
+        dropped = len(items) - len(left)
         if not left:
             raise RuntimeError("Instagram parçaları işleyemedi.")
         if len(left) == 1 or left[0].get("solo"):
@@ -632,9 +677,7 @@ def share_listing(lid, *, kind, show_price, link, story_jpeg=None, lot=None, cov
             continue
     if not photos:
         return {"error": "Fotoğraflar okunamadı.", "code": 400}
-    door = _self_url or SITE
-    vids = [f"{door}/market/vid/{lid}/{v['id']}" for v in (listing.get("videos") or [])
-            if v.get("id")][:max(0, CAROUSEL_MAX - len(photos))]
+    vids = video_links(lid, (listing.get("videos") or [])[:max(0, CAROUSEL_MAX - len(photos))], wait=100)
     cap = listing_caption(listing, kind, bool(show_price), link, lot=lot)
     art = {k: listing.get(k) for k in ("artist", "title", "year", "technique", "size")}
     feed = publish_feed(photos, cap, video_urls=vids, art=art, cover=cover)
@@ -702,11 +745,13 @@ def share(lid, *, to, link, cover=None, story=None, dark=False, lot=None, again=
                 up = _post_of_lot(lid, ref)
                 out["post"] = share_again(ref, d, link, cover) if up and again and cover else share_listing(lid, kind="auction", show_price=False, link=link, lot=lot, cover=cover)
             except RuntimeError as e:
+                print("ig share:", lid, "post", str(e)[:200], flush=True)
                 out["post"] = {"error": str(e)}
         if story and "story" in to:
             try:
                 out["story"] = {"state": "done", "id": _story(ref, story)}
             except RuntimeError as e:
+                print("ig share:", lid, "story", str(e)[:200], flush=True)
                 out["story"] = {"error": str(e)}
     return dict(out, igUser=(_site_conn() or {}).get("igUser", ""))
 
@@ -717,6 +762,8 @@ def share_state(lid):
     d = snap.to_dict() if snap.exists else None
     if not d:
         return None
+    if d.get("status") == "auction" and d.get("videos"):
+        video_links(lid, d["videos"])   # a copy still missing is begun while the sheet is open
     sold = {w: _db().collection("ig_sold").document(f"{lid}_{w}").get() for w in PLACES}
     return {"status": d.get("status"), "to": d.get("ig_to"), "dark": bool(d.get("ig_dark")), "post": _post_of_lot(lid),
             "story_at": d.get("ig_story_at"),
@@ -916,7 +963,7 @@ def step_carousel(lid, cover=b""):
             drop(job.get("keys", []))
             if d.get("status") != "live":
                 return {"error": "Yalnızca açık bir lot paylaşılabilir.", "code": 400}
-            keys_raw, door, art = [], _self_url or SITE, d.get("art") or {}
+            keys_raw, art = [], d.get("art") or {}
             pics = ([("cover", cover)] if cover else []) + [("photo", p["id"]) for p in d.get("photos") or []]
             for kind, v in pics[:CAROUSEL_MAX]:
                 try:
@@ -929,8 +976,8 @@ def step_carousel(lid, cover=b""):
                     fresh.append(key)
                 except Exception:
                     continue
-            for v in (d.get("videos") or [])[:max(0, CAROUSEL_MAX - len(keys_raw))]:
-                keys_raw.append(("vid", f"{door}/market/vid/{d['listing']}/{v['id']}"))
+            for url in video_links(d["listing"], (d.get("videos") or [])[:max(0, CAROUSEL_MAX - len(keys_raw))]):
+                keys_raw.append(("vid", url))
             if not keys_raw:
                 drop(fresh)
                 return {"error": "Paylaşılacak görsel veya video yok.", "code": 400}

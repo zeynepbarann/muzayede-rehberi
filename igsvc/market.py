@@ -55,6 +55,7 @@ import datetime, io, re, secrets, time
 from flask import Response, jsonify, request
 
 import mailer
+import video_ig
 from kept import Kept
 
 ID = re.compile(r"^[0-9a-f]{16}$")
@@ -78,7 +79,7 @@ SELLER_STATES = ("pending", "verified", "rejected", "suspended")
 # Wired from main.py / auction_local.py after auction.register.
 # open_lot(): auction.open_sale; lots(): the auction's own list, for the current pey; sync_lot(): the open lot takes the work's changes;
 # (needs_word below: whether a price needs the seller's word first)
-_hooks = {"open_lot": None, "lots": None, "sync_lot": None, "settle": None, "cancel_lots": None}
+_hooks = {"open_lot": None, "lots": None, "sync_lot": None, "settle": None, "cancel_lots": None, "video": None}
 list_old = lambda: None   # set in register(): the list everyone reads is worked out again (auction.py calls it when a lot closes)
 SHOWN = ("auction", "sold")                        # what everyone sees
 LOT_PRICES = ("cur", "start_price", "n", "bids")   # for signed-in members only
@@ -710,10 +711,12 @@ def register(app, member, db, bucket):
         ref.update({"videos": firestore.ArrayUnion([entry]), "updated": int(time.time())})
         cur["videos"] = cur.get("videos", []) + [entry]
         changed(lid, cur)
+        if _hooks.get("video"):
+            _hooks["video"](lid, vid)   # the copy for Instagram is made in the background
         return jsonify(vid=vid, item=mine(lid, cur))
 
     def drop_video(lid, vid):
-        for b in [bucket().blob(f"market/{lid}/{vid}.video")] + vparts(lid, vid):
+        for b in [bucket().blob(p) for p in (f"market/{lid}/{vid}.video", video_ig.path(lid, vid), video_ig.busy_path(lid, vid))] + vparts(lid, vid):
             if b.exists():
                 b.delete()
 
@@ -731,7 +734,8 @@ def register(app, member, db, bucket):
 
     @app.get("/market/vid/<lid>/<vid>")
     def market_vid(lid, vid):
-        """A video, in the pieces the player asks for (Range): phones will not play one that cannot be asked for in pieces."""
+        """A video, in the pieces the player asks for (Range): phones will not play one that cannot be asked for in pieces.
+        ?ig=1: the copy for Instagram (video_ig.py) when there is one."""
         _, d = listing(lid)
         v = next((v for v in d.get("videos", []) if v["id"] == vid), None)
         if not v:
@@ -740,7 +744,9 @@ def register(app, member, db, bucket):
             uid, adm = who()
             if d.get("uid") != uid and not adm:
                 raise Gone
-        blob = bucket().get_blob(f"market/{lid}/{vid}.video")
+        blob = bucket().get_blob(video_ig.path(lid, vid)) if request.args.get("ig") else None
+        kind = "video/mp4" if blob else v["type"]
+        blob = blob or bucket().get_blob(f"market/{lid}/{vid}.video")
         if not blob:
             raise Gone
         size, step = blob.size, 4 * 1024 * 1024
@@ -750,11 +756,12 @@ def register(app, member, db, bucket):
             b = min(int(m.group(2)) if m.group(1) and m.group(2) else size - 1, size - 1, a + step - 1)
             if a >= size:
                 return Response(status=416, headers={"Content-Range": f"bytes */{size}"})
-            r = Response(blob.download_as_bytes(start=a, end=b), status=206, mimetype=v["type"])
+            r = Response(blob.download_as_bytes(start=a, end=b), status=206, mimetype=kind)
             r.headers["Content-Range"] = f"bytes {a}-{b}/{size}"
         else:
-            r = Response((blob.download_as_bytes(start=a, end=min(a + step, size) - 1) for a in range(0, size, step)), mimetype=v["type"])
-            r.headers["Content-Length"] = str(size)
+            r = Response((blob.download_as_bytes(start=a, end=min(a + step, size) - 1) for a in range(0, size, step)), mimetype=kind)
+            if size < 30 * 1024 * 1024:   # Cloud Run refuses a longer answer that names its length; without it, it is streamed
+                r.headers["Content-Length"] = str(size)
         r.headers["Accept-Ranges"] = "bytes"
         return r
 

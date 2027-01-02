@@ -1188,7 +1188,7 @@ import auction  # Müzayede: lots the site puts up for bidding, reached from Ins
 auction.register(app, member, db, bucket, hooks={
     "on_lot_open": ig_muzayede.on_lot_open, "on_pey": ig_muzayede.on_pey, "on_sold": ig_muzayede.on_sold,
     "on_last_day": ig_muzayede.on_last_day})
-market.set_hooks(settle=auction.settle_lots, open_lot=auction.open_from_listing, lots=auction.lot_list, sync_lot=auction.sync_from_listing,
+market.set_hooks(video=ig_muzayede.on_video, settle=auction.settle_lots, open_lot=auction.open_from_listing, lots=auction.lot_list, sync_lot=auction.sync_from_listing,
                  cancel_lots=auction.cancel_lots)
 
 
