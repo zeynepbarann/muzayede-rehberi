@@ -563,10 +563,25 @@ def listing_caption(listing, kind, show_price, link, lot=None):
     return out[:2200]
 
 
-def publish_feed(photo_jpegs, caption, video_urls=None, art=None, cover=None):
+def pieces(lid, listing):
+    """Everything a post of this work carries: (photos, video addresses, how many did not fit or could not be read). Instagram
+    takes ten pieces; the videos always get their place, and the last photos are the ones left out."""
+    vids = (listing.get("videos") or [])[:CAROUSEL_MAX - 1]
+    photos = []
+    for p in (listing.get("photos") or [])[:CAROUSEL_MAX - len(vids)]:
+        try:
+            photos.append(_bucket().blob(f"market/{lid}/{p['id']}.jpg").download_as_bytes())
+        except Exception as e:
+            print("ig photo:", lid, p.get("id"), str(e)[:200], flush=True)
+    urls = video_links(lid, vids, wait=100) if photos else []
+    return photos, urls, len(listing.get("photos") or []) + len(listing.get("videos") or []) - len(photos) - len(urls)
+
+
+def publish_feed(photo_jpegs, caption, video_urls=None, art=None, cover=None, check=False):
     """Publish a single image or carousel on the 16/22 account. photo_jpegs: list of JPEG bytes.
     art: optional artwork fields drawn on each feed image (never pey). cover: a finished 1080×1350 JPEG that stands in for
-    the first photo (the sheet's picture with the time left, or the SATILDI one). Returns {permalink, ig_media_id, …}."""
+    the first photo (the sheet's picture with the time left, or the SATILDI one). Returns {permalink, ig_media_id, …}.
+    check: Instagram prepares everything, but nothing is published."""
     c = _conn()
     t, ig = _tok(c), c["igId"]
     keys, items, fresh, left, dropped = [], [], [], [], 0
@@ -638,6 +653,9 @@ def publish_feed(photo_jpegs, caption, video_urls=None, art=None, cover=None):
                 if st in ("ERROR", "EXPIRED"):
                     raise RuntimeError("Instagram carousel’i hazırlayamadı. Yeniden deneyin.")
                 time.sleep(1.5)
+        if check:
+            return {"state": "checked", "photos": sum(i["kind"] == "img" for i in left),
+                    "videos": sum(i["kind"] == "vid" for i in left), "dropped": dropped}
         done = _gpost(f"/{ig}/media_publish", creation_id=box, access_token=t)
         mid = done.get("id", "")
         link = _graph(f"/{mid}", fields="permalink", access_token=t).get("permalink") or ""
@@ -669,15 +687,9 @@ def share_listing(lid, *, kind, show_price, link, story_jpeg=None, lot=None, cov
         _flush_pey_comments_for_listing(lid)
         return {"state": "exists", "permalink": existing, "ig_media_id": listing.get("ig_media_id", ""),
                 "igUser": c.get("igUser", ""), "story": False}
-    photos = []
-    for p in listing["photos"][:CAROUSEL_MAX]:
-        try:
-            photos.append(_bucket().blob(f"market/{lid}/{p['id']}.jpg").download_as_bytes())
-        except Exception:
-            continue
+    photos, vids, missing = pieces(lid, listing)
     if not photos:
         return {"error": "Fotoğraflar okunamadı.", "code": 400}
-    vids = video_links(lid, (listing.get("videos") or [])[:max(0, CAROUSEL_MAX - len(photos))], wait=100)
     cap = listing_caption(listing, kind, bool(show_price), link, lot=lot)
     art = {k: listing.get(k) for k in ("artist", "title", "year", "technique", "size")}
     feed = publish_feed(photos, cap, video_urls=vids, art=art, cover=cover)
@@ -686,7 +698,7 @@ def share_listing(lid, *, kind, show_price, link, story_jpeg=None, lot=None, cov
     # story_jpeg deliberately unused — no automatic / button-driven story publish
     _flush_pey_comments_for_listing(lid)
     return {"state": "done", "permalink": feed["permalink"], "ig_media_id": feed.get("ig_media_id", ""),
-            "igUser": feed.get("igUser", ""), "count": feed.get("count"), "dropped": feed.get("dropped"),
+            "igUser": feed.get("igUser", ""), "count": feed.get("count"), "dropped": feed.get("dropped", 0) + missing,
             "story": False, "story_id": ""}
 
 
@@ -713,16 +725,34 @@ def _post_of_lot(lid, ref=None):
     return ""
 
 
+ART = ("artist", "title", "year", "technique", "size")
+
+
+def check_post(lid):
+    """Has Instagram prepare the post of a work with everything in it, and publishes nothing: does it take every piece?"""
+    snap = _db().collection("market_listings").document(lid).get()
+    d = snap.to_dict() if snap.exists else None
+    if not d:
+        return {"error": "Eser bulunamadı.", "code": 404}
+    photos, vids, missing = pieces(lid, d)
+    if not photos:
+        return {"error": "Fotoğraflar okunamadı.", "code": 400}
+    r = publish_feed(photos, "", video_urls=vids, art={k: d.get(k) for k in ART}, check=True)
+    return dict(r, dropped=r["dropped"] + missing)
+
+
 def share_again(ref, d, link, cover):
-    """A new post of a work whose post is up already, to show how much time is left: the one picture. The live comment stays
+    """A new post of a work whose post is up already, to show how much time is left: that picture, then
+    the other photos and the videos. The live comment stays
     under the first post, so this caption sends people to the site for the current pey."""
     addr = (link or SITE).replace("https://", "")
     head = [d.get("artist") or "", ", ".join(x for x in (d.get("title"), d.get("year")) if x),
             " · ".join(x for x in (d.get("technique"), d.get("size")) if x)]
     cap = "\n".join([x for x in head if x] + ["", "Açık artırma devam ediyor.", f"Güncel pey ve pey vermek için: {addr}"])
-    r = publish_feed([cover], cap[:2200], cover=cover)
+    photos, vids, missing = pieces(ref.id, d)
+    r = publish_feed(photos or [cover], cap[:2200], video_urls=vids, art={k: d.get(k) for k in ART}, cover=cover)
     ref.update({"ig_again_at": int(time.time())})
-    return {"state": "done", "permalink": r["permalink"], "again": True}
+    return {"state": "done", "permalink": r["permalink"], "again": True, "count": r["count"], "dropped": r["dropped"] + missing}
 
 
 def share(lid, *, to, link, cover=None, story=None, dark=False, lot=None, again=False):
@@ -795,12 +825,15 @@ def share_sold(lid, to, link, *, cover=None, story=None, dark=False):
                 raw = raw or _bucket().blob(f"market/{lid}/{d['photos'][0]['id']}.jpg").download_as_bytes()
                 pic = draw_sold(raw, d, story=where == "story", dark=dark)
             if where == "post":
-                r = publish_feed([pic], listing_caption(d, "sold", False, link), cover=pic)
+                photos, vids, missing = pieces(lid, d)
+                r = publish_feed(photos or [pic], listing_caption(d, "sold", False, link), video_urls=vids,
+                                 art={k: d.get(k) for k in ART}, cover=pic)
+                missing += r["dropped"]
                 mid, perma = r["ig_media_id"], r["permalink"]
             else:
-                mid, perma = publish_story_jpeg(pic), ""
+                mid, perma, missing = publish_story_jpeg(pic), "", 0
             mark.update({"id": mid or "-", "link": perma})
-            out[where] = {"state": "done", "permalink": perma, "id": mid}
+            out[where] = {"state": "done", "permalink": perma, "id": mid, "dropped": missing}
         except Exception as e:
             mark.delete()
             print("ig sold:", lid, where, str(e)[:200], flush=True)
@@ -965,7 +998,8 @@ def step_carousel(lid, cover=b""):
                 return {"error": "Yalnızca açık bir lot paylaşılabilir.", "code": 400}
             keys_raw, art = [], d.get("art") or {}
             pics = ([("cover", cover)] if cover else []) + [("photo", p["id"]) for p in d.get("photos") or []]
-            for kind, v in pics[:CAROUSEL_MAX]:
+            vids = (d.get("videos") or [])[:CAROUSEL_MAX - 1]   # the videos always get their place among the ten
+            for kind, v in pics[:CAROUSEL_MAX - len(vids)]:
                 try:
                     raw = v if kind == "cover" else _bucket().blob(f"market/{d['listing']}/{v}.jpg").download_as_bytes()
                     key = f"i/{os.urandom(8).hex()}.jpg"
@@ -976,7 +1010,7 @@ def step_carousel(lid, cover=b""):
                     fresh.append(key)
                 except Exception:
                     continue
-            for url in video_links(d["listing"], (d.get("videos") or [])[:max(0, CAROUSEL_MAX - len(keys_raw))]):
+            for url in video_links(d["listing"], vids):
                 keys_raw.append(("vid", url))
             if not keys_raw:
                 drop(fresh)

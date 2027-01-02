@@ -134,6 +134,47 @@ class Videos(T.IgMuzayede):
         self.assertIn(f"{VID}?ig=1", [c["video_url"] for c in self.fg.containers.values() if c.get("video_url")][0])
         self.assertEqual(len(asked), 4)   # each part once, and the carousel
 
+    def many(self, photos, videos):
+        raw = L.BUCKET.blob(f"market/{L.LISTING}/p2.jpg").download_as_bytes()
+        for i in range(photos):
+            L.BUCKET.blob(f"market/{L.LISTING}/m{i}.jpg").upload_from_string(raw)
+        vids = [{"id": f"abcdefabcdef1{i:03d}"} for i in range(videos)]
+        for v in vids:
+            L.BUCKET.blob(V.path(L.LISTING, v["id"])).upload_from_string(b"copy")
+        ref = L.DB.collection("market_listings").document(L.LISTING)
+        ref.update({"photos": [{"id": f"m{i}"} for i in range(photos)], "videos": vids})
+        return ref, raw
+
+    def sent(self):
+        """(photos, videos) inside the last carousel made."""
+        box = [c for c in self.fg.containers.values() if c.get("media_type") == "CAROUSEL"][-1]
+        kids = [self.fg.containers[k] for k in box["children"].split(",")]
+        return sum("image_url" in k for k in kids), sum("video_url" in k for k in kids)
+
+    def test_every_kind_of_post_carries_everything(self):
+        ref, raw = self.many(4, 2)
+        link = "https://1622art.com/l/?abcdef"
+        r = igm.share(L.LISTING, to=["post"], link=link, cover=raw)["post"]
+        self.assertEqual((r["state"], r["dropped"], self.sent()), ("done", 0, (4, 2)))
+        r = igm.share(L.LISTING, to=["post"], link=link, cover=raw, again=True)["post"]
+        self.assertEqual((r["again"], r["dropped"], self.sent()), (True, 0, (4, 2)))
+        ref.update({"status": "sold"})
+        r = igm.share(L.LISTING, to=["post"], link=link, cover=raw)["post"]
+        self.assertEqual((r["state"], r["dropped"], self.sent()), ("done", 0, (4, 2)))
+        self.assertEqual(len(self.fg.published), 3)
+
+    def test_over_ten_pieces_keeps_the_videos_and_says_so(self):
+        ref, raw = self.many(12, 2)
+        r = igm.share(L.LISTING, to=["post"], link="https://1622art.com/l/?abcdef", cover=raw)["post"]
+        self.assertEqual((r["dropped"], self.sent()), (4, (8, 2)))
+
+    def test_check_publishes_nothing(self):
+        ref, raw = self.many(4, 2)
+        before = ref.get().to_dict()
+        self.assertEqual(igm.check_post(L.LISTING), {"state": "checked", "photos": 4, "videos": 2, "dropped": 0})
+        self.assertEqual(self.fg.published, [])
+        self.assertEqual(ref.get().to_dict(), before)
+
     def test_refused_or_slow_video_does_not_stop_the_post(self):
         for state in ("ERROR", "IN_PROGRESS"):
             r, asked = self.feed(state)

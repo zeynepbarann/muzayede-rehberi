@@ -4233,7 +4233,7 @@ async function satIgSheet(x){const adm=PDF.on;if(!(x.photos||[]).length)return;
    const d=await colApi(`/ig/listing/${x.id}/share`,{body:JSON.stringify(body)}),bad=t.filter(w=>d[w]&&d[w].error),ok=t.filter(w=>d[w]&&!d[w].error);
    if(d.post&&d.post.permalink&&!d.post.again&&!sold)x.ig_post=d.post.permalink;
    if(!t.length)msg('Seçiminiz kaydedildi.');
-   else msg([ok.length?ok.map(w=>NAME[w]).join(' ve ')+' yayında.':'',...bad.map(w=>`${NAME[w]} paylaşılamadı: ${d[w].error}`)].filter(Boolean).join('\n'),bad.length?'err':'ok');
+   else msg([ok.length?ok.map(w=>NAME[w]).join(' ve ')+' yayında.':'',d.post&&d.post.dropped?`Gönderide ${d.post.dropped} fotoğraf ya da video yer almadı: Instagram kabul etmedi ya da 10 parça sınırı aşıldı.`:'',...bad.map(w=>`${NAME[w]} paylaşılamadı: ${d[w].error}`)].filter(Boolean).join('\n'),bad.length?'err':'ok');
    if(!bad.length){toast(t.length?'Instagram’da paylaşıldı':'Kaydedildi');v.querySelectorAll('input').forEach(i=>i.disabled=true);go.remove()}
    else ok.forEach(w=>{q(`[name=igsW][value=${w}]`).checked=false})}
   catch(err){msg(err.message,'err')}finally{busy=false;paint()}};

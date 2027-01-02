@@ -1126,6 +1126,12 @@ def listing_share(lid):
         except (KeyError, TypeError, ValueError):
             lot = None
     import ig_muzayede as igm
+    if d.get("check") is True:   # Instagram prepares the post, nothing is published
+        try:
+            r = igm.check_post(lid)
+        except RuntimeError as e:
+            return jsonify(error=str(e)), 502
+        return (jsonify(error=r["error"]), r["code"]) if r.get("error") else jsonify(r)
     if "to" in d:   # the sheet: a post, a story or both, with the pictures drawn in the page
         to = [w for w in igm.PLACES if w in (d["to"] if isinstance(d["to"], list) else [])]
         if not to:
