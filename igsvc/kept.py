@@ -40,10 +40,19 @@ class Kept:
         blob.upload_from_string(raw, content_type="application/json", if_generation_match=gen)
 
     def read(self):
+        return self.read_v()[1]
+
+    def version(self):
+        """The version of the file now, without downloading it (0: no file yet)."""
+        blob = self.bucket().get_blob(self.path)
+        return blob.generation if blob else 0
+
+    def read_v(self):
+        """(version, data). Version 0: worked out just now or marked as old, so nothing may be remembered under it."""
         gen, d = self._load()
         if d and d["at"] and (not self.ttl or time.time() - d["at"] < self.ttl):
-            return d["data"]
-        return self._rebuild(gen, d)
+            return gen, d["data"]
+        return 0, self._rebuild(gen, d)
 
     def _rebuild(self, gen, d):
         try:

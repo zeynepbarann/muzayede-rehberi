@@ -20,7 +20,7 @@ Safety
 Configuration (environment / Secret Manager): META_APP_ID, META_APP_SECRET, ANTHROPIC_API_KEY, TOKEN_KEY, STATE_KEY,
 SELF_URL (this service's address, for Meta's redirect). Until the Meta app exists, /ig/status reports configured=false.
 """
-import collections, base64, concurrent.futures as cf, datetime, hashlib, hmac, io, json, os, re, time, urllib.parse, zoneinfo
+import collections, base64, concurrent.futures as cf, datetime, gzip, hashlib, hmac, io, json, os, re, time, urllib.parse, zoneinfo
 
 import anthropic
 import requests
@@ -89,10 +89,11 @@ def cors(resp):
     o = request.headers.get("Origin", "")
     if o in ORIGINS:
         resp.headers["Access-Control-Allow-Origin"] = o
-        resp.headers["Vary"] = "Origin"
+        resp.vary.add("Origin")
         resp.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
         resp.headers["Access-Control-Allow-Methods"] = "GET, POST, DELETE, OPTIONS"
-    resp.headers["Cache-Control"] = "no-store"
+    if request.path != "/ig/public" or resp.status_code not in (200, 304):   # the open list may be kept and asked about again
+        resp.headers["Cache-Control"] = "no-store"
     resp.headers["X-Content-Type-Options"] = "nosniff"
     return resp
 
@@ -955,16 +956,46 @@ def review(item_id):
     return jsonify(ok=True)
 
 
-@app.get("/ig/public")
-def public():
-    """Approved artworks, for Sosyal Medya. Open to everyone: only what members chose to publish, with the source link."""
-    out = [{"id": i, **p} for i, p in PUB.read().items()]
+_PUB_OUT = [None, b"", ""]   # (version of the public list, auction houses), the answer compressed, its tag
+
+
+def public_out():
+    """(compressed answer, tag) of the public list, put together again only when the list or the auction houses change."""
+    h = houses()
+    names_ = json.dumps(h, sort_keys=True)
+    key, raw, tag = _PUB_OUT[:]
+    if key and key == (PUB.version(), names_):
+        return raw, tag
+    gen, data = PUB.read_v()
+    out = [{"id": i, **p} for i, p in data.items()]
     for o in out:
         o.pop("by", None)
         if o.get("art"):
             o["art"]["medium"] = full_tech(o["art"].get("medium", ""))
     out.sort(key=lambda x: x.get("ts", ""), reverse=True)
-    return jsonify(items=out, houses=houses())
+    raw = gzip.compress(json.dumps({"items": out, "houses": h}, ensure_ascii=False, separators=(",", ":")).encode(), 6, mtime=0)
+    tag = hashlib.sha256(raw).hexdigest()[:20]
+    if gen:
+        _PUB_OUT[:] = [(gen, names_), raw, tag]
+    return raw, tag
+
+
+@app.get("/ig/public")
+def public():
+    """Approved artworks, for Sosyal Medya. Open to everyone: only what members chose to publish, with the source link.
+    Sent compressed (the list is over 10 MB otherwise); a browser that already has this version gets only "304 unchanged"."""
+    raw, tag = public_out()
+    if request.if_none_match.contains_weak(tag):
+        resp = app.response_class(status=304)
+    elif request.accept_encodings["gzip"]:
+        resp = app.response_class(raw, mimetype="application/json", headers={"Content-Encoding": "gzip"})
+    else:
+        resp = app.response_class(gzip.decompress(raw), mimetype="application/json")
+    resp.set_etag(tag, weak=True)
+    resp.headers["Cache-Control"] = "no-cache"   # may be kept, but asked about every time: a change shows at once
+    resp.vary.add("Accept-Encoding")
+    resp.vary.add("Origin")
+    return resp
 
 
 @app.post("/ig/public/<media_id>")
