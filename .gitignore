@@ -26,3 +26,6 @@ mirror_state.json.tmp
 !app/ios/App/App/Assets.xcassets/**/*.png
 !app/www/**/*.png
 app/node_modules/
+!brand/og.png
+!igsvc/logo.png
+!igsvc/logo-dark.png

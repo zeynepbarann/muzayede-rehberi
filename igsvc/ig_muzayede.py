@@ -182,7 +182,7 @@ def lot_caption(lid, d):
 
 
 def art_lines(art):
-    """Short feed clues under “1622 art”: artist and/or title only (at most two). Never pey, year, technique, size."""
+    """Short feed clues beside the 16/22 mark: artist and/or title only (at most two). Never pey, year, technique, size."""
     a = art or {}
     lines = []
     artist = (a.get("artist") or "").strip()
@@ -196,14 +196,14 @@ def art_lines(art):
 
 def to_post(data, art=None):
     """A photo as Instagram takes it in a carousel: 1080×1350 (4:5). The work stays whole (never cropped);
-    “1622 art” plus at most two short clues sit in a bottom band. No pey / bid amount on the image."""
+    the 16/22 mark plus at most two short clues sit in a bottom band. No pey / bid amount on the image."""
     im = Image.open(io.BytesIO(data)).convert("RGB")
     page = Image.new("RGB", (1080, 1350), "white")
     g = ImageDraw.Draw(page)
-    brand, bold36, reg30 = _font(32, True), _font(36, True), _font(30)
+    bold36, reg30 = _font(36, True, True), _font(30)
     pad_x, gap = 56, 10
     lines = art_lines(art)
-    band_h = 52 + (0 if not lines else 14) + sum(
+    band_h = 60 + (0 if not lines else 14) + sum(
         (40 if i == 0 else 34) + gap for i in range(len(lines))) + 32
     band_h = max(band_h, 88)
     band_top = 1350 - band_h
@@ -212,8 +212,8 @@ def to_post(data, art=None):
     page.paste(im, ((1080 - im.width) // 2, 30 + (max_h - im.height) // 2))
     g.line((pad_x, band_top, 1080 - pad_x, band_top), fill="#E8E8E4", width=2)
     y = band_top + 26
-    g.text((pad_x, y), "1622 art", font=brand, fill="#111111")
-    y += 42
+    _logo(page, pad_x, y + 12, 46)
+    y += 50
     for i, line in enumerate(lines):
         font = bold36 if i == 0 else reg30
         fill = "#111111" if i == 0 else "#555555"
@@ -224,12 +224,20 @@ def to_post(data, art=None):
     return out.getvalue()
 
 
-def _font(size, bold=False):
-    for path in (("fonts/sans-bold.ttf" if bold else "fonts/sans.ttf"),
-                 ("/app/fonts/sans-bold.ttf" if bold else "/app/fonts/sans.ttf")):
+def _font(size, bold=False, title=False):
+    """Montserrat; title: Cinzel, for names."""
+    f = ("title-bold" if bold else "title-semi") if title else ("text-bold" if bold else "text")
+    for path in (f"fonts/{f}.ttf", f"/app/fonts/{f}.ttf"):
         if os.path.isfile(path):
             return ImageFont.truetype(path, size)
-    return ImageFont.load_default()
+    return ImageFont.load_default(size)
+
+
+def _logo(page, x, mid, h, dark=False):
+    """The 16/22 mark (brand/make.py draws it), h tall, its left edge at x and its middle at mid."""
+    im = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo-dark.png" if dark else "logo.png")).convert("RGBA")
+    im = im.resize((round(im.width * h / im.height), h), Image.LANCZOS)
+    page.paste(im, (x, round(mid - h / 2)), im)
 
 
 def _fit(draw, text, font, max_w):
@@ -244,9 +252,9 @@ def draw_story(d, lid, *, pey=None, paddle=None):
     a = d.get("art") or {}
     page = Image.new("RGB", (1080, 1920), "white")
     g = ImageDraw.Draw(page)
-    bold44, reg34, bold60, reg38, reg32 = _font(44, True), _font(34), _font(60, True), _font(38), _font(32)
-    bold56, reg30, bold34 = _font(56, True), _font(30), _font(34, True)
-    g.text((80, 270), "1622 art", font=bold44, fill="#111111")
+    reg34, bold60, reg38, reg32 = _font(34), _font(60, True, True), _font(38), _font(32)
+    bold56, reg30, bold34 = _font(56, True), _font(30), _font(27, True)
+    _logo(page, 80, 272, 66)
     lab = f"Müzayede · Lot {d.get('no')}"
     g.text((1080 - 80 - g.textlength(lab, font=reg34), 270), lab, font=reg34, fill="#666666")
     bx, by, bw, bh = 80, 320, 920, 720
@@ -260,10 +268,10 @@ def draw_story(d, lid, *, pey=None, paddle=None):
             page.paste(im, (bx + (bw - im.width) // 2, by + (bh - im.height) // 2))
         except Exception:
             pass
-    y = by + bh + 90
+    y = by + bh + 64
     g.text((bx, y), _fit(g, a.get("artist") or a.get("title") or "", bold60, bw), font=bold60, fill="#111111")
     if a.get("artist") and a.get("title"):
-        y += 58
+        y += 84
         g.text((bx, y), _fit(g, ", ".join(x for x in (a.get("title"), a.get("year")) if x), reg38, bw),
                font=reg38, fill="#666666")
     if a.get("technique") or a.get("size"):
@@ -301,14 +309,14 @@ def draw_sold(data, art=None, *, story=False, dark=False, at=None):
     """The work with a big SATILDI across it, for a feed post (1080×1350) or a story (1080×1920). The page draws the same
     picture for its preview (satIgDraw in template.html); change both together. No price."""
     W, H = 1080, 1920 if story else 1350
-    paper, ink, soft = ("#14261F", "#FFFFFF", "#B9C6BF") if dark and story else ("#FFFFFF", "#111111", "#666666")
+    paper, ink, soft = ("#000000", "#F7F6F2", "#C9C3B4") if dark and story else ("#FFFFFF", "#111111", "#666666")
     page = Image.new("RGB", (W, H), paper)
     g = ImageDraw.Draw(page)
     tr = datetime.datetime.fromtimestamp(at or time.time(), zoneinfo.ZoneInfo("Europe/Istanbul"))
     when, lines = f"{tr.day} {AYLAR[tr.month - 1]} {tr.year}", art_lines(art)
     top, pad = (260, 80) if story else (36, 56)
-    bold, small = _font(38 if story else 32, True), _font(30 if story else 26)
-    g.text((pad, top + 30), "1622 art", font=bold, fill=ink, anchor="lm")
+    small = _font(30 if story else 26)
+    _logo(page, pad, top + 30, 52 if story else 44, dark and story)
     g.text((W - pad, top + 30), when, font=small, fill=soft, anchor="rm")
     x0, y0, x1, y1 = (80, 350, 1000, 1230) if story else (40, 120, 1040, 1350 - 80 - 50 * max(len(lines), 1))
     im = Image.open(io.BytesIO(data)).convert("RGB")
@@ -316,11 +324,11 @@ def draw_sold(data, art=None, *, story=False, dark=False, at=None):
     im = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))))
     page.paste(im, ((x0 + x1 - im.width) // 2, (y0 + y1 - im.height) // 2))
     mid = (y0 + y1) // 2
-    g.rectangle((0, mid - 125, W, mid + 125), fill="#FFFFFF" if dark and story else "#1A3329")
-    g.text((W // 2, mid), "SATILDI", font=_font(184, True), fill="#1A3329" if dark and story else "#FFFFFF", anchor="mm")
+    g.rectangle((0, mid - 125, W, mid + 125), fill="#FFFFFF" if dark and story else "#000000")
+    g.text((W // 2, mid), "SATILDI", font=_font(196, True, True), fill="#000000" if dark and story else "#FFFFFF", anchor="mm")
     y = y1 + (80 if story else 50)
     for i, line in enumerate(lines):
-        font = _font((56 if story else 36) if i == 0 else (38 if story else 30), i == 0)
+        font = _font(58 if story else 38, False, True) if i == 0 else _font(38 if story else 30)
         g.text((pad, y), _fit(g, line, font, W - 2 * pad), font=font, fill=ink if i == 0 else soft, anchor="lm")
         y += 66 if story else 46
     if story:

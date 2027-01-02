@@ -287,7 +287,7 @@ class IgMuzayede(unittest.TestCase):
         self.assertEqual(im.size, (1080, 1350))
         band = im.crop((40, 1150, 1040, 1340))
         dark = sum(1 for p in band.getdata() if p[0] < 80 and p[1] < 80 and p[2] < 80)
-        self.assertGreater(dark, 80, "expected ‘1622 art’ / short clues in the bottom band")
+        self.assertGreater(dark, 80, "expected the 16/22 mark / short clues in the bottom band")
         bare = Image.open(io.BytesIO(igm.to_post(raw.getvalue(), None)))
         self.assertEqual(bare.size, (1080, 1350))
         # short band: only brand (+ ≤2 clues), so more of the canvas stays image than with the old 4-line footer

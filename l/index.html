@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <script>if(location.protocol==='http:'&&/(^|\.)1622art\.com$/.test(location.hostname))location.replace('https:'+location.href.slice(5))</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Müzayede · 16/22 art</title>
-<meta name="description" content="16/22 art müzayedesi: eseri inceleyin, pey verin.">
-<meta property="og:title" content="16/22 art · Müzayede">
+<title>Müzayede · 16/22 Studio & Gallery</title>
+<meta name="description" content="16/22 Studio & Gallery müzayedesi: eseri inceleyin, pey verin.">
+<meta property="og:title" content="16/22 Studio & Gallery · Müzayede">
 <meta property="og:description" content="Eseri inceleyin, yer aldığı kitapları görün, pey verin.">
-<meta name="theme-color" content="#faf9f6">
-<link rel="icon" href="../favicon.svg?v=2">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap">
+<meta name="theme-color" content="#F7F6F2">
+<link rel="icon" href="../favicon.svg?v=3">
+<link rel="preload" href="../fonts/cinzel.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:image" content="https://1622art.com/brand/og.png">
 <!--
   Müzayede: the light page people reach from Instagram (story link, bio link). One lot: 1622art.com/l/?<lot id>;
   no id: the open lots; ?yonetim: the admins' screen (open a lot, see who bid, make the Instagram pictures).
@@ -19,10 +19,11 @@
   On this computer: python igsvc/auction_local.py, then http://localhost:8765/l/?dev (made-up sign-in, nothing real).
 -->
 <style>
-:root{--ink:#17352A;--muted:#6f6b62;--line:rgba(17,17,16,.14);--soft:#F1EFEA;--bg:#FAF9F6;--serif:"Cormorant Garamond",Georgia,serif;--red-bg:#FDECEC;--red:#8F1D1D;--green-bg:#E7F5EE;--green:#0B5D3B}
+@font-face{font-family:"Brand Serif";src:url(../fonts/cinzel.woff2) format("woff2");font-weight:400 900;font-style:normal;font-display:swap;size-adjust:82%}@font-face{font-family:"Brand Sans";src:url(../fonts/montserrat.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap;size-adjust:94%}@font-face{font-family:"Brand Sans";src:url(../fonts/montserrat-italic.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:swap;size-adjust:94%}
+:root{--ink:#111;--muted:#6E695F;--line:rgba(0,0,0,.14);--soft:#F0EDE4;--bg:#F7F6F2;--au:#D4AF37;--serif:"Brand Serif","Trajan Pro",Georgia,serif;--red-bg:#FDECEC;--red:#8F1D1D;--green-bg:#E7F5EE;--green:#0B5D3B}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Brand Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 a{color:inherit}
@@ -48,7 +49,7 @@ h1{font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-.6px;margin:20
 .how{font-size:14px;color:#333;margin:12px 0 0;padding-top:12px;border-top:1px solid #E4E4E1}.how b{font-weight:600;white-space:nowrap}
 .ban{border-radius:16px;padding:14px 16px;margin-top:12px;font-size:15px;font-weight:500}
 .ban.red{background:var(--red-bg);color:var(--red)}.ban.green{background:var(--green-bg);color:var(--green)}
-.ban.won{position:relative;padding:30px 26px;border-radius:18px!important;background:radial-gradient(120% 140% at 0 0,#2c6b4d 0,#17402e 46%,#0f2b20 100%);color:#fff;font-weight:400;line-height:1.5}.ban.won::before{content:"";position:absolute;inset:9px;border:1px solid rgba(226,205,150,.55);border-radius:12px;pointer-events:none}.ban.won small{display:block;font-size:16px;color:#e2cd96}.ban.won b{display:block;margin:2px 0 10px;font-size:46px;line-height:1.05;letter-spacing:-.02em}
+.ban.won{position:relative;padding:30px 26px;border-radius:18px!important;background:radial-gradient(120% 140% at 0 0,#3B3115 0,#15120A 46%,#000 100%);color:#fff;font-weight:400;line-height:1.5}.ban.won::before{content:"";position:absolute;inset:9px;border:1px solid rgba(212,175,55,.6);border-radius:12px;pointer-events:none}.ban.won small{display:block;font-size:16px;color:#D4AF37}.ban.won b{display:block;margin:2px 0 10px;font-size:46px;line-height:1.05;letter-spacing:-.02em}
 h2{font-size:17px;font-weight:700;letter-spacing:-.2px;margin:32px 0 10px}
 .bid{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
 .bid:last-child{border-bottom:0}
@@ -137,7 +138,7 @@ body.lot .wrap{max-width:1240px;padding:0 24px 72px}
 .lot .pics{gap:0;margin:0;padding:0;aspect-ratio:1;max-height:78vh;width:100%;border:1px solid var(--line);border-radius:12px;background:#fff}
 .lot .pics>*{flex:0 0 100%;width:100%;height:100%;aspect-ratio:auto;padding:18px;border-radius:0;background:#fff;object-fit:contain;scroll-snap-align:center;scroll-snap-stop:always}.lot .pics img{cursor:zoom-in}
 .th{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px}.th button{flex:0 0 76px;height:76px;padding:6px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:20px}.th button.on{border-color:var(--ink)}.th img{display:block;width:100%;height:100%;object-fit:contain}
-.sw h1{font:600 clamp(28px,3vw,36px)/1.12 var(--serif);letter-spacing:0;margin:0 0 4px}.sw .sub{font:italic 400 21px/1.3 var(--serif);color:#34322e}.sw .spec{margin:8px 0 0;font-size:15px;color:var(--muted)}.sw .pill{margin:0 0 12px}
+.sw h1{font:600 clamp(28px,3vw,36px)/1.12 var(--serif);letter-spacing:0;margin:0 0 4px}.sw .sub{font:italic 400 17px/1.4 "Brand Sans",sans-serif;color:#34322e}.sw .spec{margin:8px 0 0;font-size:15px;color:var(--muted)}.sw .pill{margin:0 0 12px}
 .lot .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:18px}.lot .card .btn{margin-top:16px}.lot .ban{border-radius:12px}
 .sw .price{font:600 40px/1.1 var(--serif);letter-spacing:0}
 .sw h2{font-size:15px;margin:24px 0 4px}.bid small{margin-top:1px}
@@ -145,17 +146,22 @@ body.lot .wrap{max-width:1240px;padding:0 24px 72px}
 .sec dl{display:grid;grid-template-columns:auto 1fr;gap:11px 28px;max-width:720px;font-size:15px}.sec dl div{display:contents}.sec dd{text-align:left}.sec .desc{max-width:680px;margin-top:18px}
 .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}.cols .book,.cols .past{margin:0;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;color:var(--ink)}.cols .book:hover{border-color:var(--ink)}.cols .book img{object-fit:contain;border-radius:4px;background:var(--soft)}
 .sec details{border:0;margin:0;padding:0}.sec summary{font:600 24px/1.2 var(--serif);padding:0}.sec details ol{margin-top:16px;max-width:720px}
-.oth{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 20px}.oth a{text-decoration:none;min-width:0}.oth img{display:block;width:100%;aspect-ratio:1;object-fit:contain;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px}.oth a:hover img{border-color:var(--ink)}.oth b{display:block;margin-top:10px;font:600 19px/1.2 var(--serif)}.oth i{display:block;font:italic 400 17px/1.3 var(--serif);color:#34322e}.oth small{color:var(--muted);font-size:13px}
+.oth{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 20px}.oth a{text-decoration:none;min-width:0}.oth img{display:block;width:100%;aspect-ratio:1;object-fit:contain;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px}.oth a:hover img{border-color:var(--ink)}.oth b{display:block;margin-top:10px;font:600 19px/1.2 var(--serif)}.oth i{display:block;font:italic 400 13.5px/1.4 "Brand Sans",sans-serif;color:#34322e}.oth small{color:var(--muted);font-size:13px}
 .zm{position:fixed;inset:0;z-index:20;background:rgba(12,12,11,.96);display:flex;align-items:center;justify-content:center;overflow:auto}.zm img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;transition:transform .25s}.zm img.in{transform:scale(2.4);cursor:zoom-out}
 .zm button{position:fixed;z-index:1;width:46px;height:46px;border-radius:50%;background:rgba(40,40,38,.8);color:#fff;font-size:24px;line-height:1}.zm .x{top:14px;right:14px}.zm .p{left:12px;top:calc(50% - 23px)}.zm .n{right:12px;top:calc(50% - 23px)}
 @media (max-width:899px){body.lot .wrap{padding:0 16px calc(110px + env(safe-area-inset-bottom))}.lot .top{margin:0 -16px;padding:0 16px}.sw{grid-template-columns:minmax(0,1fr)}.lot .pics{max-height:none}.lot .pics>*{padding:12px}.sec{margin-top:32px}.oth{grid-template-columns:1fr 1fr;gap:22px 12px}.card .btn[data-go]{display:none}}
 @media (min-width:900px){.lot .bar{display:none}.sheet{left:50%;right:auto;top:50%;bottom:auto;width:500px;max-height:88dvh;border-radius:20px;padding:26px 28px;transform:translate(-50%,-47%);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}.sheet.on{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}.grip{display:none}.toast{bottom:32px}}
 @media (prefers-reduced-motion:reduce){.zm img,.sheet,.shade,.toast,.btn{transition:none}}
+/* the logo, drawn by brand/make.py */
+/*lg*/:root{--lg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -26 321.5 142' width='643' height='284'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23E2BF4B'/%3E%3Cstop offset='.55' stop-color='%23CFA52F'/%3E%3Cstop offset='1' stop-color='%23B1851F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M40.9 100V98.6H37.9Q34.8 98.6 32.4 96.4Q30 94.1 30 91V-2H28.6Q25.7 0.4 22 2Q18.3 3.7 14.3 4.6Q10.4 5.6 6.6 6.2Q2.9 6.8 0 7.1V8.6H4.2Q7.9 8.6 9.9 10.5Q12 12.5 12 16.8V90.9Q12 94 9.7 96.3Q7.4 98.6 4.1 98.6H1.1L1 100ZM104.5 -4.9 105.1 -3.9Q92.7 0.1 84.8 6.2Q77 12.3 72.7 20.4Q68.4 28.5 66.8 38.4Q65.2 48.3 65.2 59.7Q65.2 71 66.8 79.1Q68.4 87.2 72.2 91.6Q75.9 95.9 82.3 95.9Q88.4 95.9 92 92.3Q95.5 88.6 97.1 82.7Q98.7 76.8 98.6 70.1Q98.6 62.5 96.9 57.6Q95.3 52.6 92.2 50Q89.1 47.4 84.8 47Q80.9 46.4 77.3 47.8Q73.7 49.3 71.3 51.8L70.3 50.6Q73.2 46.1 77.8 43.3Q82.3 40.5 87.6 39.6Q92.9 38.7 98.1 39.9Q103.3 41.1 107.7 44.6Q112 48 114.7 53.9Q117.4 59.8 117.6 68.3Q117.8 77.2 113.9 84.8Q109.9 92.5 102 97.2Q94.2 101.9 82.5 102.1Q70.9 102.3 62.4 97.4Q54 92.5 49.4 82.7Q44.8 72.9 44.9 58.4Q45 45.4 48.6 33.9Q52.3 22.4 59.7 13.6Q67.1 4.9 78.3 -0.1Q89.5 -5.1 104.5 -4.9ZM115.6 114h3.6L173.2 -24h-3.6z'/%3E%3Cpath fill='%23000000' d='M175.5 28.5 169.8 8.1Q173.3 5 178.3 2.7Q183.4 0.5 189.3 -0.8Q195.1 -2 200.7 -2Q211.1 -2 219.1 1.5Q227.2 4.9 231.7 11.3Q236.2 17.7 236.2 26.7Q236.2 33.8 233.2 40.7Q230.1 47.5 225.1 53.8Q220.2 60.1 214.4 65.7Q208.5 71.3 203 76Q197.4 80.7 193.1 84.4H223.4Q227.7 84.4 230.8 83Q233.9 81.6 236.4 78.7Q239 75.7 241.4 71H242.8L234.8 100H169.1V98.6Q174.6 92.7 181 85.6Q187.5 78.6 193.7 70.9Q200 63.3 205.2 55.5Q210.3 47.7 213.5 40.1Q216.6 32.5 216.6 25.7Q216.6 15.2 211.4 9.1Q206.1 3.1 197.1 3.6Q187.5 4 182.2 10.3Q176.9 16.7 177 28.5ZM252.2 28.5 246.5 8.1Q250 5 255 2.7Q260.1 0.5 266 -0.8Q271.8 -2 277.4 -2Q287.8 -2 295.8 1.5Q303.9 4.9 308.4 11.3Q312.9 17.7 312.9 26.7Q312.9 33.8 309.8 40.7Q306.8 47.5 301.8 53.8Q296.9 60.1 291 65.7Q285.2 71.3 279.7 76Q274.1 80.7 269.8 84.4H300.1Q304.4 84.4 307.5 83Q310.6 81.6 313.1 78.7Q315.6 75.7 318.1 71H319.5L311.5 100H245.8V98.6Q251.3 92.7 257.7 85.6Q264.2 78.6 270.4 70.9Q276.7 63.3 281.9 55.5Q287 47.7 290.2 40.1Q293.3 32.5 293.3 25.7Q293.3 15.2 288.1 9.1Q282.8 3.1 273.8 3.6Q264.2 4 258.9 10.3Q253.6 16.7 253.7 28.5Z'/%3E%3C/svg%3E");--lg-d:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -26 321.5 142' width='643' height='284'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23E2BF4B'/%3E%3Cstop offset='.55' stop-color='%23CFA52F'/%3E%3Cstop offset='1' stop-color='%23B1851F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M40.9 100V98.6H37.9Q34.8 98.6 32.4 96.4Q30 94.1 30 91V-2H28.6Q25.7 0.4 22 2Q18.3 3.7 14.3 4.6Q10.4 5.6 6.6 6.2Q2.9 6.8 0 7.1V8.6H4.2Q7.9 8.6 9.9 10.5Q12 12.5 12 16.8V90.9Q12 94 9.7 96.3Q7.4 98.6 4.1 98.6H1.1L1 100ZM104.5 -4.9 105.1 -3.9Q92.7 0.1 84.8 6.2Q77 12.3 72.7 20.4Q68.4 28.5 66.8 38.4Q65.2 48.3 65.2 59.7Q65.2 71 66.8 79.1Q68.4 87.2 72.2 91.6Q75.9 95.9 82.3 95.9Q88.4 95.9 92 92.3Q95.5 88.6 97.1 82.7Q98.7 76.8 98.6 70.1Q98.6 62.5 96.9 57.6Q95.3 52.6 92.2 50Q89.1 47.4 84.8 47Q80.9 46.4 77.3 47.8Q73.7 49.3 71.3 51.8L70.3 50.6Q73.2 46.1 77.8 43.3Q82.3 40.5 87.6 39.6Q92.9 38.7 98.1 39.9Q103.3 41.1 107.7 44.6Q112 48 114.7 53.9Q117.4 59.8 117.6 68.3Q117.8 77.2 113.9 84.8Q109.9 92.5 102 97.2Q94.2 101.9 82.5 102.1Q70.9 102.3 62.4 97.4Q54 92.5 49.4 82.7Q44.8 72.9 44.9 58.4Q45 45.4 48.6 33.9Q52.3 22.4 59.7 13.6Q67.1 4.9 78.3 -0.1Q89.5 -5.1 104.5 -4.9ZM115.6 114h3.6L173.2 -24h-3.6z'/%3E%3Cpath fill='%23F7F6F2' d='M175.5 28.5 169.8 8.1Q173.3 5 178.3 2.7Q183.4 0.5 189.3 -0.8Q195.1 -2 200.7 -2Q211.1 -2 219.1 1.5Q227.2 4.9 231.7 11.3Q236.2 17.7 236.2 26.7Q236.2 33.8 233.2 40.7Q230.1 47.5 225.1 53.8Q220.2 60.1 214.4 65.7Q208.5 71.3 203 76Q197.4 80.7 193.1 84.4H223.4Q227.7 84.4 230.8 83Q233.9 81.6 236.4 78.7Q239 75.7 241.4 71H242.8L234.8 100H169.1V98.6Q174.6 92.7 181 85.6Q187.5 78.6 193.7 70.9Q200 63.3 205.2 55.5Q210.3 47.7 213.5 40.1Q216.6 32.5 216.6 25.7Q216.6 15.2 211.4 9.1Q206.1 3.1 197.1 3.6Q187.5 4 182.2 10.3Q176.9 16.7 177 28.5ZM252.2 28.5 246.5 8.1Q250 5 255 2.7Q260.1 0.5 266 -0.8Q271.8 -2 277.4 -2Q287.8 -2 295.8 1.5Q303.9 4.9 308.4 11.3Q312.9 17.7 312.9 26.7Q312.9 33.8 309.8 40.7Q306.8 47.5 301.8 53.8Q296.9 60.1 291 65.7Q285.2 71.3 279.7 76Q274.1 80.7 269.8 84.4H300.1Q304.4 84.4 307.5 83Q310.6 81.6 313.1 78.7Q315.6 75.7 318.1 71H319.5L311.5 100H245.8V98.6Q251.3 92.7 257.7 85.6Q264.2 78.6 270.4 70.9Q276.7 63.3 281.9 55.5Q287 47.7 290.2 40.1Q293.3 32.5 293.3 25.7Q293.3 15.2 288.1 9.1Q282.8 3.1 273.8 3.6Q264.2 4 258.9 10.3Q253.6 16.7 253.7 28.5Z'/%3E%3C/svg%3E")}/*lg-end*/
+.lg{display:block;height:36px;aspect-ratio:321.5/142;background:var(--lg) center/contain no-repeat}
+main h1{font-family:var(--serif);font-weight:600;letter-spacing:0}
+::selection{background:#D4AF37;color:#000}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a href="../">16/22 <i>art</i></a><span id="topNote">Açık artırma</span></div>
+  <div class="top"><a href="../" aria-label="16/22 Studio &amp; Gallery, ilk sayfa"><i class="lg" aria-hidden="true"></i></a><span id="topNote">Açık artırma</span></div>
   <main id="main"><div class="skel"></div></main>
 </div>
 <div class="bar" id="bar" hidden><div id="barIn"></div></div>
@@ -324,7 +330,7 @@ function clock(){const l=LOT,c=$('clock');if(!l||!c)return;const n=now();if(l.st
 setInterval(()=>{clock();const l=LOT;if(l&&l.status==='live'&&now()>=l.ends+1&&!document.hidden&&Date.now()-lateAt>3000){lateAt=Date.now();load()}},1000);
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-fw]');if(!b||!ME||!LOT||b._w)return;b._w=1;const on=!ME.fw;try{const d=await api('/auction/follow/'+LOT.listing,{method:'POST',body:JSON.stringify({on})});if(ME)ME.fw=d.on;paint();toast(d.on?(d.mail?'Takip ediyorsunuz. Kapanmadan bir saat önce e-posta göndereceğiz.':'Takip ediyorsunuz'):'Takibi bıraktınız')}catch(x){toast(x.message)}b._w=0});
 function paint(){const l=LOT;if(!l||ADMIN)return;const a=l.art||{},live=l.status==='live',open=live&&now()>=l.starts&&now()<l.ends,mine=ME&&ME.paddle,lead=isLead(l),settling=open&&!meReady&&!!l.leader;
- document.title=`${a.artist||a.title||'Eser'} · Lot ${l.no} · 16/22 art`;
+ document.title=`${a.artist||a.title||'Eser'} · Lot ${l.no} · 16/22 Studio & Gallery`;
  const ended={ended:'Açık artırma kapandı',sold:'Satıldı',unsold:'Açık artırma pey gelmeden kapandı',cancelled:'Bu açık artırma iptal edildi'}[l.status];
  const ban=!mine?'':live?(lead?`<div class="ban green">En yüksek pey sizde${ME.max&&ME.max>l.cur?`. Üst sınırınız ${tl(ME.max)}`:''}.</div>`:`<div class="ban red">Peyiniz geçildi. Güncel pey ${tl(l.cur)}.</div>`):l.status==='cancelled'?'':lead?`<div class="ban won"><small>Tebrikler</small><b>Kazandınız!</b><span>Eser ${tl(l.cur)} peyle sizin oldu. Ödeme ve teslimat için sizinle iletişime geçeceğiz.</span></div>`:'';
  const info=[['Sanatçı',a.artist],['Eser',a.title],['Yıl',a.year],['Teknik',a.technique],['Ölçü',a.size],['İmza',a.signature],['Edisyon',a.edition],['Durum',a.condition],['Katalog',{yes:'Katalogda yer alıyor',no:'Katalogda yer almıyor'}[a.catalog]]].filter(r=>r[1]).concat((l.extra||[]).filter(r=>r.k||r.v).map(r=>[esc(r.k),r.v])),vs=l.videos||[];
@@ -349,7 +355,7 @@ function paint(){const l=LOT;if(!l||ADMIN)return;const a=l.art||{},live=l.status
 
 /* ---------- no lot in the address: the open ones */
 async function list(){try{const d=await api('/auction');OFF=d.now-Date.now()/1000;const it=d.items;
- $('main').innerHTML=`<h1>Müzayede</h1><p class="sub">16/22 art’ın açık müzayedeleri.</p>`+(it.length?`<div class="lots" style="margin-top:20px">${it.map(l=>`<a class="lotc" href="./?${l.id}${DEV?'&dev':''}"><img src="${pic(l,l.photos[0],1)}" alt="" loading="lazy"><span><small>Lot ${esc(l.no)} · ${l.status==='live'?(now()<l.starts?'başlangıç '+when(l.starts):left(l.ends-now())+' kaldı'):'kapandı'}</small><b>${esc(l.art.artist||l.art.title)}</b><small>${esc(l.art.artist?l.art.title:'')}</small><em>${tl(l.cur||l.start_price)}</em></span></a>`).join('')}</div>`:'<p class="empty">Şu an açık bir müzayede yok.</p>')}catch(e){$('main').innerHTML=`<p class="empty">${esc(e.message)}</p>`}}
+ $('main').innerHTML=`<h1>Müzayede</h1><p class="sub">16/22’nin açık müzayedeleri.</p>`+(it.length?`<div class="lots" style="margin-top:20px">${it.map(l=>`<a class="lotc" href="./?${l.id}${DEV?'&dev':''}"><img src="${pic(l,l.photos[0],1)}" alt="" loading="lazy"><span><small>Lot ${esc(l.no)} · ${l.status==='live'?(now()<l.starts?'başlangıç '+when(l.starts):left(l.ends-now())+' kaldı'):'kapandı'}</small><b>${esc(l.art.artist||l.art.title)}</b><small>${esc(l.art.artist?l.art.title:'')}</small><em>${tl(l.cur||l.start_price)}</em></span></a>`).join('')}</div>`:'<p class="empty">Şu an açık bir müzayede yok.</p>')}catch(e){$('main').innerHTML=`<p class="empty">${esc(e.message)}</p>`}}
 
 /* ---------- admins: ./?yonetim */
 const norm=s=>(s||'').toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
@@ -412,33 +418,34 @@ async function act(l,what,el){const more=el.querySelector('.more');
   const a=document.createElement('a');a.href=ig;a.target='_blank';a.rel='noopener noreferrer';a.style.display='none';document.body.append(a);a.click();a.remove();
   toast('Site bağlantısı kopyalandı. Instagram’da ⋯ → Düzenle ile yapıştırın.');return}
  if(what==='who'){try{const d=await api(`/auction/admin/lot/${l.id}`);more.innerHTML=`${d.limit?`<p class="note">En yüksek peyin üst sınırı: ${tl(d.limit)} (yalnızca yöneticiler görür)</p>`:''}<table>${d.people.map(p=>`<tr><td>Katılımcı ${p.paddle}${p.leader?' · en yüksek':''}</td><td>${esc(p.name)}<br>${esc(p.phone)}<br>${esc(p.email)}</td></tr>`).join('')||'<tr><td>Henüz katılımcı yok.</td></tr>'}</table><table>${d.bids.map(b=>`<tr><td>Katılımcı ${b.paddle}</td><td>${tl(b.amount)}${b.limit?' (üst sınır)':b.auto?' (otomatik)':''}</td><td>${new Date(b.at*1000).toLocaleString('tr-TR')}</td></tr>`).join('')}</table>`}catch(e){toast(e.message)}return}}
+const LOGO=new Image();LOGO.src='../brand/logo.svg';const logo=(g,x,y,h)=>{if(LOGO.naturalWidth)g.drawImage(LOGO,x,y,h*2.264,h)};
 /* the picture for Instagram: story 1080×1920 (room left for the link sticker) or post 1080×1350 (artwork + details band) */
 async function draw(l,kind){const W=1080,H=kind==='story'?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),a=l.art||{};
- await Promise.all(['700 60px Inter','500 40px Inter','600 34px Inter','700 36px Inter','700 32px Inter'].map(f=>document.fonts.load(f).catch(()=>{})));
+ await Promise.all([LOGO.decode().catch(()=>{}),...['600 62px "Brand Serif"','500 40px "Brand Sans"','600 34px "Brand Sans"','700 36px "Brand Sans"','700 32px "Brand Sans"'].map(f=>document.fonts.load(f).catch(()=>{}))]);
  const img=await createImageBitmap(await(await fetch(pic(l,l.photos[0]))).blob());
  const fit=(t,font,max)=>{g.font=font;let s=t||'';while(g.measureText(s).width>max&&s.length>4)s=s.slice(0,-2).trimEnd()+'…';return s};
  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#111';g.textBaseline='alphabetic';g.textAlign='left';
  if(kind==='post'){
-  /* match server to_post: “1622 art” + at most artist and title; no pey */
+  /* match server to_post: the 16/22 mark + at most artist and title; no pey */
   const lines=[a.artist,a.title].filter(Boolean).slice(0,2);
   let band=52+(lines.length?14:0);lines.forEach((_,i)=>{band+=(i?34:40)+10});band=Math.max(band+32,88);
   const bandTop=H-band,maxH=bandTop-60,s=Math.min((W-80)/img.width,maxH/img.height),iw=img.width*s,ih=img.height*s;
   g.drawImage(img,(W-iw)/2,30+(maxH-ih)/2,iw,ih);g.strokeStyle='#E8E8E4';g.lineWidth=2;g.beginPath();g.moveTo(56,bandTop);g.lineTo(W-56,bandTop);g.stroke();
-  let y=bandTop+26;g.fillStyle='#111';g.font='700 32px Inter';g.fillText('1622 art',56,y);y+=42;
-  lines.forEach((line,i)=>{g.fillStyle=i?'#555':'#111';g.font=i?'500 30px Inter':'700 36px Inter';g.fillText(fit(line,g.font,W-112),56,y);y+=(i?34:40)+10});
+  let y=bandTop+26;g.fillStyle='#111';g.font='700 32px "Brand Sans"';logo(g,56,y-34,44);y+=42;
+  lines.forEach((line,i)=>{g.fillStyle=i?'#555':'#111';g.font=i?'500 30px "Brand Sans"':'600 38px "Brand Serif"';g.fillText(fit(line,g.font,W-112),56,y);y+=(i?34:40)+10});
   return c}
- const top=270;g.font='700 44px Inter';g.fillText('1622 art',80,top);g.font='500 34px Inter';g.fillStyle='#666';g.textAlign='right';g.fillText('Müzayede · Lot '+l.no,W-80,top);g.textAlign='left';
+ const top=270;g.font='700 44px "Brand Sans"';logo(g,80,top-46,62);g.font='500 34px "Brand Sans"';g.fillStyle='#666';g.textAlign='right';g.fillText('Müzayede · Lot '+l.no,W-80,top);g.textAlign='left';
  const bx=80,by=top+50,bw=W-160,bh=720,s=Math.min(bw/img.width,bh/img.height),iw=img.width*s,ih=img.height*s,ix=bx+(bw-iw)/2,iy=by+(bh-ih)/2;
  g.save();g.beginPath();g.roundRect(bx,by,bw,bh,40);g.fillStyle='#F5F5F3';g.fill();g.clip();g.drawImage(img,ix,iy,iw,ih);g.restore();
  let y=by+bh+90;
- g.fillStyle='#111';g.fillText(fit(a.artist||a.title||'','700 60px Inter',bw),bx,y);if(a.artist&&a.title){y+=58;g.fillStyle='#666';g.fillText(fit([a.title,a.year].filter(Boolean).join(', '),'500 38px Inter',bw),bx,y)}
- if(a.technique||a.size){y+=52;g.fillStyle='#666';g.fillText(fit([a.technique,a.size].filter(Boolean).join(' · '),'500 32px Inter',bw),bx,y)}
+ g.fillStyle='#111';g.fillText(fit(a.artist||a.title||'','600 62px "Brand Serif"',bw),bx,y);if(a.artist&&a.title){y+=58;g.fillStyle='#666';g.fillText(fit([a.title,a.year].filter(Boolean).join(', '),'500 38px "Brand Sans"',bw),bx,y)}
+ if(a.technique||a.size){y+=52;g.fillStyle='#666';g.fillText(fit([a.technique,a.size].filter(Boolean).join(' · '),'500 32px "Brand Sans"',bw),bx,y)}
  y+=70;g.beginPath();g.roundRect(bx,y,bw,190,36);g.fillStyle='#F5F5F3';g.fill();
- g.fillStyle='#666';g.font='500 30px Inter';g.fillText('Açılış fiyatı',bx+40,y+62);g.textAlign='right';g.fillText('Kapanış',W-bx-40,y+62);
- g.fillStyle='#111';g.font='700 56px Inter';g.textAlign='left';g.fillText(tl(l.start_price),bx+40,y+132);g.font='600 38px Inter';g.textAlign='right';
+ g.fillStyle='#666';g.font='500 30px "Brand Sans"';g.fillText('Açılış fiyatı',bx+40,y+62);g.textAlign='right';g.fillText('Kapanış',W-bx-40,y+62);
+ g.fillStyle='#111';g.font='700 56px "Brand Sans"';g.textAlign='left';g.fillText(tl(l.start_price),bx+40,y+132);g.font='600 38px "Brand Sans"';g.textAlign='right';
  const d=new Date(l.ends*1000);g.fillText(d.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+' '+two(d.getHours())+'.'+two(d.getMinutes()),W-bx-40,y+128);g.textAlign='center';
- g.fillStyle='#111';g.font='600 34px Inter';g.fillText('Pey vermek için adresi yazın veya profildeki bağlantıya dokunun',W/2,y+270);
- g.fillStyle='#666';g.font='500 32px Inter';g.fillText('1622art.com/l/?'+l.id,W/2,H-80);
+ g.fillStyle='#111';g.font='600 29px "Brand Sans"';g.fillText('Pey vermek için adresi yazın veya profildeki bağlantıya dokunun',W/2,y+270);
+ g.fillStyle='#666';g.font='500 32px "Brand Sans"';g.fillText('1622art.com/l/?'+l.id,W/2,H-80);
  return c}
 async function card(l,kind){toast('Görsel hazırlanıyor');try{const c=await draw(l,kind),u=URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/png'))),x=document.createElement('a');x.href=u;x.download=`1622-lot-${l.no}-${kind}.png`;document.body.append(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(e){toast('Görsel hazırlanamadı')}}
 

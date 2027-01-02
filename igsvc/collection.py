@@ -351,8 +351,9 @@ def _fonts():
     from reportlab.pdfbase.ttfonts import TTFont
     if "Serif" in pdfmetrics.getRegisteredFontNames():
         return
-    for name, f in (("Serif", "serif.ttf"), ("SerifIt", "serif-italic.ttf"), ("Sans", "sans.ttf"), ("SansB", "sans-bold.ttf"),
-                    ("Playfair", "playfair.ttf"), ("Bodoni", "bodoni.ttf"), ("Mont", "montserrat.ttf")):
+    for name, f in (("Serif", "serif.ttf"), ("SerifIt", "serif-italic.ttf"), ("Sans", "sans.ttf"),
+                    ("Playfair", "playfair.ttf"), ("Bodoni", "bodoni.ttf"), ("Mont", "montserrat.ttf"),
+                    ("Title", "title.ttf"), ("Text", "text.ttf"), ("TextIt", "text-italic.ttf")):
         pdfmetrics.registerFont(TTFont(name, os.path.join(FONTS, f)))
 
 
@@ -475,8 +476,8 @@ def _render(rows, meta, photo, source, cover, pages_of, cover_page=True, style=N
 
     def turn():
         """Ends a page: the running title in the top margin and the page number in the bottom one."""
-        spaced(_upper(title)[:70], H - M / 2 - 1.2 * mm, "Sans", 6.5, muted, 1.4)
-        c.setFont("Sans", 7.5)
+        spaced(_upper(title)[:70], H - M / 2 - 1.2 * mm, "Text", 6.5, muted, 1.4)
+        c.setFont("Text", 7.5)
         c.setFillColor(muted)
         c.drawCentredString(CX, M / 2 - 1.2 * mm, str(page[0]))
         c.showPage()
@@ -494,7 +495,7 @@ def _render(rows, meta, photo, source, cover, pages_of, cover_page=True, style=N
         j.seek(0)
         c.drawImage(ImageReader(j), x, y, w, h)
 
-    def lines(text, size, width, font="Sans"):
+    def lines(text, size, width, font="Text"):
         out, cur = [], ""
         for word in text.split():
             t = (cur + " " + word).strip()
@@ -545,7 +546,7 @@ def _render(rows, meta, photo, source, cover, pages_of, cover_page=True, style=N
             group = text_h
         top = H - M - (FH - group) / 2 - 5 * mm      # the line at the top takes the top of the frame
         if st["label"]:
-            spaced(_upper(st["label"]), H - M - 4 * mm, "Sans", 7, cmuted, 3)
+            spaced(_upper(st["label"]), H - M - 4 * mm, "Text", 6.5, cmuted, 3)
         if im is not None:
             if mat:
                 c.setFillColor(white)
@@ -565,41 +566,41 @@ def _render(rows, meta, photo, source, cover, pages_of, cover_page=True, style=N
             centred(owner, y, of, 16, cink)
             y -= 8 * mm
         if st["info"]:
-            spaced(meta_line, y, "Sans", 7, cmuted, 2)
+            spaced(meta_line, y, "Text", 6.5, cmuted, 2)
         c.showPage()
         page[0] += 1
 
     # ---------- the list of works: number, artist and title, dotted to the work's page, edge to edge in the frame
     if len(rows) > 1:
         y = H - M - 8 * mm
-        centred("Eserler", y, "Serif", 26, ink)
+        centred("Eserler", y, "Title", 20, ink)
         y -= 16 * mm
         for n, it in enumerate(rows, 1):
             if y < M + 4 * mm:
                 turn()
                 y = H - M - 4 * mm
-            c.setFont("Sans", 7.5)
+            c.setFont("Text", 7.5)
             c.setFillColor(muted)
             c.drawString(M, y, f"{n:02d}")
             pg = str(pages_of.get(n, "")) if pages_of else ""
-            c.setFont("Sans", 8.5)
+            c.setFont("Text", 8.5)
             c.drawRightString(W - M, y, pg)
             room = FW - 10 * mm - 14 * mm
-            a = clip(it.get("artist") or "Sanatçı belirtilmemiş", "Serif", 13, room)
+            a = clip(it.get("artist") or "Sanatçı belirtilmemiş", "Title", 11, room)
             c.setFillColor(ink)
-            c.setFont("Serif", 13)
+            c.setFont("Title", 11)
             c.drawString(M + 10 * mm, y, a)
-            x = M + 10 * mm + stringWidth(a, "Serif", 13)
+            x = M + 10 * mm + stringWidth(a, "Title", 11)
             if it.get("title"):
-                t = clip(it["title"], "SerifIt", 12, room - stringWidth(a, "Serif", 13) - 4 * mm)
+                t = clip(it["title"], "TextIt", 9.5, room - stringWidth(a, "Title", 11) - 4 * mm)
                 if t and t != "…":
-                    c.setFont("SerifIt", 12)
+                    c.setFont("TextIt", 9.5)
                     c.setFillColor(muted)
                     c.drawString(x + 3 * mm, y, t)
-                    x += 3 * mm + stringWidth(t, "SerifIt", 12)
+                    x += 3 * mm + stringWidth(t, "TextIt", 9.5)
             c.setFillColor(line)
-            c.setFont("Sans", 8)
-            dot = stringWidth(". ", "Sans", 8)
+            c.setFont("Text", 8)
+            dot = stringWidth(". ", "Text", 8)
             d0, d1 = x + 3 * mm, W - M - 8 * mm
             if d1 - d0 > dot * 2:
                 c.drawString(d0, y, ". " * int((d1 - d0) / dot))
@@ -608,15 +609,15 @@ def _render(rows, meta, photo, source, cover, pages_of, cover_page=True, style=N
 
     # ---------- one page per work: the picture, its other photos, then the details, all on the centre line and the
     # whole group centred top to bottom
-    body = ParagraphStyle("b", fontName="Sans", fontSize=9, leading=13.5, textColor=ink, alignment=TA_JUSTIFY)
+    body = ParagraphStyle("b", fontName="Text", fontSize=8.5, leading=13.5, textColor=ink, alignment=TA_JUSTIFY)
     short = ParagraphStyle("s", parent=body, alignment=TA_CENTER)
     LW = W / 2 - M - 4 * mm       # width of a detail's value, right of the centre line
     for n, it in enumerate(rows, 1):
         found[n] = page[0]
         photos = it.get("photos", [])
-        artist = lines(it.get("artist") or "Sanatçı belirtilmemiş", 22, FW, "Serif")[:2]
-        ttl = lines(it.get("title") or "", 15, FW, "SerifIt")[:2]
-        facts = [(k, lines(v, 9, LW)[:3]) for k, v in (
+        artist = lines(it.get("artist") or "Sanatçı belirtilmemiş", 18, FW, "Title")[:2]
+        ttl = lines(it.get("title") or "", 12, FW, "TextIt")[:2]
+        facts = [(k, lines(v, 8.5, LW)[:3]) for k, v in (
             ("Tarih", it.get("year")), ("Teknik", it.get("technique")), ("Ölçü", it.get("size")),
             ("Baskı", it.get("edition")), ("İmza", it.get("signature")), ("Kaynak", it.get("source") if source else ""),
             ("Fiyat", it.get("sale_price"))) if v]   # sale_price: only works on sale (market.py) carry it, never a collection's
@@ -658,15 +659,15 @@ def _render(rows, meta, photo, source, cover, pages_of, cover_page=True, style=N
                     x += tw + tg
                 top -= th + tg
             top -= 6 * mm - tg
-        spaced(f"{n:02d}", top - 3 * mm, "Sans", 7, muted, 1.5)
+        spaced(f"{n:02d}", top - 3 * mm, "Text", 7, muted, 1.5)
         top -= 7 * mm
         for ln in artist:
             top -= 6.5 * mm
-            centred(ln, top, "Serif", 22, ink)
+            centred(ln, top, "Title", 18, ink)
             top -= 2 * mm
         for ln in ttl:
             top -= 5.5 * mm
-            centred(ln, top, "SerifIt", 15, muted)
+            centred(ln, top, "TextIt", 12, muted)
             top -= 1 * mm
         if facts:
             top -= 4 * mm
@@ -675,9 +676,9 @@ def _render(rows, meta, photo, source, cover, pages_of, cover_page=True, style=N
             c.line(CX - 8 * mm, top, CX + 8 * mm, top)
             top -= 6 * mm
             for k, v in facts:
-                spaced(_upper(k), top + .3 * mm, "Sans", 6.5, muted, 1.2, x=CX - 4 * mm, right=True)
+                spaced(_upper(k), top + .3 * mm, "Text", 6.5, muted, 1.2, x=CX - 4 * mm, right=True)
                 c.setFillColor(ink)
-                c.setFont("Sans", 9)
+                c.setFont("Text", 8.5)
                 for ln in v:
                     c.drawString(CX + 4 * mm, top, ln)
                     top -= 4.8 * mm

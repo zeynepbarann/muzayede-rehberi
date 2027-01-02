@@ -68,12 +68,12 @@ def build(books, cover):
 
     pages = max(1, -(-len(rows) // DOWN))
     for p in range(pages):
-        text(M, H - 9 * mm, "16/22 art · Kitaplar", "Sans", 7.5, muted)
+        text(M, H - 9 * mm, "16/22 Studio & Gallery · Kitaplar", "Text", 7.5, muted)
         c.drawRightString(W - M, H - 9 * mm, f"{len(books)} kitap · {MONTHS[today.month - 1]} {today.year}")
         c.drawCentredString(W / 2, 7 * mm, f"{p + 1} / {pages}")
         for r, (row, more) in enumerate(rows[p * DOWN:p * DOWN + DOWN]):
             top = H - TOP - r * RH
-            text(M, top - 4.5 * mm, fit(row[0]["artist"] or "Sanatçı belirtilmemiş", "Serif", 16, W - 2 * M), "Serif", 16, muted if more else ink)
+            text(M, top - 4.5 * mm, fit(row[0]["artist"] or "Sanatçı belirtilmemiş", "Title", 13, W - 2 * M), "Title", 13, muted if more else ink)
             c.setStrokeColor(line)
             c.setLineWidth(.5)
             c.line(M, top - 7 * mm, W - M, top - 7 * mm)
@@ -89,11 +89,11 @@ def build(books, cover):
                 else:
                     c.rect(x, y, PIC * .72, PIC, stroke=1, fill=0)
                 y -= 4.5 * mm
-                for ln in two(b["title"] or "Adsız", "SerifIt", 11, CW):
-                    text(x, y, ln, "SerifIt", 11, ink)
+                for ln in two(b["title"] or "Adsız", "TextIt", 8.5, CW):
+                    text(x, y, ln, "TextIt", 8.5, ink)
                     y -= 4 * mm
                 if b.get("year"):
-                    text(x, y, str(b["year"]), "Sans", 7, muted)
+                    text(x, y, str(b["year"]), "Text", 7, muted)
         c.showPage()
     c.save()
     return buf.getvalue()
